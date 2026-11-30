@@ -1,6 +1,6 @@
 COMPOSE := $(shell if docker compose version >/dev/null 2>&1; then echo "docker compose"; else echo "docker-compose"; fi)
 
-.PHONY: up dev down logs ps migrate test test-backend test-frontend clean
+.PHONY: up dev down logs ps migrate seed test test-backend test-frontend clean
 
 up:
 	@if [ ! -f .env ] && [ -f .env.example ]; then cp .env.example .env; fi
@@ -20,6 +20,9 @@ ps:
 
 migrate:
 	$(COMPOSE) exec -T backend alembic upgrade head
+
+seed:
+	$(COMPOSE) exec -T backend python -m app.db.seed
 
 test: test-backend test-frontend
 

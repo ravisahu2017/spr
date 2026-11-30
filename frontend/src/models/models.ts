@@ -2,6 +2,81 @@ export type UserRole = "owner" | "site_engineer" | "accounts_sales";
 
 export type ThemeName = "spr-website" | "spr-employees";
 
+export type ProjectStatus = "planning" | "under_construction" | "completed";
+
+export type FloorType =
+  | "stilt_basement"
+  | "ground_shops"
+  | "residential_floor"
+  | "terrace";
+
+export interface BuildingFloor {
+  id: number;
+  project_id: number;
+  name: string;
+  floor_type: FloorType;
+  floor_number: number;
+  sort_order: number;
+  total_units_planned: number;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface ProjectSummary {
+  id: number;
+  name: string;
+  code: string;
+  plot_address: string;
+  total_plot_area_sqft: number;
+  total_floors: number;
+  start_date: string | null;
+  target_completion_date: string | null;
+  status: ProjectStatus;
+  description: string | null;
+  floor_count: number;
+  created_at: string;
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  floors: BuildingFloor[];
+}
+
+export interface CreateProjectPayload {
+  name: string;
+  code: string;
+  plot_address: string;
+  total_plot_area_sqft: number;
+  total_floors: number;
+  start_date?: string | null;
+  target_completion_date?: string | null;
+  status: ProjectStatus;
+  description?: string | null;
+  auto_generate_floors: boolean;
+  include_stilt_basement: boolean;
+  include_ground_shops: boolean;
+  default_units_per_floor: number;
+}
+
+export interface UpdateProjectPayload {
+  name?: string;
+  plot_address?: string;
+  total_plot_area_sqft?: number;
+  total_floors?: number;
+  start_date?: string | null;
+  target_completion_date?: string | null;
+  status?: ProjectStatus;
+  description?: string | null;
+}
+
+export interface CreateBuildingFloorPayload {
+  name: string;
+  floor_type: FloorType;
+  floor_number: number;
+  sort_order: number;
+  total_units_planned: number;
+  notes?: string | null;
+}
+
 export interface HealthStatus {
   status: "ok" | "degraded" | string;
   environment: string;

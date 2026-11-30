@@ -42,7 +42,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/projects",
     icon: FolderKanban,
     roles: ["owner", "site_engineer", "accounts_sales"],
-    comingSoon: true,
   },
   {
     label: "Construction Logs",
@@ -127,7 +126,9 @@ export function LoggedInShell({
     <nav className="space-y-1">
       {visibleNav.map((item) => {
         const Icon = item.icon;
-        const active = pathname === item.href;
+        const active =
+          pathname === item.href ||
+          (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
         if (item.comingSoon) {
           return (
             <div
