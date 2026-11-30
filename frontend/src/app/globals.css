@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  --spr-page: #F7F5F0;
+  --spr-surface: #FFFFFF;
+  --spr-subtle: #EDE8DF;
+  --spr-elevated: #FFFDF9;
+  --spr-inverse: #14202B;
+  --spr-accent: #B8561A;
+  --spr-accent-hover: #9A4512;
+  --spr-text-primary: #16202A;
+  --spr-text-secondary: #475569;
+  --spr-text-muted: #64748B;
+  --spr-text-inverse: #F8FAFC;
+  --spr-text-link: #B8561A;
+  --spr-border: #DFD8CC;
+  --spr-success: #15803D;
+  --spr-warning: #B45309;
+  --spr-error: #B91C1C;
+  --spr-info: #0369A1;
+  --theme-content-width: 1240px;
+  --theme-spacing-unit: 1rem;
+  --theme-radius-large: 1rem;
+  --theme-shadow-medium: 0 10px 30px -12px rgba(20, 32, 43, 0.14);
+}
+
+@theme inline {
+  --color-spr-page: var(--spr-page);
+  --color-spr-surface: var(--spr-surface);
+  --color-spr-subtle: var(--spr-subtle);
+  --color-spr-elevated: var(--spr-elevated);
+  --color-spr-inverse: var(--spr-inverse);
+  --color-spr-accent: var(--spr-accent);
+  --color-spr-accent-hover: var(--spr-accent-hover);
+  --color-spr-text-primary: var(--spr-text-primary);
+  --color-spr-text-secondary: var(--spr-text-secondary);
+  --color-spr-text-muted: var(--spr-text-muted);
+  --color-spr-text-inverse: var(--spr-text-inverse);
+  --color-spr-text-link: var(--spr-text-link);
+  --color-spr-border: var(--spr-border);
+  --color-spr-success: var(--spr-success);
+  --color-spr-warning: var(--spr-warning);
+  --color-spr-error: var(--spr-error);
+  --color-spr-info: var(--spr-info);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+body {
+  background-color: var(--spr-page);
+  color: var(--spr-text-primary);
+  font-family: var(--font-sans);
+}

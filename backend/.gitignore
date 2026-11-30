@@ -1,0 +1,36 @@
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.Python
+
+# Virtual Environments (use Docker container)
+.venv/
+venv/
+ENV/
+env/
+
+# Testing & Linters
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Local Storage, Media & Generated Docs
+storage/
+media/
+uploads/
+generated_docs/
+
+# Local SQLite & Logs
+*.db
+*.sqlite3
+*.log

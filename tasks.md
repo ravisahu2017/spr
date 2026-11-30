@@ -1,249 +1,84 @@
 # SPR Infra Homes — Real Estate Operations & Sales ERP (`tasks.md`)
 
-Single source of truth for Sprint 1 -> Sprint 2 execution, task approval, status tracking, and Git commit titles.
+Single source of truth for Sprint 1 → Sprint 2 execution, task approval, status tracking, and Git commit titles.
 
-**Status Legend:**
-- `[ ]` Pending
-- `[~]` In Progress (approved by developer)
-- `[x]` Completed & Verified
+**Status Legend:** `[ ]` Pending · `[~]` In Progress (approved) · `[x]` Completed & Verified
+
+---
+
+## Overall Progress
+
+| Phase | Tasks | Subtasks | Completed (Tasks / Subtasks) | Progress |
+| :--- | :---: | :---: | :---: | :---: |
+| **Sprint 1 — Construction & Procurement** | 9 | 22 | 1 / 0 | `[x]` `T1.0` done · `[~]` `T1.1` in progress (`T1.2`–`T1.8` pending) |
+| **Sprint 2 — Inventory, Sales & Docs** | 4 | 9 | 0 / 0 | Pending Sprint 1 |
+| **Deferred — OTP & WhatsApp/SMS** | 1 | 2 | 0 / 0 | Deferred per developer |
 
 ---
 
 ## Sprint 1 (Priority 1): Construction & Procurement Management
 
-### `[T1.1]` Workspace Infrastructure, Docker Compose & Base App Skeletons
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.1] Workspace Infrastructure, Docker Compose & Base App Skeletons`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T1.1.1]` Docker Compose, Makefile, Dev Script & Multi-Arch Container Setup**
-  - **Commit Title:** `[T1.1.1] Docker Compose, Makefile, Dev Script & Multi-Arch Container Setup`
-  - **Completed At:** `-`
-  - **Deliverables:** Root `docker-compose.yml` (`postgres`, `backend` on `:8000`, `frontend` on `:3000`), `Makefile` (`up`, `dev`, `down`, `test`, `logs`), `dev.sh`, `.env.example`, `.gitignore`, and `linux/arm64` + `linux/amd64` compatible Dockerfiles with persistent Docker volumes for PostgreSQL and local media storage.
-- `[ ]` **`[T1.1.2]` Backend FastAPI Skeleton, Alembic & Local Storage Abstraction**
-  - **Commit Title:** `[T1.1.2] Backend FastAPI Skeleton, Alembic & Local Storage Abstraction`
-  - **Completed At:** `-`
-  - **Deliverables:** `backend/app/` layout per `backend/AGENTS.md` (`api/v1/`, `services/`, `models/`, `db/models/`, `db/repositories/`), SQLAlchemy + Alembic config, `/api/v1/health` endpoint, `StorageService` interface with Docker-volume local filesystem implementation, and `backend/tests/` pytest setup.
-- `[ ]` **`[T1.1.3]` Frontend Next.js 16 Skeleton & Fresh SPR Theme Architecture**
-  - **Commit Title:** `[T1.1.3] Frontend Next.js 16 Skeleton & Fresh SPR Theme Architecture`
-  - **Completed At:** `-`
-  - **Deliverables:** `frontend/` Next.js 16 + React 19 + TypeScript 5 + Tailwind v4 setup per `frontend/AGENTS.md`, fresh SPR Infra Homes themes (`spr-website` & `spr-employees`) in `src/theme/themes.ts`, updated `frontend/AGENTS.md` & `frontend/THEMES.md`, `src/utils/api.ts`, `src/components/ErrorBoundary.tsx`, and public landing page (`src/app/page.tsx`).
-
----
-
-### `[T1.2]` User Directory, Local Session Auth & Role-Based Access Control (RBAC)
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.2] User Directory, Local Session Auth & Role-Based Access Control (RBAC)`
-- **Completed At:** `-`
-- **Note:** Mobile OTP / WhatsApp / SMS gateway is deferred to `[T3.1]` per developer direction; this task implements local session/token authentication with strict RBAC across all three roles (`owner`, `site_engineer`, `accounts_sales`).
-
-#### Subtasks
-- `[ ]` **`[T1.2.1]` User Model, Repository & Local Session Auth Endpoints**
-  - **Commit Title:** `[T1.2.1] User Model, Repository & Local Session Auth Endpoints`
-  - **Completed At:** `-`
-  - **Deliverables:** `User` SQLAlchemy model & repository (`owner`, `site_engineer`, `accounts_sales`, phone, name, active status, project assignments), Pydantic schemas, auth service, `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/auth/logout`, and `/api/v1/users` (Owner-only user management).
-- `[ ]` **`[T1.2.2]` Strict RBAC Guards & Field-Level Data Isolation**
-  - **Commit Title:** `[T1.2.2] Strict RBAC Guards & Field-Level Data Isolation`
-  - **Completed At:** `-`
-  - **Deliverables:** FastAPI role dependencies ensuring `site_engineer` cannot access buyer sale prices, payment collections, or owner profit margins, and `accounts_sales` cannot alter verified site engineering milestone logs or delete audit trails; unit tests in `backend/tests/` verifying role enforcement.
-- `[ ]` **`[T1.2.3]` Frontend Auth Flow & Role-Aware Responsive Shell**
-  - **Commit Title:** `[T1.2.3] Frontend Auth Flow & Role-Aware Responsive Shell`
-  - **Completed At:** `-`
-  - **Deliverables:** `src/app/auth/page.tsx`, server-side session check in `src/app/(loggedIn)/layout.tsx`, and mobile-first `loggedInShell.tsx` adapting navigation per user role.
-
----
-
-### `[T1.3]` Multi-Project & Building/Floor Hierarchy Setup
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.3] Multi-Project & Building/Floor Hierarchy Setup`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T1.3.1]` Project Master & Floor Hierarchy Models, Services & APIs**
-  - **Commit Title:** `[T1.3.1] Project Master & Floor Hierarchy Models, Services & APIs`
-  - **Completed At:** `-`
-  - **Deliverables:** `Project` (name, plot address, total plot area, total floors, start date, target completion date, status: `Planning` / `Under Construction` / `Completed`) and `BuildingFloor` (Stilt/Basement, Ground Floor Shops, Floors 1..N, sort order) DB models, repositories, services, `/api/v1/projects` CRUD APIs, and unit tests.
-- `[ ]` **`[T1.3.2]` Master Data Seed Script (Ghaziabad Projects, Stages, Materials, Vendors)**
-  - **Commit Title:** `[T1.3.2] Master Data Seed Script (Ghaziabad Projects, Stages, Materials, Vendors)`
-  - **Completed At:** `-`
-  - **Deliverables:** Idempotent CLI/module seed script populating 3+ sample Ghaziabad projects with floor hierarchies, standardized construction stages, standard materials catalog, and sample contractors/suppliers for local dev & UAT.
-- `[ ]` **`[T1.3.3]` Frontend Project Master & Building/Floor Setup UI**
-  - **Commit Title:** `[T1.3.3] Frontend Project Master & Building/Floor Setup UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Project list/detail pages, create/edit project modal, and floor hierarchy builder inside `(loggedIn)/projects/`.
-
----
-
-### `[T1.4]` Floor-Wise Construction Milestone Tracker & Mobile Site Engineer Logs
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.4] Floor-Wise Construction Milestone Tracker & Mobile Site Engineer Logs`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T1.4.1]` Standardized Construction Stages & Milestone Engine**
-  - **Commit Title:** `[T1.4.1] Standardized Construction Stages & Milestone Engine`
-  - **Completed At:** `-`
-  - **Deliverables:** DB models (`ConstructionStage`, `ProjectMilestone`) covering project-level milestones (Excavation, Foundation/Footing, Plinth Beam, Terrace Waterproofing, Lift Installation, Exterior Paint, Handover) and repeating floor-wise stages (Column & Beam Casting, Slab Casting, Brickwork, Plastering, Concealed Electrical & Plumbing, Flooring/Tiling, Door/Window Frames, Putty & Primer), auto-generation of milestones on floor setup, APIs, and unit tests.
-- `[ ]` **`[T1.4.2]` Site Engineer Daily Logs, Labor Headcounts & Timestamped Photo Uploads**
-  - **Commit Title:** `[T1.4.2] Site Engineer Daily Logs, Labor Headcounts & Timestamped Photo Uploads`
-  - **Completed At:** `-`
-  - **Deliverables:** `SiteProgressLog` & `SitePhoto` DB models (immutable audit trail, completion `0%–100%`, labor headcounts for Masons, Helpers, Electricians, Plumbers), authenticated media upload/serve endpoints via `StorageService`, and unit tests.
-- `[ ]` **`[T1.4.3]` Mobile-First Site Engineer Progress Log UI**
-  - **Commit Title:** `[T1.4.3] Mobile-First Site Engineer Progress Log UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Responsive mobile-friendly site log interface in `(loggedIn)/construction/` with floor/stage checklist, completion slider, photo capture/upload, and daily labor headcount entry.
-
----
-
-### `[T1.5]` Material Inventory, BOQ Budgets & Anti-Pilferage Stock Control
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.5] Material Inventory, BOQ Budgets & Anti-Pilferage Stock Control`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T1.5.1]` Material Master & Project BOQ Budgets (Estimated vs. Actual)**
-  - **Commit Title:** `[T1.5.1] Material Master & Project BOQ Budgets (Estimated vs. Actual)`
-  - **Completed At:** `-`
-  - **Deliverables:** `Material` catalog (Cement bags, TMT Steel bars by mm, Bricks/AAC blocks, Sand, Aggregate, Tiles, Sanitaryware, Paint, Electrical Wires, reorder thresholds) and `BOQBudget` (estimated quantity & budget per project/material vs. actual consumed/spent) DB models, APIs, and unit tests.
-- `[ ]` **`[T1.5.2]` 3-Step Stock Ledger (`PO -> GRN -> Consumption`) & Overrun/Low-Stock Alerts**
-  - **Commit Title:** `[T1.5.2] 3-Step Stock Ledger (PO -> GRN -> Consumption) & Overrun/Low-Stock Alerts`
-  - **Completed At:** `-`
-  - **Deliverables:** `PurchaseOrder`, `GoodsReceiptNote` (requiring delivery challan/weighbridge slip photo), and `MaterialConsumption` DB models & services computing live site stock (`Total GRN - Total Consumed`), preventing consumption above available stock, flagging low-stock and BOQ overrun alerts, and unit tests.
-- `[ ]` **`[T1.5.3]` Frontend Inventory, BOQ, PO, Gate GRN & Consumption UI**
-  - **Commit Title:** `[T1.5.3] Frontend Inventory, BOQ, PO, Gate GRN & Consumption UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Views in `(loggedIn)/inventory/` for Material Master & BOQ Estimated vs. Actual comparison, Purchase Order creation (`Accounts & Sales` / `Owner`), Gate GRN photo receipt, and Daily Material Consumption (`Site Engineer`).
-
----
-
-### `[T1.6]` Contractor & Vendor Directory, Milestone-Linked Payouts & Ledger
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.6] Contractor & Vendor Directory, Milestone-Linked Payouts & Ledger`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T1.6.1]` Contractor & Vendor Directory (PAN/GST, Bank & Agreed Rates)**
-  - **Commit Title:** `[T1.6.1] Contractor & Vendor Directory (PAN/GST, Bank & Agreed Rates)`
-  - **Completed At:** `-`
-  - **Deliverables:** `VendorContractor` & `ContractorWorkOrder` DB models (civil, electrical, plumbing, flooring contractors + material suppliers; PAN, GSTIN, bank details, agreed work rates), CRUD APIs, and unit tests.
-- `[ ]` **`[T1.6.2]` Milestone-Linked Payouts, Advances, Retention & Net Balance Ledger**
-  - **Commit Title:** `[T1.6.2] Milestone-Linked Payouts, Advances, Retention & Net Balance Ledger`
-  - **Completed At:** `-`
-  - **Deliverables:** `ContractorBill` & `ContractorPayment` models/services enforcing milestone verification (e.g., floor milestone must be 100% complete before releasing milestone tranche), tracking advances paid, retention money held, and net payable balances, plus unit tests.
-- `[ ]` **`[T1.6.3]` Frontend Contractor Directory & Payout Ledger UI**
-  - **Commit Title:** `[T1.6.3] Frontend Contractor Directory & Payout Ledger UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Directory, work order assignment, milestone-linked bill/tranche approval, and vendor ledger UI in `(loggedIn)/contractors/`.
-
----
-
-### `[T1.7]` Phase 1 Owner Dashboard & Reporting
-- **Status:** `[ ]`
-- **Commit Title:** `[T1.7] Phase 1 Owner Dashboard & Reporting`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T1.7.1]` Owner Dashboard Aggregation APIs**
-  - **Commit Title:** `[T1.7.1] Owner Dashboard Aggregation APIs`
-  - **Completed At:** `-`
-  - **Deliverables:** `/api/v1/dashboard/owner` endpoint aggregating real-time construction completion % across active projects, expenditure to date vs. project/BOQ budgets, live on-site stock summary (Cement, Steel, Bricks, etc.) + low-stock/overrun alerts, pending contractor bills, and recent site photo feed (restricted to `owner`), plus unit tests.
-- `[ ]` **`[T1.7.2]` Frontend Phase 1 Owner Dashboard UI**
-  - **Commit Title:** `[T1.7.2] Frontend Phase 1 Owner Dashboard UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Executive dashboard in `(loggedIn)/dashboard/` displaying project completion progress bars, spend vs. budget breakdown, live stock summary cards with alerts, pending contractor bills, and filterable timestamped site photo feed.
+| ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **`[T1.0]`** | `[x]` | **Initial Monorepo Setup, Git Ignore & Sprint Backlog** | `[T1.0] Initial Monorepo Setup, Git Ignore & Sprint Backlog` | Root & service `.gitignore` files, `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`, `spr_proposal_v2.pdf`, `tasks.md`, `client_facing_features.md` (commit `b6cbe48`) | `2026-11-30 09:50 IST` |
+| **`[T1.1]`** | `[~]` | **Workspace Infrastructure, Docker Compose & Base App Skeletons** | `[T1.1] Workspace Infrastructure, Docker Compose & Base App Skeletons` | Full containerized dev environment + backend/frontend base skeletons | `-` |
+| ↳ `[T1.1.1]` | `[~]` | Docker Compose, Makefile, Dev Script & Multi-Arch Container Setup | `[T1.1.1] Docker Compose, Makefile, Dev Script & Multi-Arch Container Setup` | `docker-compose.yml` (`postgres`, `backend:8000`, `frontend:3000`), `Makefile`, `dev.sh`, `.env.example`, multi-arch (`arm64`/`amd64`) Dockerfiles, persistent volumes | `-` |
+| ↳ `[T1.1.2]` | `[~]` | Backend FastAPI Skeleton, Alembic & Local Storage Abstraction | `[T1.1.2] Backend FastAPI Skeleton, Alembic & Local Storage Abstraction` | `backend/app/` (`api/v1/`, `services/`, `models/`, `db/models/`, `db/repositories/`), SQLAlchemy + Alembic, `/api/v1/health`, `StorageService` (Docker volume), pytest setup | `-` |
+| ↳ `[T1.1.3]` | `[~]` | Frontend Next.js 16 Skeleton & Fresh SPR Theme Architecture | `[T1.1.3] Frontend Next.js 16 Skeleton & Fresh SPR Theme Architecture` | `frontend/` Next.js 16 + React 19 + TS + Tailwind v4, fresh `spr-website` & `spr-employees` themes (`src/theme/themes.ts`), updated `frontend/AGENTS.md` & `THEMES.md`, `api.ts`, `ErrorBoundary.tsx`, `page.tsx` | `-` |
+| **`[T1.2]`** | `[ ]` | **User Directory, Local Session Auth & Role-Based Access Control (RBAC)** | `[T1.2] User Directory, Local Session Auth & Role-Based Access Control (RBAC)` | Local session auth + strict RBAC across `owner`, `site_engineer`, `accounts_sales` *(OTP deferred to `[T3.1]`)* | `-` |
+| ↳ `[T1.2.1]` | `[ ]` | User Model, Repository & Local Session Auth Endpoints | `[T1.2.1] User Model, Repository & Local Session Auth Endpoints` | `User` model & repo, Pydantic schemas, `/api/v1/auth/login`, `/me`, `/logout`, `/api/v1/users` (Owner-only) | `-` |
+| ↳ `[T1.2.2]` | `[ ]` | Strict RBAC Guards & Field-Level Data Isolation | `[T1.2.2] Strict RBAC Guards & Field-Level Data Isolation` | FastAPI role guards hiding pricing/collections/margins from `site_engineer` and locking verified site logs/audit trails from `accounts_sales` + unit tests | `-` |
+| ↳ `[T1.2.3]` | `[ ]` | Frontend Auth Flow & Role-Aware Responsive Shell | `[T1.2.3] Frontend Auth Flow & Role-Aware Responsive Shell` | `src/app/auth/page.tsx`, `(loggedIn)/layout.tsx` cookie guard, mobile-first `loggedInShell.tsx` | `-` |
+| **`[T1.3]`** | `[ ]` | **Multi-Project & Building/Floor Hierarchy Setup** | `[T1.3] Multi-Project & Building/Floor Hierarchy Setup` | Multi-project master + physical floor hierarchy + seed data | `-` |
+| ↳ `[T1.3.1]` | `[ ]` | Project Master & Floor Hierarchy Models, Services & APIs | `[T1.3.1] Project Master & Floor Hierarchy Models, Services & APIs` | `Project` & `BuildingFloor` (Stilt/Basement, Ground Shops, Floors 1..N) models, repos, services, `/api/v1/projects` CRUD + unit tests | `-` |
+| ↳ `[T1.3.2]` | `[ ]` | Master Data Seed Script (Ghaziabad Projects, Stages, Materials, Vendors) | `[T1.3.2] Master Data Seed Script (Ghaziabad Projects, Stages, Materials, Vendors)` | Idempotent seed script for 3+ Ghaziabad projects, floor hierarchies, standard stages, materials, and vendors/contractors | `-` |
+| ↳ `[T1.3.3]` | `[ ]` | Frontend Project Master & Building/Floor Setup UI | `[T1.3.3] Frontend Project Master & Building/Floor Setup UI` | Project list/detail pages, create/edit modal, floor hierarchy builder in `(loggedIn)/projects/` | `-` |
+| **`[T1.4]`** | `[ ]` | **Floor-Wise Construction Milestone Tracker & Mobile Site Engineer Logs** | `[T1.4] Floor-Wise Construction Milestone Tracker & Mobile Site Engineer Logs` | Standardized construction checklists, daily progress logs, labor headcounts & site photos | `-` |
+| ↳ `[T1.4.1]` | `[ ]` | Standardized Construction Stages & Milestone Engine | `[T1.4.1] Standardized Construction Stages & Milestone Engine` | `ConstructionStage` & `ProjectMilestone` (project-level & repeating floor-wise stages), auto-generation per floor, APIs + unit tests | `-` |
+| ↳ `[T1.4.2]` | `[ ]` | Site Engineer Daily Logs, Labor Headcounts & Timestamped Photo Uploads | `[T1.4.2] Site Engineer Daily Logs, Labor Headcounts & Timestamped Photo Uploads` | `SiteProgressLog` & `SitePhoto` immutable logs (`0%–100%`, Masons/Helpers/Electricians/Plumbers), authenticated media upload/serve via `StorageService` + unit tests | `-` |
+| ↳ `[T1.4.3]` | `[ ]` | Mobile-First Site Engineer Progress Log UI | `[T1.4.3] Mobile-First Site Engineer Progress Log UI` | Touch-friendly `(loggedIn)/construction/` view with floor/stage checklist, % slider, photo upload, labor headcounts | `-` |
+| **`[T1.5]`** | `[ ]` | **Material Inventory, BOQ Budgets & Anti-Pilferage Stock Control** | `[T1.5] Material Inventory, BOQ Budgets & Anti-Pilferage Stock Control` | Material catalog, BOQ Estimated vs. Actual, and 3-step stock ledger (`PO -> GRN -> Consumption`) | `-` |
+| ↳ `[T1.5.1]` | `[ ]` | Material Master & Project BOQ Budgets (Estimated vs. Actual) | `[T1.5.1] Material Master & Project BOQ Budgets (Estimated vs. Actual)` | `Material` catalog (Cement, TMT Steel by mm, Bricks/AAC, Sand, Aggregate, Tiles, Sanitaryware, Paint, Wires) & `BOQBudget` APIs + unit tests | `-` |
+| ↳ `[T1.5.2]` | `[ ]` | 3-Step Stock Ledger (`PO -> GRN -> Consumption`) & Overrun/Low-Stock Alerts | `[T1.5.2] 3-Step Stock Ledger (PO -> GRN -> Consumption) & Overrun/Low-Stock Alerts` | `PurchaseOrder`, `GoodsReceiptNote` (mandatory challan/weighbridge slip photo), `MaterialConsumption`, live stock (`Total GRN - Total Consumed`), alerts + unit tests | `-` |
+| ↳ `[T1.5.3]` | `[ ]` | Frontend Inventory, BOQ, PO, Gate GRN & Consumption UI | `[T1.5.3] Frontend Inventory, BOQ, PO, Gate GRN & Consumption UI` | `(loggedIn)/inventory/` views for Material Master, BOQ vs. Actual, POs, Gate GRN photo capture, and Daily Consumption | `-` |
+| **`[T1.6]`** | `[ ]` | **Contractor & Vendor Directory, Milestone-Linked Payouts & Ledger** | `[T1.6] Contractor & Vendor Directory, Milestone-Linked Payouts & Ledger` | Vendor/contractor records, milestone-gated payouts, advances, retention & balances | `-` |
+| ↳ `[T1.6.1]` | `[ ]` | Contractor & Vendor Directory (PAN/GST, Bank & Agreed Rates) | `[T1.6.1] Contractor & Vendor Directory (PAN/GST, Bank & Agreed Rates)` | `VendorContractor` & `ContractorWorkOrder` models (civil, electrical, plumbing, flooring, suppliers; PAN/GSTIN, bank, rates) CRUD + unit tests | `-` |
+| ↳ `[T1.6.2]` | `[ ]` | Milestone-Linked Payouts, Advances, Retention & Net Balance Ledger | `[T1.6.2] Milestone-Linked Payouts, Advances, Retention & Net Balance Ledger` | `ContractorBill` & `ContractorPayment` enforcing 100% milestone completion gate before tranche release, advances, retention, net balance + unit tests | `-` |
+| ↳ `[T1.6.3]` | `[ ]` | Frontend Contractor Directory & Payout Ledger UI | `[T1.6.3] Frontend Contractor Directory & Payout Ledger UI` | Directory, work orders, milestone-linked payout approvals, and ledger in `(loggedIn)/contractors/` | `-` |
+| **`[T1.7]`** | `[ ]` | **Phase 1 Owner Dashboard & Reporting** | `[T1.7] Phase 1 Owner Dashboard & Reporting` | Executive Owner dashboard across active Ghaziabad projects | `-` |
+| ↳ `[T1.7.1]` | `[ ]` | Owner Dashboard Aggregation APIs | `[T1.7.1] Owner Dashboard Aggregation APIs` | `/api/v1/dashboard/owner` (completion %, spend vs. budget, live stock summary + alerts, pending bills, photo feed; Owner-only) + unit tests | `-` |
+| ↳ `[T1.7.2]` | `[ ]` | Frontend Phase 1 Owner Dashboard UI | `[T1.7.2] Frontend Phase 1 Owner Dashboard UI` | `(loggedIn)/dashboard/` progress bars, spend vs. budget cards, stock alert badges, pending bills, site photo feed | `-` |
+| **`[T1.8]`** | `[ ]` | **Public SPR Infra Homes Website at Root Path (`/`)** | `[T1.8] Public SPR Infra Homes Website at Root Path (/)` | Public company website at `/` showcasing projects & capturing buyer inquiries | `-` |
+| ↳ `[T1.8.1]` | `[ ]` | Public Projects Showcase API & Lead Inquiry Backend | `[T1.8.1] Public Projects Showcase API & Lead Inquiry Backend` | `SiteInquiry` model/repo, public `/api/v1/public/projects` (non-sensitive showcase data only) & `POST /api/v1/public/inquiries` + unit tests | `-` |
+| ↳ `[T1.8.2]` | `[ ]` | Public SPR Infra Homes Website UI (`/`) | `[T1.8.2] Public SPR Infra Homes Website UI (/)` | Responsive `spr-website` themed landing page at `/` with Ghaziabad project cards (1–5 BHK & shops), quality highlights, inquiry form & Staff Portal link | `-` |
 
 ---
 
 ## Sprint 2 (Priority 2): Inventory, Sales & Document Automation
 
-### `[T2.1]` Live Interactive Unit Inventory Matrix
-- **Status:** `[ ]`
-- **Commit Title:** `[T2.1] Live Interactive Unit Inventory Matrix`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T2.1.1]` Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic**
-  - **Commit Title:** `[T2.1.1] Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic`
-  - **Completed At:** `-`
-  - **Deliverables:** `Unit` DB model (1–5 BHK & Commercial Shops, unit number, floor FK, carpet area, super built-up area, facing, base rate/sq.ft, PLC, parking allocation, status: `Available`, `On Hold / Token`, `Booked`, `Sold / Handed Over`, `hold_expires_at`), transactional lock preventing double-bookings, automatic release of expired holds, APIs, and unit tests.
-- `[ ]` **`[T2.1.2]` Frontend Real-Time Color-Coded Floor Grid UI**
-  - **Commit Title:** `[T2.1.2] Frontend Real-Time Color-Coded Floor Grid UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Interactive floor-by-floor unit matrix in `(loggedIn)/inventory-sales/` with color-coded statuses, live hold countdown timer, unit configuration modal, and strict RBAC hiding pricing/sales actions from `site_engineer`.
-
----
-
-### `[T2.2]` Dynamic Cost Sheet Generator & Payment Plan Engine
-- **Status:** `[ ]`
-- **Commit Title:** `[T2.2] Dynamic Cost Sheet Generator & Payment Plan Engine`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T2.2.1]` Cost Sheet Pricing Engine & 1-Click Branded PDF Generator**
-  - **Commit Title:** `[T2.2.1] Cost Sheet Pricing Engine & 1-Click Branded PDF Generator`
-  - **Completed At:** `-`
-  - **Deliverables:** Cost sheet calculation service (Base Price, negotiated rate/discount, PLC, Parking, Maintenance Deposit, configurable GST, Total Payable), branded PDF generation endpoint, and unit tests.
-- `[ ]` **`[T2.2.2]` Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked)**
-  - **Commit Title:** `[T2.2.2] Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked)`
-  - **Completed At:** `-`
-  - **Deliverables:** `PaymentPlanTemplate` & `UnitPaymentSchedule` DB models supporting Construction-Linked Plans (linked to Phase 1 `ProjectMilestone` completion) and Down-Payment / Time-Linked schedules, APIs, and unit tests.
-- `[ ]` **`[T2.2.3]` Frontend Cost Sheet Builder & Payment Plan Configurator UI**
-  - **Commit Title:** `[T2.2.3] Frontend Cost Sheet Builder & Payment Plan Configurator UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Interactive unit cost sheet form with live breakdown, 1-click PDF download, and CLP/Time-Linked plan assignment UI.
-
----
-
-### `[T2.3]` Automated Demand Letters & Buyer Collection Ledger
-- **Status:** `[ ]`
-- **Commit Title:** `[T2.3] Automated Demand Letters & Buyer Collection Ledger`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T2.3.1]` Construction-to-Collection Trigger & Payment Demand Letter PDFs**
-  - **Commit Title:** `[T2.3.1] Construction-to-Collection Trigger & Payment Demand Letter PDFs`
-  - **Completed At:** `-`
-  - **Deliverables:** Event/service hook triggered when a Sprint 1 milestone hits `100%` completion, flagging all booked CLP buyers for that floor/milestone, creating `DemandLetter` records with due dates, generating ready-to-send Payment Demand Letter PDFs, and unit tests.
-- `[ ]` **`[T2.3.2]` Buyer KYC, Payment Collection Ledger & Numbered Receipt PDFs**
-  - **Commit Title:** `[T2.3.2] Buyer KYC, Payment Collection Ledger & Numbered Receipt PDFs`
-  - **Completed At:** `-`
-  - **Deliverables:** `Buyer` (KYC details) and `BuyerPayment` (split modes: `Cheque`, `NEFT/RTGS`, `UPI`, `Cash`, reference numbers, sequential receipt numbers) DB models, overdue balance ledger APIs, numbered Payment Receipt PDF generator, and unit tests.
-- `[ ]` **`[T2.3.3]` Frontend Buyer Ledger, Demand Letters & Receipt Collection UI**
-  - **Commit Title:** `[T2.3.3] Frontend Buyer Ledger, Demand Letters & Receipt Collection UI`
-  - **Completed At:** `-`
-  - **Deliverables:** Buyer directory, installment ledger with overdue highlights, triggered demand letters queue (PDF download), and split-mode payment recording with receipt PDF generation in `(loggedIn)/collections/`.
-
----
-
-### `[T2.4]` Standard Legal Document Generation (5 Core `.docx` & `.pdf` Templates)
-- **Status:** `[ ]`
-- **Commit Title:** `[T2.4] Standard Legal Document Generation (5 Core .docx & .pdf Templates)`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T2.4.1]` `.docx` & `.pdf` Template Engine for 5 Core Legal Documents**
-  - **Commit Title:** `[T2.4.1] .docx & .pdf Template Engine for 5 Core Legal Documents`
-  - **Completed At:** `-`
-  - **Deliverables:** Template rendering service auto-populating Buyer KYC, Unit, Cost Sheet, and Payment records into ready-to-print `.docx` and `.pdf` files for: (1) Booking Form & Token Receipt (*Bayana Patra*), (2) Allotment Letter, (3) Builder-Buyer Agreement (BBA) / Agreement to Sell, (4) No Objection Certificate (NOC) for Bank Home Loan, (5) Possession Letter & Handover Checklist, plus unit tests.
-- `[ ]` **`[T2.4.2]` Document Generation History APIs & Frontend Legal Document Center**
-  - **Commit Title:** `[T2.4.2] Document Generation History APIs & Frontend Legal Document Center`
-  - **Completed At:** `-`
-  - **Deliverables:** `GeneratedDocument` audit table, APIs to generate/download `.docx` and `.pdf`, and Frontend Document Automation UI in `(loggedIn)/documents/`.
+| ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **`[T2.1]`** | `[ ]` | **Live Interactive Unit Inventory Matrix** | `[T2.1] Live Interactive Unit Inventory Matrix` | Unit master (1–5 BHK & Shops) + real-time color-coded floor grid with anti-double-booking | `-` |
+| ↳ `[T2.1.1]` | `[ ]` | Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic | `[T2.1.1] Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic` | `Unit` model (carpet/super built-up area, facing, rate/sq.ft, PLC, parking, `Available`/`On Hold`/`Booked`/`Sold`, `hold_expires_at`), transactional lock + unit tests | `-` |
+| ↳ `[T2.1.2]` | `[ ]` | Frontend Real-Time Color-Coded Floor Grid UI | `[T2.1.2] Frontend Real-Time Color-Coded Floor Grid UI` | `(loggedIn)/inventory-sales/` floor matrix, hold countdown timer, unit modal, RBAC hiding pricing from `site_engineer` | `-` |
+| **`[T2.2]`** | `[ ]` | **Dynamic Cost Sheet Generator & Payment Plan Engine** | `[T2.2] Dynamic Cost Sheet Generator & Payment Plan Engine` | 1-click Cost Sheet PDFs + Construction-Linked (CLP) & Time-Linked schedules | `-` |
+| ↳ `[T2.2.1]` | `[ ]` | Cost Sheet Pricing Engine & 1-Click Branded PDF Generator | `[T2.2.1] Cost Sheet Pricing Engine & 1-Click Branded PDF Generator` | Base price, negotiated rate/discount, PLC, Parking, Maintenance Deposit, configurable GST, Total Payable + branded PDF endpoint + unit tests | `-` |
+| ↳ `[T2.2.2]` | `[ ]` | Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked) | `[T2.2.2] Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked)` | `PaymentPlanTemplate` & `UnitPaymentSchedule` tied to Phase 1 `ProjectMilestone` or dates, APIs + unit tests | `-` |
+| ↳ `[T2.2.3]` | `[ ]` | Frontend Cost Sheet Builder & Payment Plan Configurator UI | `[T2.2.3] Frontend Cost Sheet Builder & Payment Plan Configurator UI` | Interactive cost sheet calculator, 1-click PDF download, CLP/Time-Linked plan assignment UI | `-` |
+| **`[T2.3]`** | `[ ]` | **Automated Demand Letters & Buyer Collection Ledger** | `[T2.3] Automated Demand Letters & Buyer Collection Ledger` | Milestone-triggered demand letter PDFs + split-mode collection ledger & numbered receipts | `-` |
+| ↳ `[T2.3.1]` | `[ ]` | Construction-to-Collection Trigger & Payment Demand Letter PDFs | `[T2.3.1] Construction-to-Collection Trigger & Payment Demand Letter PDFs` | Hook on Sprint 1 milestone `100%` completion flagging booked CLP buyers, creating `DemandLetter` records & PDFs + unit tests | `-` |
+| ↳ `[T2.3.2]` | `[ ]` | Buyer KYC, Payment Collection Ledger & Numbered Receipt PDFs | `[T2.3.2] Buyer KYC, Payment Collection Ledger & Numbered Receipt PDFs` | `Buyer` (KYC) & `BuyerPayment` (Cheque, NEFT/RTGS, UPI, Cash splits, sequential receipt #), overdue balance ledger, Receipt PDF + unit tests | `-` |
+| ↳ `[T2.3.3]` | `[ ]` | Frontend Buyer Ledger, Demand Letters & Receipt Collection UI | `[T2.3.3] Frontend Buyer Ledger, Demand Letters & Receipt Collection UI` | `(loggedIn)/collections/` buyer ledger, overdue highlights, demand letters queue, split-mode payment & receipt PDF UI | `-` |
+| **`[T2.4]`** | `[ ]` | **Standard Legal Document Generation (5 Core `.docx` & `.pdf` Templates)** | `[T2.4] Standard Legal Document Generation (5 Core .docx & .pdf Templates)` | Auto-populated Bayana Patra, Allotment Letter, BBA, Bank NOC & Possession Letter | `-` |
+| ↳ `[T2.4.1]` | `[ ]` | `.docx` & `.pdf` Template Engine for 5 Core Legal Documents | `[T2.4.1] .docx & .pdf Template Engine for 5 Core Legal Documents` | `python-docx` + PDF generator auto-filling Buyer KYC, Unit, Cost Sheet & Payments for all 5 legal templates + unit tests | `-` |
+| ↳ `[T2.4.2]` | `[ ]` | Document Generation History APIs & Frontend Legal Document Center | `[T2.4.2] Document Generation History APIs & Frontend Legal Document Center` | `GeneratedDocument` audit table, `.docx`/`.pdf` download APIs, `(loggedIn)/documents/` UI | `-` |
 
 ---
 
 ## Deferred / Later Phase (Skipped for Now)
 
-### `[T3.1]` Mobile OTP Authentication & Automated WhatsApp/SMS Stakeholder Alerts
-- **Status:** `[ ]` *(Deferred per developer instruction)*
-- **Commit Title:** `[T3.1] Mobile OTP Authentication & Automated WhatsApp/SMS Stakeholder Alerts`
-- **Completed At:** `-`
-
-#### Subtasks
-- `[ ]` **`[T3.1.1]` Mobile OTP Login Gateway (WhatsApp Cloud API / MSG91 / Gupshup)**
-  - **Commit Title:** `[T3.1.1] Mobile OTP Login Gateway (WhatsApp Cloud API / MSG91 / Gupshup)`
-  - **Completed At:** `-`
-- `[ ]` **`[T3.1.2]` Automated WhatsApp/SMS Alerts (Daily Site Logs, Low Stock, Demand Letters, Receipts)**
-  - **Commit Title:** `[T3.1.2] Automated WhatsApp/SMS Alerts (Daily Site Logs, Low Stock, Demand Letters, Receipts)`
-  - **Completed At:** `-`
+| ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **`[T3.1]`** | `[ ]` | **Mobile OTP Authentication & Automated WhatsApp/SMS Stakeholder Alerts** | `[T3.1] Mobile OTP Authentication & Automated WhatsApp/SMS Stakeholder Alerts` | Deferred per developer instruction | `-` |
+| ↳ `[T3.1.1]` | `[ ]` | Mobile OTP Login Gateway (WhatsApp Cloud API / MSG91 / Gupshup) | `[T3.1.1] Mobile OTP Login Gateway (WhatsApp Cloud API / MSG91 / Gupshup)` | Pluggable OTP auth flow replacing/augmenting local dev auth | `-` |
+| ↳ `[T3.1.2]` | `[ ]` | Automated WhatsApp/SMS Alerts (Daily Site Logs, Low Stock, Demand Letters, Receipts) | `[T3.1.2] Automated WhatsApp/SMS Alerts (Daily Site Logs, Low Stock, Demand Letters, Receipts)` | Automated stakeholder notifications to Owner & Buyers | `-` |

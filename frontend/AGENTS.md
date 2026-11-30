@@ -50,26 +50,27 @@ The application uses a dual-theme architecture defined in [`src/theme/themes.ts`
 ### Core Theme Rules
 1. **Use Semantic Theme Classes**: Never hardcode arbitrary hex colors (e.g., `#1e293b`) or standard Tailwind color utilities (e.g., `bg-blue-600`) for primary UI surfaces and text.
 2. **Background Roles**:
-   - `bg-agent-page`: Main background of the page / screen.
-   - `bg-agent-surface`: Card, modal, panel, and sidebar surfaces.
-   - `bg-agent-subtle`: Subtle secondary backgrounds, hover states, input fields.
-   - `bg-agent-elevated`: Popovers, dropdowns, floating elements.
-   - `bg-agent-inverse`: High-contrast inverse backgrounds.
+   - `bg-spr-page`: Main background of the page / screen.
+   - `bg-spr-surface`: Card, modal, panel, and sidebar surfaces.
+   - `bg-spr-subtle`: Subtle secondary backgrounds, hover states, input fields.
+   - `bg-spr-elevated`: Popovers, dropdowns, floating elements.
+   - `bg-spr-inverse`: High-contrast inverse backgrounds.
+   - `bg-spr-accent` / `hover:bg-spr-accent-hover`: Primary brand call-to-action surfaces.
 3. **Text Roles**:
-   - `text-agent-text-primary`: Primary body and heading text.
-   - `text-agent-text-secondary`: Secondary captions, subheadings.
-   - `text-agent-text-muted`: Placeholder text, inactive hints.
-   - `text-agent-text-inverse`: Contrast text over inverse backgrounds.
-   - `text-agent-text-link`: Clickable hyperlinks and interactive text.
+   - `text-spr-text-primary`: Primary body and heading text.
+   - `text-spr-text-secondary`: Secondary captions, subheadings.
+   - `text-spr-text-muted`: Placeholder text, inactive hints.
+   - `text-spr-text-inverse`: Contrast text over inverse/accent backgrounds.
+   - `text-spr-text-link`: Clickable hyperlinks and interactive text.
 4. **Border Role**:
-   - `border-agent-border`: Standard borders across cards, dividers, and inputs.
+   - `border-spr-border`: Standard borders across cards, dividers, and inputs.
 5. **Theme Variables**:
    - For custom widths or styling, reference CSS variables:
      - `max-w-[var(--theme-content-width)]`
      - `var(--theme-spacing-unit)`
      - `var(--theme-radius-large)`
      - `var(--theme-shadow-medium)`
-6. **Status Colors**: Keep purposeful status colors (success, warning, error, risk) distinct from brand colors so their meaning remains clear.
+6. **Status Colors**: Keep purposeful status colors (`*-spr-success`, `*-spr-warning`, `*-spr-error`, `*-spr-info`) distinct from brand colors so their meaning remains clear.
 
 ---
 
