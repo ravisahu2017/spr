@@ -1,0 +1,56 @@
+from datetime import datetime
+from pydantic import BaseModel, Field
+
+from app.db.models.user import UserRole
+
+
+class RoleCapabilities(BaseModel):
+    """Explicit permission flags derived from a user's RBAC role."""
+
+    can_view_sales_pricing: bool
+    can_view_profit_margins: bool
+    can_manage_users: bool
+    can_log_site_progress: bool
+    can_modify_verified_site_logs: bool
+    can_delete_audit_trails: bool
+    can_manage_pos: bool
+    can_verify_grn: bool
+    can_manage_unit_inventory: bool
+    can_manage_collections: bool
+
+
+class UserResponse(BaseModel):
+    """Public representation of a staff user account."""
+
+    id: int
+    full_name: str
+    phone: str
+    email: str | None = None
+    role: UserRole
+    assigned_project_ids: list[int] = Field(default_factory=list)
+    is_active: bool
+    capabilities: RoleCapabilities
+    created_at: datetime
+
+
+class UserCreateRequest(BaseModel):
+    """Owner-only payload to create a new staff account."""
+
+    full_name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(min_length=8, max_length=20)
+    email: str | None = Field(default=None, max_length=255)
+    role: UserRole
+    password: str = Field(min_length=6, max_length=128)
+    assigned_project_ids: list[int] = Field(default_factory=list)
+    is_active: bool = True
+
+
+class UserUpdateRequest(BaseModel):
+    """Owner-only payload to update an existing staff account."""
+
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    email: str | None = Field(default=None, max_length=255)
+    role: UserRole | None = None
+    password: str | None = Field(default=None, min_length=6, max_length=128)
+    assigned_project_ids: list[int] | None = None
+    is_active: bool | None = None

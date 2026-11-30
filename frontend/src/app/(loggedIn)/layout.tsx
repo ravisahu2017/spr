@@ -1,6 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoggedInShell } from "@/app/(loggedIn)/loggedInShell";
+import { fetchCurrentUserServer } from "@/controllers/authController";
+
+export const dynamic = "force-dynamic";
 
 export default async function LoggedInLayout({
   children,
@@ -14,5 +17,10 @@ export default async function LoggedInLayout({
     redirect("/auth");
   }
 
-  return <LoggedInShell>{children}</LoggedInShell>;
+  const user = await fetchCurrentUserServer(sessionToken);
+  if (!user) {
+    redirect("/auth");
+  }
+
+  return <LoggedInShell user={user}>{children}</LoggedInShell>;
 }
