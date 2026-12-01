@@ -193,9 +193,18 @@ def test_seed_master_data_is_idempotent() -> None:
         patch("app.db.seed.AuthService") as mock_auth_cls,
         patch("app.db.seed.ProjectRepository") as mock_proj_repo_cls,
         patch("app.db.seed.BuildingFloorRepository") as mock_floor_repo_cls,
+        patch("app.db.seed.ConstructionService") as mock_const_cls,
+        patch("app.db.seed._seed_sample_construction_progress", return_value=0),
     ):
         mock_proj_repo = mock_proj_repo_cls.return_value
         mock_floor_repo = mock_floor_repo_cls.return_value
+        mock_const = mock_const_cls.return_value
+        mock_const.ensure_default_stages.return_value = [MagicMock()] * len(
+            STANDARD_CONSTRUCTION_STAGES
+        )
+        mock_const.milestones.list_for_project.return_value = []
+        mock_const.initialize_project_milestones.return_value = [MagicMock()]
+
         mock_proj_repo.get_by_code.return_value = None
         mock_proj_repo.create.side_effect = lambda p: setattr(p, "id", 1) or p
 
@@ -207,6 +216,8 @@ def test_seed_master_data_is_idempotent() -> None:
         assert mock_floor_repo.create_many.call_count == len(SAMPLE_GHAZIABAD_PROJECTS)
 
         mock_proj_repo.get_by_code.return_value = _make_project(1)
+        mock_const.milestones.list_for_project.return_value = [MagicMock()]
         second_summary = seed_master_data(mock_db)
         assert second_summary["projects_created"] == 0
         assert second_summary["floors_created"] == 0
+        assert second_summary["milestones_created"] == 0

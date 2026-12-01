@@ -17,3 +17,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Implemented secure staff sign-in and strict role-based access control separating **Owner / Super Admin**, **Site Engineer**, and **Accounts & Sales** permissions.
 - Enforced data confidentiality rules so Site Engineers cannot access buyer sale prices, payment collections, or owner profit margins, while Accounts & Sales staff cannot alter verified site engineering logs or delete audit trails.
 - Delivered an Owner-managed Staff Directory to onboard, assign, and activate/deactivate team members.
+
+### `[T1.3]` Multi-Project Portfolio & Physical Floor Hierarchy (`2026-11-30 18:58 IST`)
+- Added centralized multi-project setup for managing concurrent Ghaziabad developments with plot address, area, timeline dates, and project lifecycle status (`Planning`, `Under Construction`, `Completed`).
+- Built automatic physical floor hierarchy generation (`Stilt / Basement`, `Ground Floor Shops`, and `Floors 1 to N`) with top-down building stack management.
+- Loaded initial master data covering 4 Ghaziabad projects (`SPR Imperial Heights`, `SPR Commercial Square`, `SPR Green Residency`, and `SPR Sapphire Floors`) with 26 configured floor levels.

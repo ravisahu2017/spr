@@ -20,9 +20,9 @@ class ApiService {
     return typeof window === "undefined" ? INTERNAL_API_URL : PUBLIC_API_URL;
   }
 
-  getHeaders(extraHeaders?: HeadersInit): Headers {
+  getHeaders(extraHeaders?: HeadersInit, isFormData = false): Headers {
     const headers = new Headers(extraHeaders);
-    if (!headers.has("Content-Type")) {
+    if (!isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -43,10 +43,8 @@ class ApiService {
 
   async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const url = `${this.getBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
-    const headers =
-      init.body instanceof FormData
-        ? new Headers(init.headers)
-        : this.getHeaders(init.headers);
+    const isFormData = init.body instanceof FormData;
+    const headers = this.getHeaders(init.headers, isFormData);
 
     const response = await fetch(url, {
       ...init,

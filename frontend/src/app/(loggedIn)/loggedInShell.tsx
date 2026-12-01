@@ -47,8 +47,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Construction Logs",
     href: "/construction",
     icon: HardHat,
-    roles: ["owner", "site_engineer"],
-    comingSoon: true,
+    roles: ["owner", "site_engineer", "accounts_sales"],
   },
   {
     label: "Material & GRN",

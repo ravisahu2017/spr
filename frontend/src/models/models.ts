@@ -77,6 +77,82 @@ export interface CreateBuildingFloorPayload {
   notes?: string | null;
 }
 
+export type StageScope = "project" | "floor";
+
+export type MilestoneStatus = "not_started" | "in_progress" | "completed";
+
+export interface ProjectMilestone {
+  id: number;
+  project_id: number;
+  floor_id: number | null;
+  floor_name: string | null;
+  floor_number: number | null;
+  stage_id: number;
+  stage_name: string;
+  scope: StageScope;
+  sequence_order: number;
+  completion_percentage: number;
+  status: MilestoneStatus;
+  completed_at: string | null;
+  is_verified: boolean;
+  verified_by_user_id: number | null;
+  verified_at: string | null;
+}
+
+export interface SitePhoto {
+  id: number;
+  progress_log_id: number;
+  project_id: number;
+  milestone_id: number;
+  original_filename: string;
+  content_type: string;
+  caption: string | null;
+  captured_at: string;
+  image_url: string;
+}
+
+export interface SiteProgressLog {
+  id: number;
+  project_id: number;
+  milestone_id: number;
+  stage_name: string;
+  floor_name: string | null;
+  logged_by_user_id: number;
+  logged_by_name: string;
+  log_date: string;
+  completion_percentage: number;
+  masons_count: number;
+  helpers_count: number;
+  electricians_count: number;
+  plumbers_count: number;
+  notes: string | null;
+  photos: SitePhoto[];
+  created_at: string;
+}
+
+export interface ProjectConstructionBoard {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  overall_completion_percentage: number;
+  total_milestones: number;
+  completed_milestones: number;
+  in_progress_milestones: number;
+  milestones: ProjectMilestone[];
+  recent_logs: SiteProgressLog[];
+}
+
+export interface SiteProgressLogCreatePayload {
+  milestone_id: number;
+  log_date: string;
+  completion_percentage: number;
+  masons_count: number;
+  helpers_count: number;
+  electricians_count: number;
+  plumbers_count: number;
+  notes?: string | null;
+}
+
 export interface HealthStatus {
   status: "ok" | "degraded" | string;
   environment: string;
