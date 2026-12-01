@@ -258,6 +258,134 @@ export interface ProjectInventoryBoard {
   recent_consumptions: MaterialConsumptionItem[];
 }
 
+export type VendorType =
+  | "civil_contractor"
+  | "electrical_contractor"
+  | "plumbing_contractor"
+  | "flooring_contractor"
+  | "material_supplier"
+  | "other";
+
+export type WorkOrderStatus = "active" | "completed" | "cancelled";
+
+export type ContractorBillType =
+  | "milestone_tranche"
+  | "advance"
+  | "final_settlement"
+  | "retention_release";
+
+export type ContractorBillStatus =
+  | "pending_approval"
+  | "approved"
+  | "partially_paid"
+  | "paid"
+  | "rejected";
+
+export type ContractorPaymentMode = "neft_rtgs" | "cheque" | "upi" | "cash";
+
+export interface VendorContractor {
+  id: number;
+  name: string;
+  vendor_type: VendorType;
+  contact_person: string | null;
+  phone: string;
+  email: string | null;
+  pan_number: string | null;
+  gst_number: string | null;
+  bank_account_name: string | null;
+  bank_account_number: string | null;
+  bank_ifsc: string | null;
+  bank_name: string | null;
+  agreed_rate_summary: string | null;
+  city: string;
+  is_active: boolean;
+}
+
+export interface ContractorWorkOrder {
+  id: number;
+  work_order_number: string;
+  project_id: number;
+  vendor_id: number;
+  vendor_name: string;
+  vendor_type: VendorType;
+  scope_description: string;
+  contract_amount: number;
+  retention_percentage: number;
+  status: WorkOrderStatus;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface ContractorBill {
+  id: number;
+  bill_number: string;
+  project_id: number;
+  work_order_id: number;
+  work_order_number: string;
+  vendor_id: number;
+  vendor_name: string;
+  linked_milestone_id: number | null;
+  milestone_label: string | null;
+  milestone_completion_percentage: number | null;
+  milestone_is_verified: boolean | null;
+  milestone_gate_passed: boolean;
+  bill_type: ContractorBillType;
+  bill_date: string;
+  gross_amount: number;
+  retention_held: number;
+  advance_adjusted: number;
+  net_payable: number;
+  amount_paid: number;
+  balance_remaining: number;
+  status: ContractorBillStatus;
+  approved_at: string | null;
+  notes: string | null;
+}
+
+export interface ContractorPayment {
+  id: number;
+  payment_number: string;
+  project_id: number;
+  vendor_id: number;
+  vendor_name: string;
+  bill_id: number;
+  bill_number: string;
+  payment_date: string;
+  amount_paid: number;
+  payment_mode: ContractorPaymentMode;
+  reference_number: string | null;
+  recorded_by_name: string;
+  notes: string | null;
+}
+
+export interface VendorLedgerSummary {
+  vendor_id: number;
+  vendor_name: string;
+  vendor_type: VendorType;
+  total_contract_value: number;
+  total_gross_billed: number;
+  advances_paid: number;
+  retention_held_balance: number;
+  total_paid: number;
+  net_balance_payable: number;
+  pending_approval_amount: number;
+}
+
+export interface ProjectContractorBoard {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  active_work_orders_count: number;
+  total_paid_amount: number;
+  total_retention_held: number;
+  total_net_payable: number;
+  pending_bills_count: number;
+  vendor_ledger: VendorLedgerSummary[];
+  work_orders: ContractorWorkOrder[];
+  bills: ContractorBill[];
+  payments: ContractorPayment[];
+}
+
 export interface HealthStatus {
   status: "ok" | "degraded" | string;
   environment: string;

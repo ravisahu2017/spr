@@ -1,0 +1,1111 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  Banknote,
+  Briefcase,
+  CheckCircle2,
+  ClipboardList,
+  IndianRupee,
+  Loader2,
+  Lock,
+  Plus,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
+import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
+import {
+  approveContractorBill,
+  createContractorBill,
+  createVendor,
+  createWorkOrder,
+  fetchProjectContractorBoard,
+  fetchVendors,
+  recordContractorPayment,
+  rejectContractorBill,
+} from "@/controllers/contractorController";
+import {
+  ContractorBill,
+  ContractorBillStatus,
+  ContractorBillType,
+  ContractorPaymentMode,
+  ProjectContractorBoard,
+  ProjectMilestone,
+  ProjectSummary,
+  UserRole,
+  VendorContractor,
+  VendorType,
+} from "@/models/models";
+import { ApiError } from "@/utils/api";
+
+const VENDOR_TYPE_LABELS: Record<VendorType, string> = {
+  civil_contractor: "Civil Contractor",
+  electrical_contractor: "Electrical Contractor",
+  plumbing_contractor: "Plumbing Contractor",
+  flooring_contractor: "Flooring Contractor",
+  material_supplier: "Material Supplier",
+  other: "Other",
+};
+
+const BILL_STATUS_BADGE: Record<
+  ContractorBillStatus,
+  { label: string; className: string }
+> = {
+  pending_approval: {
+    label: "Pending Approval",
+    className: "bg-spr-warning/15 text-spr-warning",
+  },
+  approved: {
+    label: "Approved",
+    className: "bg-spr-info/15 text-spr-info",
+  },
+  partially_paid: {
+    label: "Partial Paid",
+    className: "bg-spr-warning/15 text-spr-warning",
+  },
+  paid: { label: "Paid", className: "bg-spr-success/15 text-spr-success" },
+  rejected: { label: "Rejected", className: "bg-spr-error/15 text-spr-error" },
+};
+
+const BILL_TYPE_LABELS: Record<ContractorBillType, string> = {
+  milestone_tranche: "Milestone Tranche",
+  advance: "Mobilization Advance",
+  final_settlement: "Final Settlement",
+  retention_release: "Retention Release",
+};
+
+const MODE_LABELS: Record<ContractorPaymentMode, string> = {
+  neft_rtgs: "NEFT / RTGS",
+  cheque: "Cheque",
+  upi: "UPI",
+  cash: "Cash",
+};
+
+function formatInr(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
+type ContractorTab = "ledger" | "bills" | "payments" | "directory";
+
+export function ContractorsManagerClient({
+  projects,
+  initialVendors,
+  initialBoard,
+  initialMilestones,
+  userRole,
+}: {
+  projects: ProjectSummary[];
+  initialVendors: VendorContractor[];
+  initialBoard: ProjectContractorBoard | null;
+  initialMilestones: ProjectMilestone[];
+  userRole: UserRole;
+}) {
+  const router = useRouter();
+  const [vendors, setVendors] = useState<VendorContractor[]>(initialVendors);
+  const [board, setBoard] = useState<ProjectContractorBoard | null>(
+    initialBoard
+  );
+  const [milestones, setMilestones] =
+    useState<ProjectMilestone[]>(initialMilestones);
+  const [activeTab, setActiveTab] = useState<ContractorTab>("ledger");
+  const [loadingBoard, setLoadingBoard] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [modalMode, setModalMode] = useState<
+    null | "vendor" | "work_order" | "bill" | "payment"
+  >(null);
+  const [payBill, setPayBill] = useState<ContractorBill | null>(null);
+
+  // Vendor form
+  const [vName, setVName] = useState("");
+  const [vType, setVType] = useState<VendorType>("civil_contractor");
+  const [vContact, setVContact] = useState("");
+  const [vPhone, setVPhone] = useState("");
+  const [vPan, setVPan] = useState("");
+  const [vGst, setVGst] = useState("");
+  const [vBankName, setVBankName] = useState("");
+  const [vAccountNo, setVAccountNo] = useState("");
+  const [vIfsc, setVIfsc] = useState("");
+  const [vRate, setVRate] = useState("");
+
+  // Work Order form
+  const [woVendorId, setWoVendorId] = useState(() =>
+    String(initialVendors[0]?.id ?? "")
+  );
+  const [woScope, setWoScope] = useState("");
+  const [woAmount, setWoAmount] = useState("500000");
+  const [woRetention, setWoRetention] = useState("5");
+
+  // Bill form
+  const [bWoId, setBWoId] = useState("");
+  const [bType, setBType] = useState<ContractorBillType>("milestone_tranche");
+  const [bMilestoneId, setBMilestoneId] = useState("");
+  const [bDate, setBDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [bGross, setBGross] = useState("250000");
+  const [bAdvanceAdj, setBAdvanceAdj] = useState("0");
+  const [bNotes, setBNotes] = useState("");
+
+  // Payment form
+  const [pDate, setPDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [pAmount, setPAmount] = useState("");
+  const [pMode, setPMode] = useState<ContractorPaymentMode>("neft_rtgs");
+  const [pRef, setPRef] = useState("");
+
+  const isOwner = userRole === "owner";
+
+  const reloadProject = async (projectId: number) => {
+    const [nextBoard, cBoard, nextVendors] = await Promise.all([
+      fetchProjectContractorBoard(projectId),
+      fetchProjectConstructionBoard(projectId),
+      fetchVendors(),
+    ]);
+    setBoard(nextBoard);
+    setMilestones(cBoard.milestones);
+    setVendors(nextVendors);
+  };
+
+  const handleSelectProject = async (projectId: number) => {
+    setLoadingBoard(true);
+    setError(null);
+    router.replace(`/contractors?projectId=${projectId}`, { scroll: false });
+    try {
+      await reloadProject(projectId);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to load contractor board."
+      );
+    } finally {
+      setLoadingBoard(false);
+    }
+  };
+
+  const handleCreateVendor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const created = await createVendor({
+        name: vName,
+        vendor_type: vType,
+        contact_person: vContact || null,
+        phone: vPhone,
+        pan_number: vPan || null,
+        gst_number: vGst || null,
+        bank_name: vBankName || null,
+        bank_account_number: vAccountNo || null,
+        bank_ifsc: vIfsc || null,
+        agreed_rate_summary: vRate || null,
+      });
+      setVendors((prev) => [...prev, created]);
+      setModalMode(null);
+      setVName("");
+      setVPhone("");
+      setVContact("");
+      setVPan("");
+      setVGst("");
+      setVBankName("");
+      setVAccountNo("");
+      setVIfsc("");
+      setVRate("");
+      setActiveTab("directory");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to add vendor.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateWorkOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await createWorkOrder(board.project_id, {
+        vendor_id: Number(woVendorId),
+        scope_description: woScope,
+        contract_amount: Number(woAmount),
+        retention_percentage: Number(woRetention) || 0,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+      setWoScope("");
+      setActiveTab("bills");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Unable to issue work order."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateBill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await createContractorBill(board.project_id, {
+        work_order_id: Number(bWoId),
+        linked_milestone_id: bMilestoneId ? Number(bMilestoneId) : null,
+        bill_type: bType,
+        bill_date: bDate,
+        gross_amount: Number(bGross),
+        advance_adjusted: Number(bAdvanceAdj) || 0,
+        notes: bNotes || null,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+      setBNotes("");
+      setActiveTab("bills");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to draft bill.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleApproveBill = async (billId: number) => {
+    if (!board) return;
+    setError(null);
+    try {
+      await approveContractorBill(billId);
+      await reloadProject(board.project_id);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Milestone gate blocked approval."
+      );
+    }
+  };
+
+  const handleRejectBill = async (billId: number) => {
+    if (!board) return;
+    setError(null);
+    try {
+      await rejectContractorBill(billId);
+      await reloadProject(board.project_id);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to reject bill.");
+    }
+  };
+
+  const openPaymentModal = (bill: ContractorBill) => {
+    setPayBill(bill);
+    setPAmount(String(bill.balance_remaining));
+    setPRef("");
+    setError(null);
+    setModalMode("payment");
+  };
+
+  const handleRecordPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board || !payBill) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await recordContractorPayment(board.project_id, {
+        bill_id: payBill.id,
+        payment_date: pDate,
+        amount_paid: Number(pAmount),
+        payment_mode: pMode,
+        reference_number: pRef || null,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+      setPayBill(null);
+      setActiveTab("payments");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Unable to record payout."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (projects.length === 0 || !board) {
+    return (
+      <div className="rounded-2xl border border-spr-border bg-spr-surface p-8 text-center text-sm text-spr-text-secondary">
+        Create a project first to manage contractors, work orders, and milestone
+        payouts.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">
+            Contractors, Vendors & Milestone Payouts
+          </h1>
+          <p className="text-sm text-spr-text-secondary">
+            PAN/GST directory, work orders, milestone-gated tranche approvals,
+            and retention ledger.
+          </p>
+        </div>
+
+        <ProjectSelector
+          projects={projects}
+          selectedProjectId={board.project_id}
+          disabled={loadingBoard}
+          onSelect={(id) => void handleSelectProject(id)}
+        />
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Active Work Orders
+          </p>
+          <p className="mt-1 text-2xl font-semibold">
+            {board.active_work_orders_count}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Total Paid to Contractors
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-spr-success">
+            {formatInr(board.total_paid_amount)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Retention Money Held
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-spr-info">
+            {formatInr(board.total_retention_held)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Approved Net Payable
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-spr-warning">
+            {formatInr(board.total_net_payable)}
+          </p>
+        </div>
+      </div>
+
+      {/* Tabs + Action Buttons */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: "ledger", label: "Vendor Ledger", icon: IndianRupee },
+              { id: "bills", label: "Work Orders & Bills", icon: ClipboardList },
+              { id: "payments", label: "Payout History", icon: Banknote },
+              { id: "directory", label: "Directory", icon: Users },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                  activeTab === tab.id
+                    ? "bg-spr-inverse text-spr-text-inverse"
+                    : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:bg-spr-subtle"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setModalMode("vendor");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
+          >
+            <Plus className="h-3.5 w-3.5 text-spr-accent" />
+            Add Vendor
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setWoVendorId(String(vendors[0]?.id ?? ""));
+              setModalMode("work_order");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
+          >
+            <Briefcase className="h-3.5 w-3.5 text-spr-accent" />
+            Issue Work Order
+          </button>
+          <button
+            type="button"
+            disabled={board.work_orders.length === 0}
+            onClick={() => {
+              setError(null);
+              setBWoId(String(board.work_orders[0]?.id ?? ""));
+              setModalMode("bill");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Draft Bill / Advance
+          </button>
+        </div>
+      </div>
+
+      {loadingBoard ? (
+        <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface p-8 text-sm text-spr-text-muted">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading contractor ledger...
+        </div>
+      ) : activeTab === "ledger" ? (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <h2 className="mb-4 text-base font-semibold">
+            Project Contractor & Vendor Ledger
+          </h2>
+          {board.vendor_ledger.length === 0 ? (
+            <p className="py-6 text-center text-sm text-spr-text-muted">
+              No work orders or bills recorded for this project yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                    <th className="py-2.5 pr-4">Contractor / Vendor</th>
+                    <th className="py-2.5 pr-4">Contract Value</th>
+                    <th className="py-2.5 pr-4">Gross Billed</th>
+                    <th className="py-2.5 pr-4">Advances Paid</th>
+                    <th className="py-2.5 pr-4">Retention Held</th>
+                    <th className="py-2.5 pr-4">Total Paid</th>
+                    <th className="py-2.5">Net Payable</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border">
+                  {board.vendor_ledger.map((row) => (
+                    <tr key={row.vendor_id}>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium">{row.vendor_name}</p>
+                        <p className="text-xs text-spr-text-muted">
+                          {VENDOR_TYPE_LABELS[row.vendor_type]}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {formatInr(row.total_contract_value)}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {formatInr(row.total_gross_billed)}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {formatInr(row.advances_paid)}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs text-spr-info">
+                        {formatInr(row.retention_held_balance)}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs text-spr-success">
+                        {formatInr(row.total_paid)}
+                      </td>
+                      <td className="py-3 font-mono text-xs font-semibold">
+                        {formatInr(row.net_balance_payable)}
+                        {row.pending_approval_amount > 0 && (
+                          <span className="block text-[10px] font-normal text-spr-warning">
+                            +{formatInr(row.pending_approval_amount)} pending
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : activeTab === "bills" ? (
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+            <h2 className="mb-4 text-base font-semibold">
+              Milestone-Linked Bills & Advances
+            </h2>
+            {board.bills.length === 0 ? (
+              <p className="py-4 text-sm text-spr-text-muted">
+                No contractor bills drafted yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {board.bills.map((bill) => {
+                  const badge = BILL_STATUS_BADGE[bill.status];
+                  return (
+                    <div
+                      key={bill.id}
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-spr-border bg-spr-subtle p-4"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold">
+                            {bill.bill_number}
+                          </span>
+                          <span className="rounded bg-spr-surface px-2 py-0.5 text-[11px] font-medium text-spr-text-secondary">
+                            {BILL_TYPE_LABELS[bill.bill_type]}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </div>
+
+                        <p className="text-sm font-semibold">
+                          {bill.vendor_name} · {bill.work_order_number}
+                        </p>
+
+                        {bill.milestone_label && (
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
+                                bill.milestone_gate_passed
+                                  ? "bg-spr-success/15 text-spr-success"
+                                  : "bg-spr-warning/15 text-spr-warning"
+                              }`}
+                            >
+                              {bill.milestone_gate_passed ? (
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                              ) : (
+                                <Lock className="h-3.5 w-3.5" />
+                              )}
+                              {bill.milestone_label} (
+                              {bill.milestone_completion_percentage ?? 0}%
+                              {bill.milestone_is_verified
+                                ? " · Verified"
+                                : " · Unverified"}
+                              )
+                            </span>
+                          </div>
+                        )}
+
+                        <p className="text-xs text-spr-text-muted">
+                          Gross {formatInr(bill.gross_amount)} · Retention{" "}
+                          {formatInr(bill.retention_held)} · Adv Adj{" "}
+                          {formatInr(bill.advance_adjusted)} ·{" "}
+                          <span className="font-semibold text-spr-text-primary">
+                            Net {formatInr(bill.net_payable)}
+                          </span>{" "}
+                          (Bal: {formatInr(bill.balance_remaining)})
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isOwner && bill.status === "pending_approval" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handleApproveBill(bill.id)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleRejectBill(bill.id)}
+                              className="rounded-xl border border-spr-error/40 bg-spr-error/10 px-3 py-1.5 text-xs font-medium text-spr-error"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+
+                        {(bill.status === "approved" ||
+                          bill.status === "partially_paid") &&
+                          bill.balance_remaining > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => openPaymentModal(bill)}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-1.5 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
+                            >
+                              <Banknote className="h-3.5 w-3.5" />
+                              Record Payout
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+            <h2 className="mb-4 text-base font-semibold">Work Orders</h2>
+            {board.work_orders.length === 0 ? (
+              <p className="text-sm text-spr-text-muted">No work orders yet.</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {board.work_orders.map((wo) => (
+                  <div
+                    key={wo.id}
+                    className="rounded-xl border border-spr-border bg-spr-subtle p-4 text-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-semibold">
+                        {wo.work_order_number}
+                      </span>
+                      <span className="rounded-full bg-spr-surface px-2.5 py-0.5 text-[11px] font-medium">
+                        Retention {wo.retention_percentage}%
+                      </span>
+                    </div>
+                    <p className="mt-1 font-semibold">{wo.vendor_name}</p>
+                    <p className="mt-1 text-xs text-spr-text-secondary">
+                      {wo.scope_description}
+                    </p>
+                    <p className="mt-2 font-mono text-xs font-semibold text-spr-accent">
+                      Contract: {formatInr(wo.contract_amount)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : activeTab === "payments" ? (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <h2 className="mb-4 text-base font-semibold">Disbursement History</h2>
+          {board.payments.length === 0 ? (
+            <p className="py-6 text-center text-sm text-spr-text-muted">
+              No contractor payouts recorded yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                    <th className="py-2.5 pr-4">Payment #</th>
+                    <th className="py-2.5 pr-4">Date</th>
+                    <th className="py-2.5 pr-4">Contractor</th>
+                    <th className="py-2.5 pr-4">Bill #</th>
+                    <th className="py-2.5 pr-4">Mode / Ref</th>
+                    <th className="py-2.5">Amount Paid</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border">
+                  {board.payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="py-3 pr-4 font-mono text-xs font-semibold">
+                        {p.payment_number}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {p.payment_date}
+                      </td>
+                      <td className="py-3 pr-4">{p.vendor_name}</td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {p.bill_number}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-spr-text-secondary">
+                        {MODE_LABELS[p.payment_mode]}
+                        {p.reference_number ? ` · ${p.reference_number}` : ""}
+                      </td>
+                      <td className="py-3 font-mono text-xs font-semibold text-spr-success">
+                        {formatInr(p.amount_paid)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <h2 className="mb-4 text-base font-semibold">
+            Contractor & Material Supplier Directory
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {vendors.map((v) => (
+              <article
+                key={v.id}
+                className="rounded-xl border border-spr-border bg-spr-subtle p-4 text-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold">{v.name}</h3>
+                    <p className="text-xs text-spr-text-muted">
+                      {VENDOR_TYPE_LABELS[v.vendor_type]} · {v.city}
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs text-spr-text-secondary">
+                    {v.phone}
+                  </span>
+                </div>
+
+                {v.agreed_rate_summary && (
+                  <p className="mt-2 rounded-lg bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-accent">
+                    Agreed Rates: {v.agreed_rate_summary}
+                  </p>
+                )}
+
+                <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-spr-text-secondary">
+                  <div>PAN: {v.pan_number ?? "-"}</div>
+                  <div>GSTIN: {v.gst_number ?? "-"}</div>
+                  <div>Bank: {v.bank_name ?? "-"}</div>
+                  <div>
+                    A/C:{" "}
+                    {v.bank_account_number
+                      ? `${v.bank_account_number} (${v.bank_ifsc ?? ""})`
+                      : "-"}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Modals */}
+      {modalMode && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">
+                {modalMode === "vendor"
+                  ? "Add Contractor / Supplier"
+                  : modalMode === "work_order"
+                    ? "Issue Work Order"
+                    : modalMode === "bill"
+                      ? "Draft Contractor Bill"
+                      : `Record Payout (${payBill?.bill_number ?? ""})`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {modalMode === "vendor" && (
+              <form onSubmit={handleCreateVendor} className="mt-4 space-y-3">
+                <input
+                  type="text"
+                  required
+                  value={vName}
+                  onChange={(e) => setVName(e.target.value)}
+                  placeholder="Business / Contractor Name"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={vType}
+                    onChange={(e) => setVType(e.target.value as VendorType)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    {Object.entries(VENDOR_TYPE_LABELS).map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    required
+                    value={vPhone}
+                    onChange={(e) => setVPhone(e.target.value)}
+                    placeholder="Phone"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={vContact}
+                    onChange={(e) => setVContact(e.target.value)}
+                    placeholder="Contact Person"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={vPan}
+                    onChange={(e) => setVPan(e.target.value)}
+                    placeholder="PAN"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                  />
+                  <input
+                    type="text"
+                    value={vGst}
+                    onChange={(e) => setVGst(e.target.value)}
+                    placeholder="GSTIN"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={vBankName}
+                    onChange={(e) => setVBankName(e.target.value)}
+                    placeholder="Bank Name"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={vAccountNo}
+                    onChange={(e) => setVAccountNo(e.target.value)}
+                    placeholder="Account #"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={vIfsc}
+                    onChange={(e) => setVIfsc(e.target.value)}
+                    placeholder="IFSC"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={vRate}
+                  onChange={(e) => setVRate(e.target.value)}
+                  placeholder="Agreed rates (e.g. ₹245/sq.ft civil)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save Vendor / Contractor
+                </button>
+              </form>
+            )}
+
+            {modalMode === "work_order" && (
+              <form onSubmit={handleCreateWorkOrder} className="mt-4 space-y-3">
+                <select
+                  value={woVendorId}
+                  onChange={(e) => setWoVendorId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {vendors.map((v) => (
+                    <option key={v.id} value={String(v.id)}>
+                      {v.name} ({VENDOR_TYPE_LABELS[v.vendor_type]})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={woScope}
+                  onChange={(e) => setWoScope(e.target.value)}
+                  placeholder="Work scope description"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    required
+                    value={woAmount}
+                    onChange={(e) => setWoAmount(e.target.value)}
+                    placeholder="Contract Amount ₹"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={25}
+                    step="0.5"
+                    value={woRetention}
+                    onChange={(e) => setWoRetention(e.target.value)}
+                    placeholder="Retention %"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Issue Work Order
+                </button>
+              </form>
+            )}
+
+            {modalMode === "bill" && (
+              <form onSubmit={handleCreateBill} className="mt-4 space-y-3">
+                <select
+                  value={bWoId}
+                  onChange={(e) => setBWoId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {board.work_orders.map((wo) => (
+                    <option key={wo.id} value={String(wo.id)}>
+                      {wo.work_order_number} · {wo.vendor_name}
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={bType}
+                    onChange={(e) =>
+                      setBType(e.target.value as ContractorBillType)
+                    }
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    {Object.entries(BILL_TYPE_LABELS).map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="date"
+                    required
+                    value={bDate}
+                    onChange={(e) => setBDate(e.target.value)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <select
+                  value={bMilestoneId}
+                  onChange={(e) => setBMilestoneId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  <option value="">No Milestone Gate (Advance / General)</option>
+                  {milestones.map((m) => (
+                    <option key={m.id} value={String(m.id)}>
+                      {m.floor_name ? `${m.floor_name} · ` : ""}
+                      {m.stage_name} ({m.completion_percentage}%
+                      {m.is_verified ? " Verified" : ""})
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    required
+                    value={bGross}
+                    onChange={(e) => setBGross(e.target.value)}
+                    placeholder="Gross Amount ₹"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={bAdvanceAdj}
+                    onChange={(e) => setBAdvanceAdj(e.target.value)}
+                    placeholder="Advance Adjusted ₹"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={bNotes}
+                  onChange={(e) => setBNotes(e.target.value)}
+                  placeholder="Bill notes (optional)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Submit Bill for Approval
+                </button>
+              </form>
+            )}
+
+            {modalMode === "payment" && payBill && (
+              <form onSubmit={handleRecordPayment} className="mt-4 space-y-3">
+                <p className="rounded-xl bg-spr-subtle p-3 text-xs text-spr-text-secondary">
+                  Paying <span className="font-semibold">{payBill.vendor_name}</span>{" "}
+                  for <span className="font-mono">{payBill.bill_number}</span> ·
+                  Balance due: {formatInr(payBill.balance_remaining)}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={payBill.balance_remaining}
+                    step="0.01"
+                    required
+                    value={pAmount}
+                    onChange={(e) => setPAmount(e.target.value)}
+                    placeholder="Amount ₹"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="date"
+                    required
+                    value={pDate}
+                    onChange={(e) => setPDate(e.target.value)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={pMode}
+                    onChange={(e) =>
+                      setPMode(e.target.value as ContractorPaymentMode)
+                    }
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    {Object.entries(MODE_LABELS).map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={pRef}
+                    onChange={(e) => setPRef(e.target.value)}
+                    placeholder="UTR / Cheque / Ref #"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Confirm Payout
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,8 @@ import base64
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
+from app.db.models.contractor_bill import ContractorBillType
+from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.project import Project, ProjectStatus
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
@@ -18,6 +20,11 @@ from app.db.seed_data import (
 )
 from app.db.session import SessionLocal
 from app.models.construction import SiteProgressLogCreateRequest
+from app.models.contractor import (
+    ContractorBillCreateRequest,
+    ContractorPaymentCreateRequest,
+    ContractorWorkOrderCreateRequest,
+)
 from app.models.inventory import (
     BOQBudgetUpsertRequest,
     GRNVerifyRequest,
@@ -26,6 +33,7 @@ from app.models.inventory import (
 )
 from app.services.auth_service import AuthService
 from app.services.construction_service import ConstructionService
+from app.services.contractor_service import ContractorService
 from app.services.inventory_service import InventoryService
 from app.services.project_service import build_standard_floors
 from app.services.storage_service import get_storage_service
@@ -251,22 +259,155 @@ def _seed_sample_inventory(
     return created_records
 
 
+def _seed_sample_contractors(
+    db: Session,
+    contractor_service: ContractorService,
+    construction_service: ConstructionService,
+    project: Project,
+) -> int:
+    """Seed sample work orders, milestone-linked bills, and payouts on SPR-IH."""
+    if project.code != "SPR-IH" or contractor_service.work_orders.list_for_project(project.id):
+        return 0
+
+    user_repo = UserRepository(db)
+    owner = user_repo.get_by_phone("9999000001")
+    if not owner:
+        return 0
+
+    vendors = {v.name: v for v in contractor_service.ensure_default_vendors()}
+    civil = vendors.get("Shree Balaji Civil Works")
+    mep = vendors.get("Verma Electrical & Plumbing Co.")
+    if not civil:
+        return 0
+
+    milestones = construction_service.milestones.list_for_project(project.id)
+    verified_col_m = next(
+        (m for m in milestones if m.stage_name == "Column & Beam Casting" and m.is_verified),
+        None,
+    )
+    unverified_slab_m = next(
+        (m for m in milestones if m.stage_name == "Slab Casting" and not m.is_verified),
+        None,
+    )
+
+    wo_civil = contractor_service.create_work_order(
+        project.id,
+        ContractorWorkOrderCreateRequest(
+            vendor_id=civil.id,
+            scope_description="RCC Superstructure, Brickwork & External Plaster",
+            contract_amount=2400000.0,
+            retention_percentage=5.0,
+        ),
+        owner,
+    )
+    created_count = 1
+
+    # Mobilization advance (paid)
+    adv_bill = contractor_service.create_bill(
+        project.id,
+        ContractorBillCreateRequest(
+            work_order_id=wo_civil.id,
+            bill_type=ContractorBillType.ADVANCE,
+            bill_date=date.today() - timedelta(days=20),
+            gross_amount=200000.0,
+            notes="Mobilization advance for shuttering & labor",
+        ),
+        owner,
+    )
+    contractor_service.approve_bill(adv_bill.id, owner)
+    contractor_service.record_payment(
+        project.id,
+        ContractorPaymentCreateRequest(
+            bill_id=adv_bill.id,
+            payment_date=date.today() - timedelta(days=19),
+            amount_paid=200000.0,
+            payment_mode=ContractorPaymentMode.NEFT_RTGS,
+            reference_number="UTR-HDFC-882104",
+        ),
+        owner,
+    )
+    created_count += 2
+
+    # Verified milestone tranche (approved + partially paid)
+    if verified_col_m:
+        m_bill = contractor_service.create_bill(
+            project.id,
+            ContractorBillCreateRequest(
+                work_order_id=wo_civil.id,
+                linked_milestone_id=verified_col_m.id,
+                bill_type=ContractorBillType.MILESTONE_TRANCHE,
+                bill_date=date.today() - timedelta(days=5),
+                gross_amount=400000.0,
+                advance_adjusted=50000.0,
+                notes="1st floor columns verified tranche",
+            ),
+            owner,
+        )
+        contractor_service.approve_bill(m_bill.id, owner)
+        contractor_service.record_payment(
+            project.id,
+            ContractorPaymentCreateRequest(
+                bill_id=m_bill.id,
+                payment_date=date.today() - timedelta(days=3),
+                amount_paid=250000.0,
+                payment_mode=ContractorPaymentMode.NEFT_RTGS,
+                reference_number="UTR-HDFC-889310",
+            ),
+            owner,
+        )
+        created_count += 2
+
+    # Pending tranche gated on unverified 1st floor slab
+    if unverified_slab_m:
+        contractor_service.create_bill(
+            project.id,
+            ContractorBillCreateRequest(
+                work_order_id=wo_civil.id,
+                linked_milestone_id=unverified_slab_m.id,
+                bill_type=ContractorBillType.MILESTONE_TRANCHE,
+                bill_date=date.today(),
+                gross_amount=350000.0,
+                notes="Awaiting Owner verification of 1st Floor Slab Casting",
+            ),
+            owner,
+        )
+        created_count += 1
+
+    if mep:
+        contractor_service.create_work_order(
+            project.id,
+            ContractorWorkOrderCreateRequest(
+                vendor_id=mep.id,
+                scope_description="Concealed Electrical Conduiting & CPVC/SWR Plumbing",
+                contract_amount=850000.0,
+                retention_percentage=5.0,
+            ),
+            owner,
+        )
+        created_count += 1
+
+    return created_count
+
+
 def seed_master_data(db: Session) -> dict[str, int]:
-    """Idempotently seed staff users, Ghaziabad projects, floors, stages, and inventory."""
+    """Idempotently seed staff users, Ghaziabad projects, floors, stages, inventory, and contractors."""
     AuthService(db).seed_default_dev_users()
 
     project_repo = ProjectRepository(db)
     floor_repo = BuildingFloorRepository(db)
     construction_service = ConstructionService(db)
     inventory_service = InventoryService(db)
+    contractor_service = ContractorService(db)
     stages = construction_service.ensure_default_stages()
     materials = inventory_service.ensure_default_materials()
+    vendors = contractor_service.ensure_default_vendors()
 
     projects_created = 0
     floors_created = 0
     milestones_created = 0
     sample_logs_created = 0
     inventory_records_created = 0
+    contractor_records_created = 0
 
     for item in SAMPLE_GHAZIABAD_PROJECTS:
         project = project_repo.get_by_code(str(item["code"]))
@@ -307,6 +448,9 @@ def seed_master_data(db: Session) -> dict[str, int]:
         inventory_records_created += _seed_sample_inventory(
             db, inventory_service, project
         )
+        contractor_records_created += _seed_sample_contractors(
+            db, contractor_service, construction_service, project
+        )
 
     return {
         "projects_created": projects_created,
@@ -314,9 +458,10 @@ def seed_master_data(db: Session) -> dict[str, int]:
         "milestones_created": milestones_created,
         "sample_logs_created": sample_logs_created,
         "inventory_records_created": inventory_records_created,
+        "contractor_records_created": contractor_records_created,
         "stages_catalog_count": len(stages) or len(STANDARD_CONSTRUCTION_STAGES),
         "materials_catalog_count": len(materials) or len(STANDARD_MATERIALS_CATALOG),
-        "vendors_catalog_count": len(SAMPLE_VENDORS_CONTRACTORS),
+        "vendors_catalog_count": len(vendors) or len(SAMPLE_VENDORS_CONTRACTORS),
     }
 
 

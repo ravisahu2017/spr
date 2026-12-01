@@ -27,3 +27,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Configured 15 standardized construction stages covering project-wide phases (Excavation, Foundation, Plinth Beam, Terrace Waterproofing, Lift, Exterior Paint, Handover) and repeating floor-wise checklists (Columns, Slab, Brickwork, Plastering, Concealed MEP, Tiling, Doors/Windows, Putty & Primer).
 - Enabled mobile-first Site Engineer daily logging with completion percentages, daily trade labor headcounts (Masons, Helpers, Electricians, Plumbers), and timestamped site photo uploads.
 - Added Owner verification locking so verified 100% milestones cannot be modified without Owner approval, alongside a searchable floor-by-floor progress checklist.
+
+### `[T1.5]` Material Inventory, BOQ Budgets & Anti-Pilferage Control (`2026-12-01 17:30 IST`)
+- Set up the standardized 12-item construction Material Master (Cement, TMT Steel by mm, AAC Blocks, Sand, Aggregate, Tiles, Sanitaryware, Paint, Electrical Wires) and project-level BOQ budgets comparing Estimated vs. Actual consumption.
+- Implemented the 3-step anti-pilferage stock ledger (`Purchase Order → Gate GRN with mandatory challan/weighbridge slip photo → Daily Consumption`) with live site stock computation (`Total GRN − Total Consumed`) and over-consumption prevention.
+- Added automated Low Stock and BOQ Overrun alerts, GRN verification workflow for Accounts & Sales, and automatic rate confidentiality hiding unit costs from Site Engineers.

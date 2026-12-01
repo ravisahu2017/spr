@@ -195,19 +195,23 @@ def test_seed_master_data_is_idempotent() -> None:
         patch("app.db.seed.BuildingFloorRepository") as mock_floor_repo_cls,
         patch("app.db.seed.ConstructionService") as mock_const_cls,
         patch("app.db.seed.InventoryService") as mock_inv_cls,
+        patch("app.db.seed.ContractorService") as mock_cont_cls,
         patch("app.db.seed._seed_sample_construction_progress", return_value=0),
         patch("app.db.seed._seed_sample_inventory", return_value=0),
+        patch("app.db.seed._seed_sample_contractors", return_value=0),
     ):
         mock_proj_repo = mock_proj_repo_cls.return_value
         mock_floor_repo = mock_floor_repo_cls.return_value
         mock_const = mock_const_cls.return_value
         mock_inv = mock_inv_cls.return_value
+        mock_cont = mock_cont_cls.return_value
         mock_const.ensure_default_stages.return_value = [MagicMock()] * len(
             STANDARD_CONSTRUCTION_STAGES
         )
         mock_inv.ensure_default_materials.return_value = [MagicMock()] * len(
             STANDARD_MATERIALS_CATALOG
         )
+        mock_cont.ensure_default_vendors.return_value = [MagicMock()] * 4
         mock_const.milestones.list_for_project.return_value = []
         mock_const.initialize_project_milestones.return_value = [MagicMock()]
 

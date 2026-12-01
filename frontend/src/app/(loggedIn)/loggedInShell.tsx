@@ -60,7 +60,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/contractors",
     icon: ClipboardList,
     roles: ["owner", "accounts_sales"],
-    comingSoon: true,
   },
   {
     label: "Unit Sales Matrix",
