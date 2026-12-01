@@ -22,3 +22,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Added centralized multi-project setup for managing concurrent Ghaziabad developments with plot address, area, timeline dates, and project lifecycle status (`Planning`, `Under Construction`, `Completed`).
 - Built automatic physical floor hierarchy generation (`Stilt / Basement`, `Ground Floor Shops`, and `Floors 1 to N`) with top-down building stack management.
 - Loaded initial master data covering 4 Ghaziabad projects (`SPR Imperial Heights`, `SPR Commercial Square`, `SPR Green Residency`, and `SPR Sapphire Floors`) with 26 configured floor levels.
+
+### `[T1.4]` Floor-Wise Construction Milestone Tracker & Site Photo Logs (`2026-12-01 15:59 IST`)
+- Configured 15 standardized construction stages covering project-wide phases (Excavation, Foundation, Plinth Beam, Terrace Waterproofing, Lift, Exterior Paint, Handover) and repeating floor-wise checklists (Columns, Slab, Brickwork, Plastering, Concealed MEP, Tiling, Doors/Windows, Putty & Primer).
+- Enabled mobile-first Site Engineer daily logging with completion percentages, daily trade labor headcounts (Masons, Helpers, Electricians, Plumbers), and timestamped site photo uploads.
+- Added Owner verification locking so verified 100% milestones cannot be modified without Owner approval, alongside a searchable floor-by-floor progress checklist.

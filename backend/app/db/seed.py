@@ -1,8 +1,10 @@
 """Idempotent master data seeding CLI (`python -m app.db.seed`)."""
 
-from datetime import date
+import base64
+from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
+from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.project import Project, ProjectStatus
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
 from app.db.repositories.project_repository import ProjectRepository
@@ -16,9 +18,21 @@ from app.db.seed_data import (
 )
 from app.db.session import SessionLocal
 from app.models.construction import SiteProgressLogCreateRequest
+from app.models.inventory import (
+    BOQBudgetUpsertRequest,
+    GRNVerifyRequest,
+    MaterialConsumptionCreateRequest,
+    PurchaseOrderCreateRequest,
+)
 from app.services.auth_service import AuthService
 from app.services.construction_service import ConstructionService
+from app.services.inventory_service import InventoryService
 from app.services.project_service import build_standard_floors
+from app.services.storage_service import get_storage_service
+
+_SAMPLE_PNG_BYTES = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
 
 
 def _seed_sample_construction_progress(
@@ -91,19 +105,168 @@ def _seed_sample_construction_progress(
     return logs_created
 
 
+def _seed_sample_inventory(
+    db: Session,
+    inventory_service: InventoryService,
+    project: Project,
+) -> int:
+    """Seed BOQ budgets, POs, GRNs, and consumption entries for SPR-IH if empty."""
+    if project.code != "SPR-IH" or inventory_service.boqs.list_for_project(project.id):
+        return 0
+
+    user_repo = UserRepository(db)
+    owner = user_repo.get_by_phone("9999000001")
+    engineer = user_repo.get_by_phone("9999000002")
+    if not owner or not engineer:
+        return 0
+
+    materials = {m.code: m for m in inventory_service.ensure_default_materials()}
+    storage = get_storage_service()
+
+    boq_specs = [
+        ("MAT-CEM-PPC", 2500.0, 395.0, 150.0, "Estimated bags through superstructure"),
+        ("MAT-TMT-12", 18000.0, 64.0, 2500.0, "12mm primary reinforcement steel"),
+        ("MAT-BRK-AAC", 22000.0, 58.0, 2000.0, "AAC blocks for floors 1-5"),
+        ("MAT-SND-RVR", 6000.0, 62.0, 800.0, "Washed river sand"),
+    ]
+    for code, est_qty, rate, threshold, note in boq_specs:
+        mat = materials.get(code)
+        if mat:
+            inventory_service.upsert_boq_budget(
+                project.id,
+                BOQBudgetUpsertRequest(
+                    material_id=mat.id,
+                    estimated_quantity=est_qty,
+                    estimated_unit_rate=rate,
+                    low_stock_threshold=threshold,
+                    notes=note,
+                ),
+                owner,
+            )
+
+    cement = materials.get("MAT-CEM-PPC")
+    steel12 = materials.get("MAT-TMT-12")
+    aac = materials.get("MAT-BRK-AAC")
+    created_records = 0
+
+    if cement:
+        po_cem = inventory_service.create_purchase_order(
+            project.id,
+            PurchaseOrderCreateRequest(
+                material_id=cement.id,
+                vendor_name="Noida-GZB Steel & Cement Traders",
+                ordered_quantity=800.0,
+                unit_rate=390.0,
+                expected_delivery_date=date.today() + timedelta(days=2),
+                notes="PPC batch for 1st and 2nd floor slabs",
+            ),
+            owner,
+        )
+        grn_cem = inventory_service.record_grn(
+            project_id=project.id,
+            material_id=cement.id,
+            received_quantity=500.0,
+            challan_number="CH-GZB-4412",
+            vehicle_number="UP14HT8821",
+            purchase_order_id=po_cem.id,
+            notes="Gate 1 weighbridge verified",
+            filename="challan_cement.png",
+            content_type="image/png",
+            photo_bytes=_SAMPLE_PNG_BYTES,
+            user=engineer,
+            storage=storage,
+        )
+        inventory_service.verify_grn(
+            grn_cem.id,
+            GRNVerifyRequest(
+                verification_status=GRNVerificationStatus.VERIFIED,
+                notes="Matched against invoice #INV-902",
+            ),
+            owner,
+        )
+        inventory_service.log_consumption(
+            project.id,
+            MaterialConsumptionCreateRequest(
+                material_id=cement.id,
+                consumption_date=date.today(),
+                quantity_consumed=380.0,
+                purpose_notes="1st floor slab & 2nd floor column concrete batching",
+            ),
+            engineer,
+        )
+        created_records += 3
+
+    if steel12:
+        po_stl = inventory_service.create_purchase_order(
+            project.id,
+            PurchaseOrderCreateRequest(
+                material_id=steel12.id,
+                vendor_name="Noida-GZB Steel & Cement Traders",
+                ordered_quantity=6000.0,
+                unit_rate=63.5,
+                expected_delivery_date=date.today() + timedelta(days=3),
+            ),
+            owner,
+        )
+        inventory_service.record_grn(
+            project_id=project.id,
+            material_id=steel12.id,
+            received_quantity=4500.0,
+            challan_number="CH-GZB-4489",
+            vehicle_number="UP16AT3310",
+            purchase_order_id=po_stl.id,
+            notes="Pending accounts weighbridge slip match",
+            filename="challan_steel.png",
+            content_type="image/png",
+            photo_bytes=_SAMPLE_PNG_BYTES,
+            user=engineer,
+            storage=storage,
+        )
+        inventory_service.log_consumption(
+            project.id,
+            MaterialConsumptionCreateRequest(
+                material_id=steel12.id,
+                consumption_date=date.today(),
+                quantity_consumed=1600.0,
+                purpose_notes="2nd floor column reinforcement cage",
+            ),
+            engineer,
+        )
+        created_records += 3
+
+    if aac:
+        inventory_service.create_purchase_order(
+            project.id,
+            PurchaseOrderCreateRequest(
+                material_id=aac.id,
+                vendor_name="Shree Balaji Civil Works",
+                ordered_quantity=5000.0,
+                unit_rate=57.0,
+                expected_delivery_date=date.today() + timedelta(days=5),
+            ),
+            owner,
+        )
+        created_records += 1
+
+    return created_records
+
+
 def seed_master_data(db: Session) -> dict[str, int]:
-    """Idempotently seed staff users, Ghaziabad projects, floors, stages, and sample logs."""
+    """Idempotently seed staff users, Ghaziabad projects, floors, stages, and inventory."""
     AuthService(db).seed_default_dev_users()
 
     project_repo = ProjectRepository(db)
     floor_repo = BuildingFloorRepository(db)
     construction_service = ConstructionService(db)
+    inventory_service = InventoryService(db)
     stages = construction_service.ensure_default_stages()
+    materials = inventory_service.ensure_default_materials()
 
     projects_created = 0
     floors_created = 0
     milestones_created = 0
     sample_logs_created = 0
+    inventory_records_created = 0
 
     for item in SAMPLE_GHAZIABAD_PROJECTS:
         project = project_repo.get_by_code(str(item["code"]))
@@ -141,14 +304,18 @@ def seed_master_data(db: Session) -> dict[str, int]:
         sample_logs_created += _seed_sample_construction_progress(
             db, construction_service, project
         )
+        inventory_records_created += _seed_sample_inventory(
+            db, inventory_service, project
+        )
 
     return {
         "projects_created": projects_created,
         "floors_created": floors_created,
         "milestones_created": milestones_created,
         "sample_logs_created": sample_logs_created,
+        "inventory_records_created": inventory_records_created,
         "stages_catalog_count": len(stages) or len(STANDARD_CONSTRUCTION_STAGES),
-        "materials_catalog_count": len(STANDARD_MATERIALS_CATALOG),
+        "materials_catalog_count": len(materials) or len(STANDARD_MATERIALS_CATALOG),
         "vendors_catalog_count": len(SAMPLE_VENDORS_CONTRACTORS),
     }
 

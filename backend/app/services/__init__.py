@@ -7,6 +7,13 @@ from app.services.construction_service import (
     to_stage_response,
 )
 from app.services.health_service import HealthService
+from app.services.inventory_service import (
+    InventoryService,
+    to_consumption_response,
+    to_grn_response,
+    to_material_response,
+    to_po_response,
+)
 from app.services.project_service import (
     ProjectService,
     build_standard_floors,
@@ -22,6 +29,7 @@ __all__ = [
     "AuthService",
     "ConstructionService",
     "HealthService",
+    "InventoryService",
     "LocalStorageService",
     "ProjectService",
     "RBACService",
@@ -30,9 +38,13 @@ __all__ = [
     "build_standard_floors",
     "get_storage_service",
     "hash_password",
+    "to_consumption_response",
     "to_floor_response",
+    "to_grn_response",
+    "to_material_response",
     "to_milestone_response",
     "to_photo_response",
+    "to_po_response",
     "to_progress_log_response",
     "to_project_detail",
     "to_project_summary",

@@ -54,7 +54,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/inventory",
     icon: Package,
     roles: ["owner", "site_engineer", "accounts_sales"],
-    comingSoon: true,
   },
   {
     label: "Contractors",

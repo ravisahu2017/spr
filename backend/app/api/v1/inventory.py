@@ -1,0 +1,177 @@
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.db.models.user import User, UserRole
+from app.db.session import get_db
+from app.models.inventory import (
+    BOQBudgetUpsertRequest,
+    GoodsReceiptNoteResponse,
+    GRNVerifyRequest,
+    MaterialConsumptionCreateRequest,
+    MaterialConsumptionResponse,
+    MaterialCreateRequest,
+    MaterialResponse,
+    ProjectInventoryBoardResponse,
+    PurchaseOrderCreateRequest,
+    PurchaseOrderResponse,
+)
+from app.services.inventory_service import (
+    InventoryService,
+    to_consumption_response,
+    to_grn_response,
+    to_material_response,
+    to_po_response,
+)
+from app.services.storage_service import StorageService, get_storage_service
+
+router = APIRouter(prefix="/inventory", tags=["inventory"])
+
+
+@router.get("/materials", response_model=list[MaterialResponse])
+def list_materials(
+    _: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[MaterialResponse]:
+    """List standardized construction materials catalog."""
+    materials = InventoryService(db).list_materials()
+    return [to_material_response(m) for m in materials]
+
+
+@router.post("/materials", response_model=MaterialResponse, status_code=status.HTTP_201_CREATED)
+def create_material(
+    payload: MaterialCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MaterialResponse:
+    """Add a material to the standardized catalog (Owner / Accounts & Sales)."""
+    material = InventoryService(db).create_material(payload, current_user)
+    return to_material_response(material)
+
+
+@router.get("/projects/{project_id}", response_model=ProjectInventoryBoardResponse)
+def get_project_inventory_board(
+    project_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProjectInventoryBoardResponse:
+    """Fetch BOQ vs actuals, live site stock, POs, GRNs, and consumption entries."""
+    return InventoryService(db).get_project_inventory_board(project_id, current_user)
+
+
+@router.put("/projects/{project_id}/boq", status_code=status.HTTP_200_OK)
+def upsert_boq_budget(
+    project_id: int,
+    payload: BOQBudgetUpsertRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Set or update project BOQ budget for a material (Owner / Accounts & Sales)."""
+    boq = InventoryService(db).upsert_boq_budget(project_id, payload, current_user)
+    return {
+        "id": boq.id,
+        "project_id": boq.project_id,
+        "material_id": boq.material_id,
+        "estimated_quantity": boq.estimated_quantity,
+        "low_stock_threshold": boq.low_stock_threshold,
+    }
+
+
+@router.post(
+    "/projects/{project_id}/pos",
+    response_model=PurchaseOrderResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_purchase_order(
+    project_id: int,
+    payload: PurchaseOrderCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PurchaseOrderResponse:
+    """Raise a supplier Purchase Order (Owner / Accounts & Sales)."""
+    po = InventoryService(db).create_purchase_order(project_id, payload, current_user)
+    include_rates = UserRole(current_user.role) != UserRole.SITE_ENGINEER
+    return to_po_response(po, include_rates)
+
+
+@router.post(
+    "/projects/{project_id}/grns",
+    response_model=GoodsReceiptNoteResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def record_grn(
+    project_id: int,
+    material_id: int = Form(...),
+    received_quantity: float = Form(...),
+    challan_number: str = Form(...),
+    vehicle_number: str | None = Form(default=None),
+    purchase_order_id: int | None = Form(default=None),
+    notes: str | None = Form(default=None),
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage_service),
+) -> GoodsReceiptNoteResponse:
+    """Record a gate receipt note (GRN) with mandatory challan/weighbridge photo."""
+    photo_bytes = await file.read()
+    grn = InventoryService(db).record_grn(
+        project_id=project_id,
+        material_id=material_id,
+        received_quantity=received_quantity,
+        challan_number=challan_number,
+        vehicle_number=vehicle_number,
+        purchase_order_id=purchase_order_id,
+        notes=notes,
+        filename=file.filename or "challan.jpg",
+        content_type=file.content_type or "application/octet-stream",
+        photo_bytes=photo_bytes,
+        user=current_user,
+        storage=storage,
+    )
+    return to_grn_response(grn)
+
+
+@router.post("/grns/{grn_id}/verify", response_model=GoodsReceiptNoteResponse)
+def verify_grn(
+    grn_id: int,
+    payload: GRNVerifyRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> GoodsReceiptNoteResponse:
+    """Verify or flag a gate receipt note (Owner / Accounts & Sales)."""
+    grn = InventoryService(db).verify_grn(grn_id, payload, current_user)
+    return to_grn_response(grn)
+
+
+@router.get("/grns/{grn_id}/photo")
+def get_grn_challan_photo(
+    grn_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage_service),
+) -> Response:
+    """Serve authenticated GRN delivery challan / weighbridge slip photo."""
+    grn, content = InventoryService(db).get_grn_photo_bytes(
+        grn_id, current_user, storage
+    )
+    return Response(
+        content=content,
+        media_type=grn.challan_photo_content_type,
+        headers={"Cache-Control": "private, max-age=300"},
+    )
+
+
+@router.post(
+    "/projects/{project_id}/consumptions",
+    response_model=MaterialConsumptionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def log_material_consumption(
+    project_id: int,
+    payload: MaterialConsumptionCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MaterialConsumptionResponse:
+    """Log daily material consumption against live site stock (Site Engineer / Owner)."""
+    item = InventoryService(db).log_consumption(project_id, payload, current_user)
+    return to_consumption_response(item)

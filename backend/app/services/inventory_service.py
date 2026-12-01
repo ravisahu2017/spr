@@ -1,0 +1,512 @@
+from datetime import date, datetime, timezone
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.models.boq_budget import BOQBudget
+from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
+from app.db.models.material import Material
+from app.db.models.material_consumption import MaterialConsumption
+from app.db.models.purchase_order import POStatus, PurchaseOrder
+from app.db.models.user import User, UserRole
+from app.db.repositories.boq_budget_repository import BOQBudgetRepository
+from app.db.repositories.building_floor_repository import BuildingFloorRepository
+from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRepository
+from app.db.repositories.material_consumption_repository import MaterialConsumptionRepository
+from app.db.repositories.material_repository import MaterialRepository
+from app.db.repositories.project_repository import ProjectRepository
+from app.db.repositories.purchase_order_repository import PurchaseOrderRepository
+from app.db.seed_data import STANDARD_MATERIALS_CATALOG
+from app.models.inventory import (
+    BOQBudgetUpsertRequest,
+    GoodsReceiptNoteResponse,
+    GRNVerifyRequest,
+    LiveStockItemResponse,
+    MaterialConsumptionCreateRequest,
+    MaterialConsumptionResponse,
+    MaterialCreateRequest,
+    MaterialResponse,
+    ProjectInventoryBoardResponse,
+    PurchaseOrderCreateRequest,
+    PurchaseOrderResponse,
+)
+from app.services.project_service import ProjectService
+from app.services.rbac_service import RBACService
+from app.services.storage_service import StorageService
+
+ALLOWED_CHALLAN_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_CHALLAN_BYTES = 10 * 1024 * 1024
+
+
+def to_material_response(material: Material) -> MaterialResponse:
+    return MaterialResponse(
+        id=material.id,
+        code=material.code,
+        name=material.name,
+        category=material.category,
+        unit=material.unit,
+        default_reorder_level=material.default_reorder_level,
+        is_active=material.is_active,
+    )
+
+
+def to_po_response(po: PurchaseOrder, include_rates: bool) -> PurchaseOrderResponse:
+    return PurchaseOrderResponse(
+        id=po.id,
+        po_number=po.po_number,
+        project_id=po.project_id,
+        material_id=po.material_id,
+        material_name=po.material.name if po.material else "",
+        material_unit=po.material.unit if po.material else "",
+        vendor_name=po.vendor_name,
+        ordered_quantity=po.ordered_quantity,
+        unit_rate=po.unit_rate if include_rates else None,
+        expected_delivery_date=po.expected_delivery_date,
+        status=POStatus(po.status),
+        created_by_name=po.created_by.full_name if po.created_by else "Staff",
+        notes=po.notes,
+        created_at=po.created_at,
+    )
+
+
+def to_grn_response(grn: GoodsReceiptNote) -> GoodsReceiptNoteResponse:
+    return GoodsReceiptNoteResponse(
+        id=grn.id,
+        grn_number=grn.grn_number,
+        project_id=grn.project_id,
+        purchase_order_id=grn.purchase_order_id,
+        po_number=grn.purchase_order.po_number if grn.purchase_order else None,
+        material_id=grn.material_id,
+        material_name=grn.material.name if grn.material else "",
+        material_unit=grn.material.unit if grn.material else "",
+        received_quantity=grn.received_quantity,
+        challan_number=grn.challan_number,
+        vehicle_number=grn.vehicle_number,
+        challan_photo_url=f"{settings.API_V1_PREFIX}/inventory/grns/{grn.id}/photo",
+        received_by_name=grn.received_by.full_name if grn.received_by else "Staff",
+        received_at=grn.received_at,
+        verification_status=GRNVerificationStatus(grn.verification_status),
+        verified_at=grn.verified_at,
+        notes=grn.notes,
+    )
+
+
+def to_consumption_response(item: MaterialConsumption) -> MaterialConsumptionResponse:
+    return MaterialConsumptionResponse(
+        id=item.id,
+        project_id=item.project_id,
+        floor_id=item.floor_id,
+        floor_name=item.floor.name if item.floor else None,
+        material_id=item.material_id,
+        material_name=item.material.name if item.material else "",
+        material_unit=item.material.unit if item.material else "",
+        consumption_date=item.consumption_date,
+        quantity_consumed=item.quantity_consumed,
+        logged_by_name=item.logged_by.full_name if item.logged_by else "Staff",
+        purpose_notes=item.purpose_notes,
+        created_at=item.created_at,
+    )
+
+
+class InventoryService:
+    """Business logic for Material Master, BOQ budgets, and 3-step stock ledger."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.projects = ProjectRepository(db)
+        self.floors = BuildingFloorRepository(db)
+        self.materials = MaterialRepository(db)
+        self.boqs = BOQBudgetRepository(db)
+        self.pos = PurchaseOrderRepository(db)
+        self.grns = GoodsReceiptNoteRepository(db)
+        self.consumptions = MaterialConsumptionRepository(db)
+
+    def ensure_default_materials(self) -> list[Material]:
+        """Idempotently populate standardized construction materials catalog."""
+        existing = self.materials.list_active()
+        if existing:
+            return existing
+
+        for item in STANDARD_MATERIALS_CATALOG:
+            code = str(item["code"])
+            if not self.materials.get_by_code(code):
+                self.materials.create(
+                    Material(
+                        code=code,
+                        name=str(item["name"]),
+                        category=str(item.get("category", "General")),
+                        unit=str(item["unit"]),
+                        default_reorder_level=float(item["reorder_level"]),
+                        is_active=True,
+                    )
+                )
+        return self.materials.list_active()
+
+    def list_materials(self) -> list[Material]:
+        return self.ensure_default_materials()
+
+    def create_material(self, payload: MaterialCreateRequest, user: User) -> Material:
+        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        code = payload.code.strip().upper()
+        if self.materials.get_by_code(code):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Material code '{code}' already exists.",
+            )
+        return self.materials.create(
+            Material(
+                code=code,
+                name=payload.name.strip(),
+                category=payload.category.strip(),
+                unit=payload.unit.strip(),
+                default_reorder_level=payload.default_reorder_level,
+                is_active=True,
+            )
+        )
+
+    def upsert_boq_budget(
+        self, project_id: int, payload: BOQBudgetUpsertRequest, user: User
+    ) -> BOQBudget:
+        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        if not self.projects.get(project_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+        material = self.materials.get(payload.material_id)
+        if not material:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found.")
+
+        threshold = (
+            payload.low_stock_threshold
+            if payload.low_stock_threshold > 0
+            else material.default_reorder_level
+        )
+        existing = self.boqs.get_by_project_and_material(project_id, payload.material_id)
+        if existing:
+            return self.boqs.update(
+                existing,
+                {
+                    "estimated_quantity": payload.estimated_quantity,
+                    "estimated_unit_rate": payload.estimated_unit_rate,
+                    "low_stock_threshold": threshold,
+                    "notes": payload.notes.strip() if payload.notes else None,
+                },
+            )
+        return self.boqs.create(
+            BOQBudget(
+                project_id=project_id,
+                material_id=payload.material_id,
+                estimated_quantity=payload.estimated_quantity,
+                estimated_unit_rate=payload.estimated_unit_rate,
+                low_stock_threshold=threshold,
+                notes=payload.notes.strip() if payload.notes else None,
+            )
+        )
+
+    def create_purchase_order(
+        self, project_id: int, payload: PurchaseOrderCreateRequest, user: User
+    ) -> PurchaseOrder:
+        RBACService.require_capability(user, "can_manage_pos")
+        project = self.projects.get(project_id)
+        if not project:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+        if not self.materials.get(payload.material_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found.")
+
+        seq = self.pos.count_for_project(project_id) + 1
+        po_number = f"PO-{project.code}-{seq:04d}"
+        created = self.pos.create(
+            PurchaseOrder(
+                po_number=po_number,
+                project_id=project_id,
+                material_id=payload.material_id,
+                vendor_name=payload.vendor_name.strip(),
+                ordered_quantity=payload.ordered_quantity,
+                unit_rate=payload.unit_rate,
+                expected_delivery_date=payload.expected_delivery_date,
+                status=POStatus.ORDERED.value,
+                created_by_user_id=user.id,
+                notes=payload.notes.strip() if payload.notes else None,
+            )
+        )
+        return created
+
+    def record_grn(
+        self,
+        project_id: int,
+        material_id: int,
+        received_quantity: float,
+        challan_number: str,
+        vehicle_number: str | None,
+        purchase_order_id: int | None,
+        notes: str | None,
+        filename: str,
+        content_type: str,
+        photo_bytes: bytes,
+        user: User,
+        storage: StorageService,
+    ) -> GoodsReceiptNote:
+        ProjectService._ensure_project_access(user, project_id)
+        project = self.projects.get(project_id)
+        if not project:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+        if not self.materials.get(material_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found.")
+        if received_quantity <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Received quantity must be greater than zero.",
+            )
+        if not challan_number.strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Delivery challan / weighbridge slip number is required.",
+            )
+        if content_type not in ALLOWED_CHALLAN_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Mandatory challan photo must be JPEG, PNG, or WebP.",
+            )
+        if not photo_bytes or len(photo_bytes) > MAX_CHALLAN_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Challan photo size must be between 1 byte and 10 MB.",
+            )
+
+        linked_po: PurchaseOrder | None = None
+        if purchase_order_id is not None:
+            linked_po = self.pos.get(purchase_order_id)
+            if not linked_po or linked_po.project_id != project_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Linked Purchase Order not found for this project.",
+                )
+            if linked_po.material_id != material_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="GRN material does not match linked Purchase Order material.",
+                )
+
+        storage_key = storage.save_bytes(
+            f"grn_challans_p{project_id}", filename or "challan.jpg", photo_bytes
+        )
+        seq = self.grns.count_for_project(project_id) + 1
+        grn_number = f"GRN-{project.code}-{seq:04d}"
+
+        created = self.grns.create(
+            GoodsReceiptNote(
+                grn_number=grn_number,
+                project_id=project_id,
+                purchase_order_id=purchase_order_id,
+                material_id=material_id,
+                received_quantity=received_quantity,
+                challan_number=challan_number.strip(),
+                vehicle_number=vehicle_number.strip().upper() if vehicle_number else None,
+                challan_photo_storage_key=storage_key,
+                challan_photo_filename=filename or "challan.jpg",
+                challan_photo_content_type=content_type,
+                received_by_user_id=user.id,
+                received_at=datetime.now(timezone.utc),
+                verification_status=GRNVerificationStatus.PENDING_VERIFICATION.value,
+                notes=notes.strip() if notes else None,
+            )
+        )
+
+        if linked_po is not None:
+            self._refresh_po_status(linked_po)
+
+        return created
+
+    def _refresh_po_status(self, po: PurchaseOrder) -> None:
+        if po.status == POStatus.CANCELLED.value:
+            return
+        total_received = self.grns.sum_for_po(po.id)
+        if total_received <= 0:
+            new_status = POStatus.ORDERED
+        elif total_received >= po.ordered_quantity:
+            new_status = POStatus.RECEIVED
+        else:
+            new_status = POStatus.PARTIALLY_RECEIVED
+        self.pos.update(po, {"status": new_status.value})
+
+    def verify_grn(
+        self, grn_id: int, payload: GRNVerifyRequest, user: User
+    ) -> GoodsReceiptNote:
+        RBACService.require_capability(user, "can_verify_grn")
+        grn = self.grns.get(grn_id)
+        if not grn:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="GRN not found.")
+
+        updated = self.grns.update(
+            grn,
+            {
+                "verification_status": payload.verification_status.value,
+                "verified_by_user_id": user.id,
+                "verified_at": datetime.now(timezone.utc),
+                "notes": payload.notes.strip() if payload.notes is not None else grn.notes,
+            },
+        )
+        if updated.purchase_order_id:
+            po = self.pos.get(updated.purchase_order_id)
+            if po:
+                self._refresh_po_status(po)
+        return updated
+
+    def get_grn_photo_bytes(
+        self, grn_id: int, user: User, storage: StorageService
+    ) -> tuple[GoodsReceiptNote, bytes]:
+        grn = self.grns.get(grn_id)
+        if not grn:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="GRN not found.")
+        ProjectService._ensure_project_access(user, grn.project_id)
+        try:
+            content = storage.read_bytes(grn.challan_photo_storage_key)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Challan photo missing from storage.",
+            ) from exc
+        return grn, content
+
+    def log_consumption(
+        self, project_id: int, payload: MaterialConsumptionCreateRequest, user: User
+    ) -> MaterialConsumption:
+        RBACService.require_capability(user, "can_log_site_progress")
+        ProjectService._ensure_project_access(user, project_id)
+        if not self.projects.get(project_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+        material = self.materials.get(payload.material_id)
+        if not material:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found.")
+        if payload.floor_id is not None:
+            floor = self.floors.get(payload.floor_id)
+            if not floor or floor.project_id != project_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Floor not found for this project.",
+                )
+
+        total_grn = self.grns.sum_received_for_material(project_id, payload.material_id)
+        total_consumed = self.consumptions.sum_consumed_for_material(
+            project_id, payload.material_id
+        )
+        available = round(total_grn - total_consumed, 4)
+        if payload.quantity_consumed > available:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Insufficient site stock for {material.name}: "
+                    f"available {available:g} {material.unit}, requested {payload.quantity_consumed:g} {material.unit}."
+                ),
+            )
+
+        return self.consumptions.create(
+            MaterialConsumption(
+                project_id=project_id,
+                floor_id=payload.floor_id,
+                material_id=payload.material_id,
+                consumption_date=payload.consumption_date,
+                quantity_consumed=payload.quantity_consumed,
+                logged_by_user_id=user.id,
+                purpose_notes=payload.purpose_notes.strip() if payload.purpose_notes else None,
+            )
+        )
+
+    def get_project_inventory_board(
+        self, project_id: int, user: User
+    ) -> ProjectInventoryBoardResponse:
+        ProjectService._ensure_project_access(user, project_id)
+        project = self.projects.get(project_id)
+        if not project:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+
+        materials = self.ensure_default_materials()
+        boqs = self.boqs.list_for_project(project_id)
+        pos = self.pos.list_for_project(project_id)
+        grns = self.grns.list_for_project(project_id)
+        consumptions = self.consumptions.list_for_project(project_id, limit=50)
+
+        include_rates = UserRole(user.role) != UserRole.SITE_ENGINEER
+        boq_by_mat = {b.material_id: b for b in boqs}
+
+        ordered_by_mat: dict[int, float] = {}
+        for po in pos:
+            if po.status != POStatus.CANCELLED.value:
+                ordered_by_mat[po.material_id] = (
+                    ordered_by_mat.get(po.material_id, 0.0) + po.ordered_quantity
+                )
+
+        grn_by_mat = self.grns.sum_by_material(project_id)
+        consumed_by_mat = self.consumptions.sum_by_material(project_id)
+
+        stock_items: list[LiveStockItemResponse] = []
+        low_stock_count = 0
+        overrun_count = 0
+
+        for mat in materials:
+            boq = boq_by_mat.get(mat.id)
+            est_qty = boq.estimated_quantity if boq else 0.0
+            ordered_qty = ordered_by_mat.get(mat.id, 0.0)
+            grn_qty = grn_by_mat.get(mat.id, 0.0)
+            consumed_qty = consumed_by_mat.get(mat.id, 0.0)
+            live_qty = round(grn_qty - consumed_qty, 3)
+            threshold = (
+                boq.low_stock_threshold if boq else mat.default_reorder_level
+            )
+
+            tracked = boq is not None or ordered_qty > 0 or grn_qty > 0 or consumed_qty > 0
+            if not tracked:
+                continue
+
+            is_low_stock = live_qty <= threshold
+            is_boq_overrun = est_qty > 0 and (
+                consumed_qty > est_qty or grn_qty > est_qty
+            )
+            if is_low_stock:
+                low_stock_count += 1
+            if is_boq_overrun:
+                overrun_count += 1
+
+            est_budget = (
+                round(est_qty * boq.estimated_unit_rate, 2)
+                if include_rates and boq
+                else None
+            )
+
+            stock_items.append(
+                LiveStockItemResponse(
+                    material_id=mat.id,
+                    material_code=mat.code,
+                    material_name=mat.name,
+                    category=mat.category,
+                    unit=mat.unit,
+                    boq_estimated_qty=est_qty,
+                    estimated_budget_amount=est_budget,
+                    total_ordered_qty=ordered_qty,
+                    total_grn_qty=grn_qty,
+                    total_consumed_qty=consumed_qty,
+                    live_stock_qty=live_qty,
+                    low_stock_threshold=threshold,
+                    is_low_stock=is_low_stock,
+                    is_boq_overrun=is_boq_overrun,
+                    boq_variance_qty=round(est_qty - consumed_qty, 3),
+                )
+            )
+
+        pending_grns = sum(
+            1
+            for g in grns
+            if g.verification_status == GRNVerificationStatus.PENDING_VERIFICATION.value
+        )
+
+        return ProjectInventoryBoardResponse(
+            project_id=project.id,
+            project_name=project.name,
+            project_code=project.code,
+            total_materials_tracked=len(stock_items),
+            low_stock_alerts_count=low_stock_count,
+            boq_overrun_alerts_count=overrun_count,
+            pending_grns_count=pending_grns,
+            stock_items=stock_items,
+            purchase_orders=[to_po_response(po, include_rates) for po in pos],
+            grns=[to_grn_response(grn) for grn in grns],
+            recent_consumptions=[to_consumption_response(c) for c in consumptions],
+        )

@@ -1,0 +1,1105 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  ClipboardList,
+  Eye,
+  FileCheck2,
+  Loader2,
+  Package,
+  Plus,
+  Search,
+  ShoppingCart,
+  TrendingDown,
+  Truck,
+  X,
+} from "lucide-react";
+import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import {
+  createPurchaseOrder,
+  fetchProjectInventoryBoard,
+  logMaterialConsumption,
+  recordGateGrn,
+  upsertBoqBudget,
+  verifyGrn,
+} from "@/controllers/inventoryController";
+import { fetchProjectDetail } from "@/controllers/projectController";
+import {
+  BuildingFloor,
+  GRNVerificationStatus,
+  MaterialItem,
+  POStatus,
+  ProjectInventoryBoard,
+  ProjectSummary,
+  UserRole,
+} from "@/models/models";
+import { ApiError } from "@/utils/api";
+
+const PUBLIC_API_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const PO_BADGE: Record<POStatus, { label: string; className: string }> = {
+  ordered: { label: "Ordered", className: "bg-spr-info/15 text-spr-info" },
+  partially_received: {
+    label: "Partial GRN",
+    className: "bg-spr-warning/15 text-spr-warning",
+  },
+  received: {
+    label: "Received",
+    className: "bg-spr-success/15 text-spr-success",
+  },
+  cancelled: {
+    label: "Cancelled",
+    className: "bg-spr-error/15 text-spr-error",
+  },
+};
+
+const GRN_BADGE: Record<
+  GRNVerificationStatus,
+  { label: string; className: string }
+> = {
+  pending_verification: {
+    label: "Pending Verify",
+    className: "bg-spr-warning/15 text-spr-warning",
+  },
+  verified: {
+    label: "Verified",
+    className: "bg-spr-success/15 text-spr-success",
+  },
+  flagged: { label: "Flagged", className: "bg-spr-error/15 text-spr-error" },
+};
+
+type InventoryTab = "stock" | "pos" | "grns" | "consumption";
+
+export function InventoryManagerClient({
+  projects,
+  materials,
+  initialBoard,
+  initialFloors,
+  userRole,
+}: {
+  projects: ProjectSummary[];
+  materials: MaterialItem[];
+  initialBoard: ProjectInventoryBoard | null;
+  initialFloors: BuildingFloor[];
+  userRole: UserRole;
+}) {
+  const router = useRouter();
+  const [board, setBoard] = useState<ProjectInventoryBoard | null>(
+    initialBoard
+  );
+  const [floors, setFloors] = useState<BuildingFloor[]>(initialFloors);
+  const [activeTab, setActiveTab] = useState<InventoryTab>("stock");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loadingBoard, setLoadingBoard] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [modalMode, setModalMode] = useState<
+    null | "boq" | "po" | "grn" | "consumption"
+  >(null);
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Form states
+  const [matId, setMatId] = useState(() => String(materials[0]?.id ?? ""));
+  const [estQty, setEstQty] = useState("500");
+  const [estRate, setEstRate] = useState("400");
+  const [reorderThreshold, setReorderThreshold] = useState("100");
+  const [vendorName, setVendorName] = useState("");
+  const [orderedQty, setOrderedQty] = useState("200");
+  const [unitRate, setUnitRate] = useState("390");
+  const [expectedDate, setExpectedDate] = useState("");
+  const [poId, setPoId] = useState("");
+  const [receivedQty, setReceivedQty] = useState("200");
+  const [challanNo, setChallanNo] = useState("");
+  const [vehicleNo, setVehicleNo] = useState("");
+  const [challanFile, setChallanFile] = useState<File | null>(null);
+  const [floorId, setFloorId] = useState("");
+  const [consDate, setConsDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [consQty, setConsQty] = useState("25");
+  const [notes, setNotes] = useState("");
+
+  const canManageProcurement =
+    userRole === "owner" || userRole === "accounts_sales";
+  const canLogConsumption =
+    userRole === "owner" || userRole === "site_engineer";
+  const showRates = userRole !== "site_engineer";
+
+  const filteredStock = useMemo(() => {
+    if (!board) return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return board.stock_items;
+    return board.stock_items.filter(
+      (s) =>
+        s.material_name.toLowerCase().includes(q) ||
+        s.material_code.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q)
+    );
+  }, [board, searchQuery]);
+
+  const reloadProject = async (projectId: number) => {
+    const [nextBoard, detail] = await Promise.all([
+      fetchProjectInventoryBoard(projectId),
+      fetchProjectDetail(projectId),
+    ]);
+    setBoard(nextBoard);
+    setFloors(detail.floors);
+  };
+
+  const handleSelectProject = async (projectId: number) => {
+    setLoadingBoard(true);
+    setError(null);
+    router.replace(`/inventory?projectId=${projectId}`, { scroll: false });
+    try {
+      await reloadProject(projectId);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to load project inventory."
+      );
+    } finally {
+      setLoadingBoard(false);
+    }
+  };
+
+  const openModal = (mode: "boq" | "po" | "grn" | "consumption") => {
+    setError(null);
+    setNotes("");
+    setChallanFile(null);
+    setModalMode(mode);
+  };
+
+  const handleBoqSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await upsertBoqBudget(board.project_id, {
+        material_id: Number(matId),
+        estimated_quantity: Number(estQty),
+        estimated_unit_rate: Number(estRate) || 0,
+        low_stock_threshold: Number(reorderThreshold) || 0,
+        notes: notes || null,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to save BOQ.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePoSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await createPurchaseOrder(board.project_id, {
+        material_id: Number(matId),
+        vendor_name: vendorName,
+        ordered_quantity: Number(orderedQty),
+        unit_rate: Number(unitRate) || 0,
+        expected_delivery_date: expectedDate || null,
+        notes: notes || null,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+      setActiveTab("pos");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to create PO.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGrnSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board || !challanFile) {
+      setError("Delivery challan / weighbridge slip photo is mandatory.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await recordGateGrn(board.project_id, {
+        material_id: Number(matId),
+        received_quantity: Number(receivedQty),
+        challan_number: challanNo,
+        vehicle_number: vehicleNo || undefined,
+        purchase_order_id: poId ? Number(poId) : null,
+        notes: notes || undefined,
+        file: challanFile,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+      setActiveTab("grns");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to record GRN.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConsumptionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await logMaterialConsumption(board.project_id, {
+        material_id: Number(matId),
+        floor_id: floorId ? Number(floorId) : null,
+        consumption_date: consDate,
+        quantity_consumed: Number(consQty),
+        purpose_notes: notes || null,
+      });
+      await reloadProject(board.project_id);
+      setModalMode(null);
+      setActiveTab("consumption");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to log consumption."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleVerifyGrn = async (
+    grnId: number,
+    status: GRNVerificationStatus
+  ) => {
+    if (!board) return;
+    setError(null);
+    try {
+      await verifyGrn(grnId, status);
+      await reloadProject(board.project_id);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Unable to update GRN status."
+      );
+    }
+  };
+
+  if (projects.length === 0 || !board) {
+    return (
+      <div className="rounded-2xl border border-spr-border bg-spr-surface p-8 text-center text-sm text-spr-text-secondary">
+        Create a project first to manage BOQ budgets and site material stock.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">
+            Material Inventory & Anti-Pilferage Ledger
+          </h1>
+          <p className="text-sm text-spr-text-secondary">
+            BOQ budgets and 3-step stock control (PO → Gate Photo GRN → Daily
+            Consumption).
+          </p>
+        </div>
+
+        <ProjectSelector
+          projects={projects}
+          selectedProjectId={board.project_id}
+          disabled={loadingBoard}
+          onSelect={(id) => void handleSelectProject(id)}
+        />
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* KPI Summary Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Materials Tracked
+          </p>
+          <p className="mt-1 text-2xl font-semibold">
+            {board.total_materials_tracked}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Low Stock Alerts
+          </p>
+          <p
+            className={`mt-1 text-2xl font-semibold ${
+              board.low_stock_alerts_count > 0
+                ? "text-spr-warning"
+                : "text-spr-success"
+            }`}
+          >
+            {board.low_stock_alerts_count}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            BOQ Overruns
+          </p>
+          <p
+            className={`mt-1 text-2xl font-semibold ${
+              board.boq_overrun_alerts_count > 0
+                ? "text-spr-error"
+                : "text-spr-success"
+            }`}
+          >
+            {board.boq_overrun_alerts_count}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
+          <p className="text-xs font-medium text-spr-text-muted">
+            Pending GRN Verification
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-spr-info">
+            {board.pending_grns_count}
+          </p>
+        </div>
+      </div>
+
+      {/* Action Buttons & Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: "stock", label: "Live Stock & BOQ", icon: Package },
+              { id: "pos", label: "Purchase Orders", icon: ShoppingCart },
+              { id: "grns", label: "Gate GRNs", icon: Truck },
+              { id: "consumption", label: "Daily Usage", icon: ClipboardList },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                  activeTab === tab.id
+                    ? "bg-spr-inverse text-spr-text-inverse"
+                    : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:bg-spr-subtle"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {canManageProcurement && (
+            <>
+              <button
+                type="button"
+                onClick={() => openModal("boq")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+              >
+                <Plus className="h-3.5 w-3.5 text-spr-accent" />
+                Set BOQ
+              </button>
+              <button
+                type="button"
+                onClick={() => openModal("po")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+              >
+                <ShoppingCart className="h-3.5 w-3.5 text-spr-accent" />
+                Raise PO
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => openModal("grn")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            Record Gate GRN
+          </button>
+          {canLogConsumption && (
+            <button
+              type="button"
+              onClick={() => openModal("consumption")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-spr-inverse px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:opacity-90"
+            >
+              <TrendingDown className="h-3.5 w-3.5" />
+              Log Usage
+            </button>
+          )}
+        </div>
+      </div>
+
+      {loadingBoard ? (
+        <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface p-8 text-sm text-spr-text-muted">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading project inventory...
+        </div>
+      ) : activeTab === "stock" ? (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">
+              Live Site Stock & BOQ Variance
+            </h2>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-spr-text-muted" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter materials..."
+                className="w-full rounded-xl border border-spr-border bg-spr-subtle py-2 pr-3 pl-8 text-xs"
+              />
+            </div>
+          </div>
+
+          {filteredStock.length === 0 ? (
+            <p className="py-6 text-center text-sm text-spr-text-muted">
+              No BOQ budgets or stock movements recorded for this project yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                    <th className="py-2.5 pr-4">Material</th>
+                    <th className="py-2.5 pr-4">BOQ Est.</th>
+                    <th className="py-2.5 pr-4">Ordered</th>
+                    <th className="py-2.5 pr-4">Total GRN</th>
+                    <th className="py-2.5 pr-4">Consumed</th>
+                    <th className="py-2.5 pr-4">Live Stock</th>
+                    {showRates && <th className="py-2.5 pr-4">BOQ Budget</th>}
+                    <th className="py-2.5">Alerts</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border">
+                  {filteredStock.map((item) => (
+                    <tr key={item.material_id}>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium">{item.material_name}</p>
+                        <p className="font-mono text-[11px] text-spr-text-muted">
+                          {item.material_code} · {item.category}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {item.boq_estimated_qty} {item.unit}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {item.total_ordered_qty} {item.unit}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {item.total_grn_qty} {item.unit}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {item.total_consumed_qty} {item.unit}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs font-semibold">
+                        {item.live_stock_qty} {item.unit}
+                      </td>
+                      {showRates && (
+                        <td className="py-3 pr-4 font-mono text-xs">
+                          {item.estimated_budget_amount !== null
+                            ? `₹${item.estimated_budget_amount.toLocaleString("en-IN")}`
+                            : "-"}
+                        </td>
+                      )}
+                      <td className="py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.is_low_stock && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-spr-warning/15 px-2 py-0.5 text-[11px] font-medium text-spr-warning">
+                              <AlertTriangle className="h-3 w-3" />
+                              Low Stock (≤{item.low_stock_threshold})
+                            </span>
+                          )}
+                          {item.is_boq_overrun && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-spr-error/15 px-2 py-0.5 text-[11px] font-medium text-spr-error">
+                              BOQ Overrun
+                            </span>
+                          )}
+                          {!item.is_low_stock && !item.is_boq_overrun && (
+                            <span className="rounded-full bg-spr-success/15 px-2 py-0.5 text-[11px] font-medium text-spr-success">
+                              Healthy
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : activeTab === "pos" ? (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <h2 className="mb-4 text-base font-semibold">Purchase Orders</h2>
+          {board.purchase_orders.length === 0 ? (
+            <p className="py-6 text-center text-sm text-spr-text-muted">
+              No Purchase Orders raised yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                    <th className="py-2.5 pr-4">PO #</th>
+                    <th className="py-2.5 pr-4">Material</th>
+                    <th className="py-2.5 pr-4">Vendor</th>
+                    <th className="py-2.5 pr-4">Ordered Qty</th>
+                    {showRates && <th className="py-2.5 pr-4">Rate</th>}
+                    <th className="py-2.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border">
+                  {board.purchase_orders.map((po) => {
+                    const badge = PO_BADGE[po.status];
+                    return (
+                      <tr key={po.id}>
+                        <td className="py-3 pr-4 font-mono text-xs font-semibold">
+                          {po.po_number}
+                        </td>
+                        <td className="py-3 pr-4">{po.material_name}</td>
+                        <td className="py-3 pr-4 text-spr-text-secondary">
+                          {po.vendor_name}
+                        </td>
+                        <td className="py-3 pr-4 font-mono text-xs">
+                          {po.ordered_quantity} {po.material_unit}
+                        </td>
+                        {showRates && (
+                          <td className="py-3 pr-4 font-mono text-xs">
+                            {po.unit_rate !== null
+                              ? `₹${po.unit_rate.toLocaleString("en-IN")}`
+                              : "-"}
+                          </td>
+                        )}
+                        <td className="py-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : activeTab === "grns" ? (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <h2 className="mb-4 text-base font-semibold">
+            Gate Goods Receipt Notes (GRNs)
+          </h2>
+          {board.grns.length === 0 ? (
+            <p className="py-6 text-center text-sm text-spr-text-muted">
+              No gate receipts recorded yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {board.grns.map((grn) => {
+                const badge = GRN_BADGE[grn.verification_status];
+                return (
+                  <div
+                    key={grn.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-spr-border bg-spr-subtle p-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-semibold">
+                          {grn.grn_number}
+                        </span>
+                        {grn.po_number && (
+                          <span className="rounded bg-spr-surface px-2 py-0.5 font-mono text-[11px] text-spr-text-muted">
+                            {grn.po_number}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold">
+                        {grn.material_name} · {grn.received_quantity}{" "}
+                        {grn.material_unit}
+                      </p>
+                      <p className="text-xs text-spr-text-muted">
+                        Challan: {grn.challan_number}
+                        {grn.vehicle_number
+                          ? ` · Vehicle: ${grn.vehicle_number}`
+                          : ""}{" "}
+                        · By {grn.received_by_name}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewPhotoUrl(
+                            `${PUBLIC_API_URL}${grn.challan_photo_url}`
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-spr-accent" />
+                        Challan Slip
+                      </button>
+
+                      {canManageProcurement &&
+                        grn.verification_status === "pending_verification" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleVerifyGrn(grn.id, "verified")
+                              }
+                              className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
+                            >
+                              <FileCheck2 className="h-3.5 w-3.5" />
+                              Verify
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleVerifyGrn(grn.id, "flagged")
+                              }
+                              className="rounded-xl border border-spr-error/40 bg-spr-error/10 px-3 py-1.5 text-xs font-medium text-spr-error"
+                            >
+                              Flag
+                            </button>
+                          </>
+                        )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <h2 className="mb-4 text-base font-semibold">
+            Daily Site Material Consumption
+          </h2>
+          {board.recent_consumptions.length === 0 ? (
+            <p className="py-6 text-center text-sm text-spr-text-muted">
+              No daily consumption logged yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                    <th className="py-2.5 pr-4">Date</th>
+                    <th className="py-2.5 pr-4">Material</th>
+                    <th className="py-2.5 pr-4">Floor</th>
+                    <th className="py-2.5 pr-4">Quantity</th>
+                    <th className="py-2.5 pr-4">Logged By</th>
+                    <th className="py-2.5">Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border">
+                  {board.recent_consumptions.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-3 pr-4 font-mono text-xs">
+                        {c.consumption_date}
+                      </td>
+                      <td className="py-3 pr-4 font-medium">
+                        {c.material_name}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-spr-text-secondary">
+                        {c.floor_name ?? "Project-Wide"}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs font-semibold">
+                        {c.quantity_consumed} {c.material_unit}
+                      </td>
+                      <td className="py-3 pr-4 text-xs">{c.logged_by_name}</td>
+                      <td className="py-3 text-xs text-spr-text-muted">
+                        {c.purpose_notes ?? "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Action Modals */}
+      {modalMode && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">
+                {modalMode === "boq"
+                  ? "Set BOQ Material Budget"
+                  : modalMode === "po"
+                    ? "Raise Purchase Order"
+                    : modalMode === "grn"
+                      ? "Record Gate Receipt (GRN)"
+                      : "Log Daily Material Usage"}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setModalMode(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {modalMode === "boq" && (
+              <form onSubmit={handleBoqSubmit} className="mt-4 space-y-3">
+                <select
+                  value={matId}
+                  onChange={(e) => setMatId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {materials.map((m) => (
+                    <option key={m.id} value={String(m.id)}>
+                      {m.name} ({m.unit})
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    required
+                    value={estQty}
+                    onChange={(e) => setEstQty(e.target.value)}
+                    placeholder="Est. Qty"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={estRate}
+                    onChange={(e) => setEstRate(e.target.value)}
+                    placeholder="Rate ₹"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={reorderThreshold}
+                    onChange={(e) => setReorderThreshold(e.target.value)}
+                    placeholder="Min Alert"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="BOQ notes (optional)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save BOQ Budget
+                </button>
+              </form>
+            )}
+
+            {modalMode === "po" && (
+              <form onSubmit={handlePoSubmit} className="mt-4 space-y-3">
+                <select
+                  value={matId}
+                  onChange={(e) => setMatId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {materials.map((m) => (
+                    <option key={m.id} value={String(m.id)}>
+                      {m.name} ({m.unit})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={vendorName}
+                  onChange={(e) => setVendorName(e.target.value)}
+                  placeholder="Supplier / Vendor Name"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    required
+                    value={orderedQty}
+                    onChange={(e) => setOrderedQty(e.target.value)}
+                    placeholder="Qty"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={unitRate}
+                    onChange={(e) => setUnitRate(e.target.value)}
+                    placeholder="Rate ₹"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="date"
+                    value={expectedDate}
+                    onChange={(e) => setExpectedDate(e.target.value)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="PO remarks (optional)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Issue Purchase Order
+                </button>
+              </form>
+            )}
+
+            {modalMode === "grn" && (
+              <form onSubmit={handleGrnSubmit} className="mt-4 space-y-3">
+                <select
+                  value={poId}
+                  onChange={(e) => {
+                    const selectedPoId = e.target.value;
+                    setPoId(selectedPoId);
+                    const matched = board.purchase_orders.find(
+                      (p) => String(p.id) === selectedPoId
+                    );
+                    if (matched) {
+                      setMatId(String(matched.material_id));
+                    }
+                  }}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  <option value="">Direct Gate Receipt (No PO Link)</option>
+                  {board.purchase_orders
+                    .filter((p) => p.status !== "cancelled")
+                    .map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        {p.po_number} · {p.material_name} ({p.ordered_quantity}{" "}
+                        {p.material_unit})
+                      </option>
+                    ))}
+                </select>
+                <select
+                  value={matId}
+                  onChange={(e) => setMatId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {materials.map((m) => (
+                    <option key={m.id} value={String(m.id)}>
+                      {m.name} ({m.unit})
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    required
+                    value={receivedQty}
+                    onChange={(e) => setReceivedQty(e.target.value)}
+                    placeholder="Recv Qty"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={challanNo}
+                    onChange={(e) => setChallanNo(e.target.value)}
+                    placeholder="Challan #"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={vehicleNo}
+                    onChange={(e) => setVehicleNo(e.target.value)}
+                    placeholder="Vehicle #"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-spr-border bg-spr-subtle p-3 text-sm font-medium">
+                  <Camera className="h-4 w-4 text-spr-accent" />
+                  <span>
+                    {challanFile
+                      ? challanFile.name
+                      : "Upload Challan / Weighbridge Slip (Required)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
+                    onChange={(e) =>
+                      setChallanFile(e.target.files?.[0] ?? null)
+                    }
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Gate inspection notes (optional)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Submit Gate GRN
+                </button>
+              </form>
+            )}
+
+            {modalMode === "consumption" && (
+              <form
+                onSubmit={handleConsumptionSubmit}
+                className="mt-4 space-y-3"
+              >
+                <select
+                  value={matId}
+                  onChange={(e) => setMatId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {materials.map((m) => {
+                    const stockRow = board.stock_items.find(
+                      (s) => s.material_id === m.id
+                    );
+                    const avail = stockRow ? stockRow.live_stock_qty : 0;
+                    return (
+                      <option key={m.id} value={String(m.id)}>
+                        {m.name} (Avail: {avail} {m.unit})
+                      </option>
+                    );
+                  })}
+                </select>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="date"
+                    required
+                    value={consDate}
+                    onChange={(e) => setConsDate(e.target.value)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    required
+                    value={consQty}
+                    onChange={(e) => setConsQty(e.target.value)}
+                    placeholder="Qty Used"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <select
+                    value={floorId}
+                    onChange={(e) => setFloorId(e.target.value)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    <option value="">Project-Wide</option>
+                    {floors.map((f) => (
+                      <option key={f.id} value={String(f.id)}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Usage purpose (e.g. 2nd floor column concrete)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-inverse px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Log Daily Consumption
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Challan Photo Preview Modal */}
+      {previewPhotoUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-spr-border bg-spr-surface p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-spr-accent" />
+                Delivery Challan / Weighbridge Slip
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewPhotoUrl(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <Image
+              src={previewPhotoUrl}
+              alt="Challan slip"
+              width={600}
+              height={420}
+              unoptimized
+              className="max-h-[65vh] w-full rounded-xl object-contain bg-spr-subtle"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,30 @@
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.db.models.purchase_order import PurchaseOrder
+from app.db.repositories.base import BaseRepository
+
+
+class PurchaseOrderRepository(BaseRepository[PurchaseOrder]):
+    """Database operations for supplier purchase orders."""
+
+    def __init__(self, db: Session) -> None:
+        super().__init__(PurchaseOrder, db)
+
+    def count_for_project(self, project_id: int) -> int:
+        stmt = select(func.count(PurchaseOrder.id)).where(
+            PurchaseOrder.project_id == project_id
+        )
+        return int(self.db.scalar(stmt) or 0)
+
+    def list_for_project(self, project_id: int) -> list[PurchaseOrder]:
+        stmt = (
+            select(PurchaseOrder)
+            .options(
+                selectinload(PurchaseOrder.material),
+                selectinload(PurchaseOrder.created_by),
+            )
+            .where(PurchaseOrder.project_id == project_id)
+            .order_by(PurchaseOrder.id.desc())
+        )
+        return list(self.db.scalars(stmt).all())

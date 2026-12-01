@@ -82,18 +82,18 @@ STANDARD_CONSTRUCTION_STAGES = [
 ]
 
 STANDARD_MATERIALS_CATALOG = [
-    {"code": "MAT-CEM-PPC", "name": "Cement (PPC 50kg Bag)", "unit": "bags", "reorder_level": 150},
-    {"code": "MAT-TMT-08", "name": "TMT Steel Bar 8mm", "unit": "kg", "reorder_level": 1500},
-    {"code": "MAT-TMT-10", "name": "TMT Steel Bar 10mm", "unit": "kg", "reorder_level": 2000},
-    {"code": "MAT-TMT-12", "name": "TMT Steel Bar 12mm", "unit": "kg", "reorder_level": 2500},
-    {"code": "MAT-TMT-16", "name": "TMT Steel Bar 16mm", "unit": "kg", "reorder_level": 2500},
-    {"code": "MAT-BRK-AAC", "name": "AAC Blocks (600x200x100mm)", "unit": "nos", "reorder_level": 2000},
-    {"code": "MAT-SND-RVR", "name": "Yamuna / River Sand", "unit": "cft", "reorder_level": 800},
-    {"code": "MAT-AGG-20", "name": "Coarse Aggregate 20mm", "unit": "cft", "reorder_level": 800},
-    {"code": "MAT-TIL-VIT", "name": "Vitrified Floor Tiles", "unit": "sqft", "reorder_level": 1000},
-    {"code": "MAT-SAN-SET", "name": "Sanitaryware Bathroom Set", "unit": "sets", "reorder_level": 10},
-    {"code": "MAT-PNT-EXT", "name": "Exterior Weatherproof Paint", "unit": "liters", "reorder_level": 200},
-    {"code": "MAT-ELC-WIR", "name": "FR Copper Electrical Wire Coils", "unit": "coils", "reorder_level": 30},
+    {"code": "MAT-CEM-PPC", "name": "Cement (PPC 50kg Bag)", "category": "Cement", "unit": "bags", "reorder_level": 150},
+    {"code": "MAT-TMT-08", "name": "TMT Steel Bar 8mm", "category": "Steel", "unit": "kg", "reorder_level": 1500},
+    {"code": "MAT-TMT-10", "name": "TMT Steel Bar 10mm", "category": "Steel", "unit": "kg", "reorder_level": 2000},
+    {"code": "MAT-TMT-12", "name": "TMT Steel Bar 12mm", "category": "Steel", "unit": "kg", "reorder_level": 2500},
+    {"code": "MAT-TMT-16", "name": "TMT Steel Bar 16mm", "category": "Steel", "unit": "kg", "reorder_level": 2500},
+    {"code": "MAT-BRK-AAC", "name": "AAC Blocks (600x200x100mm)", "category": "Masonry", "unit": "nos", "reorder_level": 2000},
+    {"code": "MAT-SND-RVR", "name": "Yamuna / River Sand", "category": "Aggregates", "unit": "cft", "reorder_level": 800},
+    {"code": "MAT-AGG-20", "name": "Coarse Aggregate 20mm", "category": "Aggregates", "unit": "cft", "reorder_level": 800},
+    {"code": "MAT-TIL-VIT", "name": "Vitrified Floor Tiles", "category": "Finishing", "unit": "sqft", "reorder_level": 1000},
+    {"code": "MAT-SAN-SET", "name": "Sanitaryware Bathroom Set", "category": "Plumbing", "unit": "sets", "reorder_level": 10},
+    {"code": "MAT-PNT-EXT", "name": "Exterior Weatherproof Paint", "category": "Finishing", "unit": "liters", "reorder_level": 200},
+    {"code": "MAT-ELC-WIR", "name": "FR Copper Electrical Wire Coils", "category": "Electrical", "unit": "coils", "reorder_level": 30},
 ]
 
 SAMPLE_VENDORS_CONTRACTORS = [

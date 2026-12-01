@@ -153,6 +153,111 @@ export interface SiteProgressLogCreatePayload {
   notes?: string | null;
 }
 
+export type POStatus =
+  | "ordered"
+  | "partially_received"
+  | "received"
+  | "cancelled";
+
+export type GRNVerificationStatus =
+  | "pending_verification"
+  | "verified"
+  | "flagged";
+
+export interface MaterialItem {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  default_reorder_level: number;
+  is_active: boolean;
+}
+
+export interface LiveStockItem {
+  material_id: number;
+  material_code: string;
+  material_name: string;
+  category: string;
+  unit: string;
+  boq_estimated_qty: number;
+  estimated_budget_amount: number | null;
+  total_ordered_qty: number;
+  total_grn_qty: number;
+  total_consumed_qty: number;
+  live_stock_qty: number;
+  low_stock_threshold: number;
+  is_low_stock: boolean;
+  is_boq_overrun: boolean;
+  boq_variance_qty: number;
+}
+
+export interface PurchaseOrderItem {
+  id: number;
+  po_number: string;
+  project_id: number;
+  material_id: number;
+  material_name: string;
+  material_unit: string;
+  vendor_name: string;
+  ordered_quantity: number;
+  unit_rate: number | null;
+  expected_delivery_date: string | null;
+  status: POStatus;
+  created_by_name: string;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface GoodsReceiptNoteItem {
+  id: number;
+  grn_number: string;
+  project_id: number;
+  purchase_order_id: number | null;
+  po_number: string | null;
+  material_id: number;
+  material_name: string;
+  material_unit: string;
+  received_quantity: number;
+  challan_number: string;
+  vehicle_number: string | null;
+  challan_photo_url: string;
+  received_by_name: string;
+  received_at: string;
+  verification_status: GRNVerificationStatus;
+  verified_at: string | null;
+  notes: string | null;
+}
+
+export interface MaterialConsumptionItem {
+  id: number;
+  project_id: number;
+  floor_id: number | null;
+  floor_name: string | null;
+  material_id: number;
+  material_name: string;
+  material_unit: string;
+  consumption_date: string;
+  quantity_consumed: number;
+  logged_by_name: string;
+  purpose_notes: string | null;
+  created_at: string;
+}
+
+export interface ProjectInventoryBoard {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  total_materials_tracked: number;
+  low_stock_alerts_count: number;
+  boq_overrun_alerts_count: number;
+  pending_grns_count: number;
+  stock_items: LiveStockItem[];
+  purchase_orders: PurchaseOrderItem[];
+  grns: GoodsReceiptNoteItem[];
+  recent_consumptions: MaterialConsumptionItem[];
+}
+
 export interface HealthStatus {
   status: "ok" | "degraded" | string;
   environment: string;
