@@ -32,3 +32,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Set up the standardized 12-item construction Material Master (Cement, TMT Steel by mm, AAC Blocks, Sand, Aggregate, Tiles, Sanitaryware, Paint, Electrical Wires) and project-level BOQ budgets comparing Estimated vs. Actual consumption.
 - Implemented the 3-step anti-pilferage stock ledger (`Purchase Order → Gate GRN with mandatory challan/weighbridge slip photo → Daily Consumption`) with live site stock computation (`Total GRN − Total Consumed`) and over-consumption prevention.
 - Added automated Low Stock and BOQ Overrun alerts, GRN verification workflow for Accounts & Sales, and automatic rate confidentiality hiding unit costs from Site Engineers.
+
+### `[T1.6]` Contractor Directory, Milestone-Gated Payouts & Vendor Ledger (`2026-12-01 18:38 IST`)
+- Built the Contractor & Material Supplier directory capturing PAN, GSTIN, bank account/IFSC details, and agreed work rates.
+- Added project-level Work Orders, retention percentage tracking, mobilization advances, and split-mode disbursements (`NEFT/RTGS`, `Cheque`, `UPI`, `Cash`).
+- Enforced automated Milestone Verification Gating so contractor milestone tranche bills cannot be approved or paid until the linked floor/project milestone is 100% complete and verified by the Owner.

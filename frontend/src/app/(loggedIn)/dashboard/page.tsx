@@ -1,8 +1,19 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Lock, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ClipboardList,
+  FolderKanban,
+  HardHat,
+  Lock,
+  Package,
+  ShieldCheck,
+} from "lucide-react";
 import { fetchCurrentUserServer } from "@/controllers/authController";
+import { fetchOwnerDashboard } from "@/controllers/dashboardController";
+import { OwnerDashboardClient } from "@/components/dashboard/OwnerDashboardClient";
 import { RoleCapabilities, UserRole } from "@/models/models";
 
 export const dynamic = "force-dynamic";
@@ -36,35 +47,98 @@ export default async function DashboardPage() {
     redirect("/auth");
   }
 
+  if (user.role === "owner") {
+    const ownerDashboard = await fetchOwnerDashboard(token);
+    return (
+      <OwnerDashboardClient data={ownerDashboard} ownerName={user.full_name} />
+    );
+  }
+
+  const quickActions =
+    user.role === "site_engineer"
+      ? [
+          {
+            href: "/construction",
+            title: "Log Daily Site Progress",
+            desc: "Update floor percentages, labor counts & site photos",
+            icon: HardHat,
+          },
+          {
+            href: "/inventory",
+            title: "Gate GRNs & Material Usage",
+            desc: "Record gate challan receipts & daily site consumption",
+            icon: Package,
+          },
+          {
+            href: "/projects",
+            title: "Assigned Projects",
+            desc: "View building floor hierarchies & target timelines",
+            icon: FolderKanban,
+          },
+        ]
+      : [
+          {
+            href: "/inventory",
+            title: "BOQ, POs & Verify GRNs",
+            desc: "Manage procurement orders & inspect gate challan slips",
+            icon: Package,
+          },
+          {
+            href: "/contractors",
+            title: "Contractors & Payouts",
+            desc: "Draft milestone bills & record vendor disbursements",
+            icon: ClipboardList,
+          },
+          {
+            href: "/projects",
+            title: "Projects Portfolio",
+            desc: "Inspect project structures & floor configurations",
+            icon: FolderKanban,
+          },
+        ];
+
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-spr-text-muted">
-              Authenticated Session
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold">
-              Welcome, {user.full_name}
-            </h1>
-            <p className="mt-1 text-sm text-spr-text-secondary">
-              Signed in as{" "}
-              <span className="font-medium text-spr-text-primary">
-                {ROLE_TITLE[user.role]}
-              </span>{" "}
-              ({user.phone})
-            </p>
-          </div>
-          {user.capabilities.can_manage_users && (
+        <p className="text-xs font-medium uppercase tracking-wider text-spr-text-muted">
+          Authenticated Session
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold">
+          Welcome, {user.full_name}
+        </h1>
+        <p className="mt-1 text-sm text-spr-text-secondary">
+          Signed in as{" "}
+          <span className="font-medium text-spr-text-primary">
+            {ROLE_TITLE[user.role]}
+          </span>{" "}
+          ({user.phone})
+        </p>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
+        {quickActions.map((action) => {
+          const Icon = action.icon;
+          return (
             <Link
-              href="/users"
-              className="inline-flex items-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse transition hover:bg-spr-accent-hover"
+              key={action.href}
+              href={action.href}
+              className="flex flex-col justify-between rounded-2xl border border-spr-border bg-spr-surface p-5 transition hover:bg-spr-elevated"
             >
-              <Users className="h-4 w-4" />
-              Manage Staff & RBAC
+              <div>
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-spr-subtle text-spr-accent">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h2 className="text-base font-semibold">{action.title}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-spr-text-secondary">
+                  {action.desc}
+                </p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-spr-text-link">
+                Open <ArrowRight className="h-3.5 w-3.5" />
+              </span>
             </Link>
-          )}
-        </div>
+          );
+        })}
       </section>
 
       <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">

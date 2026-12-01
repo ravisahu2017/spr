@@ -386,6 +386,91 @@ export interface ProjectContractorBoard {
   payments: ContractorPayment[];
 }
 
+export interface ProjectProgressSummary {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  status: ProjectStatus;
+  plot_address: string;
+  floor_count: number;
+  overall_completion_percentage: number;
+  completed_milestones: number;
+  in_progress_milestones: number;
+  total_milestones: number;
+  boq_estimated_budget: number;
+  contractor_contract_value: number;
+  total_estimated_budget: number;
+  material_procurement_spend: number;
+  contractor_paid_amount: number;
+  total_expenditure_to_date: number;
+  low_stock_alerts_count: number;
+  boq_overrun_alerts_count: number;
+  pending_bills_count: number;
+  pending_bills_amount: number;
+}
+
+export interface KeyStockAlertSummary {
+  project_id: number;
+  project_code: string;
+  project_name: string;
+  material_id: number;
+  material_code: string;
+  material_name: string;
+  category: string;
+  unit: string;
+  live_stock_qty: number;
+  low_stock_threshold: number;
+  is_low_stock: boolean;
+  is_boq_overrun: boolean;
+}
+
+export interface PendingBillSummary {
+  bill_id: number;
+  bill_number: string;
+  project_id: number;
+  project_code: string;
+  vendor_name: string;
+  bill_type: ContractorBillType;
+  bill_date: string;
+  net_payable: number;
+  balance_remaining: number;
+  status: ContractorBillStatus;
+  milestone_label: string | null;
+  milestone_gate_passed: boolean;
+}
+
+export interface DashboardSitePhotoItem {
+  photo_id: number;
+  project_id: number;
+  project_code: string;
+  project_name: string;
+  stage_name: string;
+  floor_name: string | null;
+  caption: string | null;
+  captured_at: string;
+  image_url: string;
+  uploaded_by_name: string;
+}
+
+export interface OwnerDashboardData {
+  total_projects: number;
+  active_projects_count: number;
+  average_completion_percentage: number;
+  total_estimated_budget: number;
+  total_expenditure_to_date: number;
+  total_material_spend: number;
+  total_contractor_paid: number;
+  total_low_stock_alerts: number;
+  total_boq_overruns: number;
+  total_pending_bills_count: number;
+  total_pending_bills_amount: number;
+  total_pending_grns_count: number;
+  projects: ProjectProgressSummary[];
+  key_stock_summary: KeyStockAlertSummary[];
+  pending_bills: PendingBillSummary[];
+  recent_photos: DashboardSitePhotoItem[];
+}
+
 export interface HealthStatus {
   status: "ok" | "degraded" | string;
   environment: string;

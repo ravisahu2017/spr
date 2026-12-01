@@ -13,6 +13,7 @@ from app.services.contractor_service import (
     to_vendor_response,
     to_work_order_response,
 )
+from app.services.dashboard_service import DashboardService
 from app.services.health_service import HealthService
 from app.services.inventory_service import (
     InventoryService,
@@ -36,6 +37,7 @@ __all__ = [
     "AuthService",
     "ConstructionService",
     "ContractorService",
+    "DashboardService",
     "HealthService",
     "InventoryService",
     "LocalStorageService",
