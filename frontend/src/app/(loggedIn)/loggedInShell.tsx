@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Truck,
   Users,
   X,
 } from "lucide-react";
@@ -59,6 +60,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Contractors",
     href: "/contractors",
     icon: ClipboardList,
+    roles: ["owner", "accounts_sales"],
+  },
+  {
+    label: "Vendors",
+    href: "/vendors",
+    icon: Truck,
     roles: ["owner", "accounts_sales"],
   },
   {

@@ -9,6 +9,7 @@ from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.purchase_order import POStatus, PurchaseOrder
 from app.db.models.user import User, UserRole
+from app.db.models.vendor_contractor import VendorType
 from app.db.repositories.boq_budget_repository import BOQBudgetRepository
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
 from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRepository
@@ -16,6 +17,7 @@ from app.db.repositories.material_consumption_repository import MaterialConsumpt
 from app.db.repositories.material_repository import MaterialRepository
 from app.db.repositories.project_repository import ProjectRepository
 from app.db.repositories.purchase_order_repository import PurchaseOrderRepository
+from app.db.repositories.vendor_contractor_repository import VendorContractorRepository
 from app.db.seed_data import STANDARD_MATERIALS_CATALOG
 from app.models.inventory import (
     BOQBudgetUpsertRequest,
@@ -58,7 +60,8 @@ def to_po_response(po: PurchaseOrder, include_rates: bool) -> PurchaseOrderRespo
         material_id=po.material_id,
         material_name=po.material.name if po.material else "",
         material_unit=po.material.unit if po.material else "",
-        vendor_name=po.vendor_name,
+        vendor_id=po.vendor_id,
+        vendor_name=po.vendor.name if po.vendor else po.vendor_name,
         ordered_quantity=po.ordered_quantity,
         unit_rate=po.unit_rate if include_rates else None,
         expected_delivery_date=po.expected_delivery_date,
@@ -120,6 +123,7 @@ class InventoryService:
         self.pos = PurchaseOrderRepository(db)
         self.grns = GoodsReceiptNoteRepository(db)
         self.consumptions = MaterialConsumptionRepository(db)
+        self.vendors = VendorContractorRepository(db)
 
     def ensure_default_materials(self) -> list[Material]:
         """Idempotently populate standardized construction materials catalog."""
@@ -211,6 +215,20 @@ class InventoryService:
         if not self.materials.get(payload.material_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found.")
 
+        vendor = self.vendors.get(payload.vendor_id)
+        if not vendor:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vendor not found.")
+        if vendor.vendor_type != VendorType.MATERIAL_SUPPLIER.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Purchase Orders can only be issued to active Material Suppliers from the Vendors directory.",
+            )
+        if not vendor.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Vendor '{vendor.name}' is inactive and cannot receive new Purchase Orders.",
+            )
+
         seq = self.pos.count_for_project(project_id) + 1
         po_number = f"PO-{project.code}-{seq:04d}"
         created = self.pos.create(
@@ -218,7 +236,8 @@ class InventoryService:
                 po_number=po_number,
                 project_id=project_id,
                 material_id=payload.material_id,
-                vendor_name=payload.vendor_name.strip(),
+                vendor_id=vendor.id,
+                vendor_name=vendor.name,
                 ordered_quantity=payload.ordered_quantity,
                 unit_rate=payload.unit_rate,
                 expected_delivery_date=payload.expected_delivery_date,
@@ -227,7 +246,7 @@ class InventoryService:
                 notes=payload.notes.strip() if payload.notes else None,
             )
         )
-        return created
+        return self.pos.get_with_relations(created.id) or created
 
     def record_grn(
         self,

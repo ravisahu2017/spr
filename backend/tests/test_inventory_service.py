@@ -13,6 +13,7 @@ from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.project import Project, ProjectStatus
 from app.db.models.purchase_order import POStatus, PurchaseOrder
 from app.db.models.user import User, UserRole
+from app.db.models.vendor_contractor import VendorContractor, VendorType
 from app.db.session import get_db
 from app.main import app
 from app.models.inventory import (
@@ -68,10 +69,11 @@ def test_create_po_rbac_and_numbering() -> None:
     service.projects = MagicMock()
     service.materials = MagicMock()
     service.pos = MagicMock()
+    service.vendors = MagicMock()
 
     payload = PurchaseOrderCreateRequest(
         material_id=1,
-        vendor_name="Noida-GZB Traders",
+        vendor_id=2,
         ordered_quantity=500,
         unit_rate=395,
     )
@@ -82,12 +84,38 @@ def test_create_po_rbac_and_numbering() -> None:
 
     service.projects.get.return_value = _project()
     service.materials.get.return_value = _material()
+
+    # Reject non-supplier contractor for PO
+    service.vendors.get.return_value = VendorContractor(
+        id=2,
+        name="Shree Balaji Civil Works",
+        vendor_type=VendorType.CIVIL_CONTRACTOR.value,
+        phone="9810200101",
+        city="Ghaziabad",
+        is_active=True,
+    )
+    with pytest.raises(HTTPException) as exc_non_supplier:
+        service.create_purchase_order(1, payload, _user(UserRole.ACCOUNTS_SALES))
+    assert exc_non_supplier.value.status_code == 400
+
+    # Accept active material supplier
+    service.vendors.get.return_value = VendorContractor(
+        id=2,
+        name="Noida-GZB Traders",
+        vendor_type=VendorType.MATERIAL_SUPPLIER.value,
+        phone="9810200102",
+        city="Ghaziabad",
+        is_active=True,
+    )
     service.pos.count_for_project.return_value = 2
-    service.pos.create.side_effect = lambda po: po
+    service.pos.create.side_effect = lambda po: setattr(po, "id", 15) or po
+    service.pos.get_with_relations.return_value = None
 
     created = service.create_purchase_order(1, payload, _user(UserRole.ACCOUNTS_SALES))
     assert created.po_number == "PO-SPR-IH-0003"
     assert created.status == POStatus.ORDERED.value
+    assert created.vendor_id == 2
+    assert created.vendor_name == "Noida-GZB Traders"
 
 
 def test_record_grn_requires_photo_and_updates_po_status(
@@ -298,7 +326,7 @@ def test_inventory_endpoints_require_auth() -> None:
             "/api/v1/inventory/projects/1/pos",
             json={
                 "material_id": 1,
-                "vendor_name": "Vendor",
+                "vendor_id": 2,
                 "ordered_quantity": 10,
                 "unit_rate": 100,
             },

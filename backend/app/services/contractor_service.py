@@ -11,7 +11,11 @@ from app.db.models.contractor_payment import ContractorPayment, ContractorPaymen
 from app.db.models.contractor_work_order import ContractorWorkOrder, WorkOrderStatus
 from app.db.models.project_milestone import ProjectMilestone
 from app.db.models.user import User, UserRole
-from app.db.models.vendor_contractor import VendorContractor, VendorType
+from app.db.models.vendor_contractor import (
+    CONTRACTOR_VENDOR_TYPES,
+    VendorContractor,
+    VendorType,
+)
 from app.db.repositories.contractor_bill_repository import ContractorBillRepository
 from app.db.repositories.contractor_payment_repository import ContractorPaymentRepository
 from app.db.repositories.contractor_work_order_repository import (
@@ -52,6 +56,8 @@ def to_vendor_response(vendor: VendorContractor) -> VendorContractorResponse:
         bank_ifsc=vendor.bank_ifsc,
         bank_name=vendor.bank_name,
         agreed_rate_summary=vendor.agreed_rate_summary,
+        credit_terms_days=vendor.credit_terms_days,
+        supplied_categories=vendor.supplied_categories,
         city=vendor.city,
         is_active=vendor.is_active,
     )
@@ -140,8 +146,73 @@ def to_payment_response(payment: ContractorPayment) -> ContractorPaymentResponse
     )
 
 
+def build_directory_party(
+    name: str,
+    vendor_type: VendorType,
+    contact_person: str | None,
+    phone: str,
+    email: str | None,
+    pan_number: str | None,
+    gst_number: str | None,
+    bank_account_name: str | None,
+    bank_account_number: str | None,
+    bank_ifsc: str | None,
+    bank_name: str | None,
+    agreed_rate_summary: str | None,
+    credit_terms_days: int,
+    supplied_categories: str | None,
+    city: str,
+) -> VendorContractor:
+    """Construct a normalized VendorContractor ORM entity."""
+    return VendorContractor(
+        name=name.strip(),
+        vendor_type=vendor_type.value,
+        contact_person=contact_person.strip() if contact_person else None,
+        phone=phone.strip(),
+        email=email.strip() if email else None,
+        pan_number=pan_number.strip().upper() if pan_number else None,
+        gst_number=gst_number.strip().upper() if gst_number else None,
+        bank_account_name=bank_account_name.strip() if bank_account_name else None,
+        bank_account_number=bank_account_number.strip() if bank_account_number else None,
+        bank_ifsc=bank_ifsc.strip().upper() if bank_ifsc else None,
+        bank_name=bank_name.strip() if bank_name else None,
+        agreed_rate_summary=agreed_rate_summary.strip() if agreed_rate_summary else None,
+        credit_terms_days=credit_terms_days,
+        supplied_categories=supplied_categories.strip() if supplied_categories else None,
+        city=city.strip(),
+        is_active=True,
+    )
+
+
+def apply_directory_updates(
+    repo: VendorContractorRepository, vendor: VendorContractor, payload: object
+) -> VendorContractor:
+    """Apply normalized updates for contractor or supplier directory entries."""
+    updates: dict[str, object] = {}
+    for field in (
+        "contact_person",
+        "phone",
+        "email",
+        "bank_account_name",
+        "bank_account_number",
+        "bank_name",
+        "agreed_rate_summary",
+        "credit_terms_days",
+        "supplied_categories",
+        "is_active",
+    ):
+        val = getattr(payload, field, None)
+        if val is not None:
+            updates[field] = val.strip() if isinstance(val, str) else val
+    for upper_field in ("pan_number", "gst_number", "bank_ifsc"):
+        val = getattr(payload, upper_field, None)
+        if val is not None:
+            updates[upper_field] = val.strip().upper() or None
+    return repo.update(vendor, updates)
+
+
 class ContractorService:
-    """Contractor directory, milestone-gated payouts, retention, and vendor ledger."""
+    """Contractor directory, milestone-gated payouts, retention, and contractor ledger."""
 
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -179,6 +250,8 @@ class ContractorService:
                         bank_ifsc=item.get("bank_ifsc"),
                         bank_name=item.get("bank_name"),
                         agreed_rate_summary=item.get("agreed_rate_summary"),
+                        credit_terms_days=int(item.get("credit_terms_days", 30)),
+                        supplied_categories=item.get("supplied_categories"),
                         city=str(item.get("city", "Ghaziabad")),
                         is_active=True,
                     )
@@ -186,49 +259,46 @@ class ContractorService:
         return self.vendors.list_vendors()
 
     def list_vendors(self, user: User) -> list[VendorContractor]:
+        """List active/registered execution contractors (excluding material suppliers)."""
         self._require_finance_access(user)
-        return self.ensure_default_vendors()
+        return [
+            v
+            for v in self.ensure_default_vendors()
+            if v.vendor_type in CONTRACTOR_VENDOR_TYPES
+        ]
 
     def create_vendor(
         self, payload: VendorContractorCreateRequest, user: User
     ) -> VendorContractor:
         self._require_finance_access(user)
+        if payload.vendor_type == VendorType.MATERIAL_SUPPLIER:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Material suppliers must be registered in the dedicated Vendors directory.",
+            )
         name = payload.name.strip()
         if self.vendors.get_by_name(name):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"Vendor/Contractor '{name}' already exists.",
+                detail=f"Contractor '{name}' already exists.",
             )
         return self.vendors.create(
-            VendorContractor(
+            build_directory_party(
                 name=name,
-                vendor_type=payload.vendor_type.value,
-                contact_person=payload.contact_person.strip()
-                if payload.contact_person
-                else None,
-                phone=payload.phone.strip(),
-                email=payload.email.strip() if payload.email else None,
-                pan_number=payload.pan_number.strip().upper()
-                if payload.pan_number
-                else None,
-                gst_number=payload.gst_number.strip().upper()
-                if payload.gst_number
-                else None,
-                bank_account_name=payload.bank_account_name.strip()
-                if payload.bank_account_name
-                else None,
-                bank_account_number=payload.bank_account_number.strip()
-                if payload.bank_account_number
-                else None,
-                bank_ifsc=payload.bank_ifsc.strip().upper()
-                if payload.bank_ifsc
-                else None,
-                bank_name=payload.bank_name.strip() if payload.bank_name else None,
-                agreed_rate_summary=payload.agreed_rate_summary.strip()
-                if payload.agreed_rate_summary
-                else None,
-                city=payload.city.strip(),
-                is_active=True,
+                vendor_type=payload.vendor_type,
+                contact_person=payload.contact_person,
+                phone=payload.phone,
+                email=payload.email,
+                pan_number=payload.pan_number,
+                gst_number=payload.gst_number,
+                bank_account_name=payload.bank_account_name,
+                bank_account_number=payload.bank_account_number,
+                bank_ifsc=payload.bank_ifsc,
+                bank_name=payload.bank_name,
+                agreed_rate_summary=payload.agreed_rate_summary,
+                credit_terms_days=payload.credit_terms_days,
+                supplied_categories=payload.supplied_categories,
+                city=payload.city,
             )
         )
 
@@ -237,29 +307,11 @@ class ContractorService:
     ) -> VendorContractor:
         self._require_finance_access(user)
         vendor = self.vendors.get(vendor_id)
-        if not vendor:
+        if not vendor or vendor.vendor_type not in CONTRACTOR_VENDOR_TYPES:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Vendor not found."
+                status_code=status.HTTP_404_NOT_FOUND, detail="Contractor not found."
             )
-        updates: dict[str, object] = {}
-        for field in (
-            "contact_person",
-            "phone",
-            "email",
-            "bank_account_name",
-            "bank_account_number",
-            "bank_name",
-            "agreed_rate_summary",
-            "is_active",
-        ):
-            val = getattr(payload, field)
-            if val is not None:
-                updates[field] = val.strip() if isinstance(val, str) else val
-        for upper_field in ("pan_number", "gst_number", "bank_ifsc"):
-            val = getattr(payload, upper_field)
-            if val is not None:
-                updates[upper_field] = val.strip().upper() or None
-        return self.vendors.update(vendor, updates)
+        return apply_directory_updates(self.vendors, vendor, payload)
 
     def create_work_order(
         self, project_id: int, payload: ContractorWorkOrderCreateRequest, user: User
@@ -270,9 +322,15 @@ class ContractorService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
             )
-        if not self.vendors.get(payload.vendor_id):
+        vendor = self.vendors.get(payload.vendor_id)
+        if not vendor:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Vendor not found."
+                status_code=status.HTTP_404_NOT_FOUND, detail="Contractor not found."
+            )
+        if vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Work Orders apply only to execution contractors. Raise a Purchase Order for material suppliers.",
             )
 
         seq = self.work_orders.count_for_project(project_id) + 1
@@ -484,9 +542,21 @@ class ContractorService:
             )
 
         self.ensure_default_vendors()
-        work_orders = self.work_orders.list_for_project(project_id)
-        bills = self.bills.list_for_project(project_id)
-        payments = self.payments.list_for_project(project_id)
+        work_orders = [
+            wo
+            for wo in self.work_orders.list_for_project(project_id)
+            if not wo.vendor or wo.vendor.vendor_type in CONTRACTOR_VENDOR_TYPES
+        ]
+        bills = [
+            b
+            for b in self.bills.list_for_project(project_id)
+            if not b.vendor or b.vendor.vendor_type in CONTRACTOR_VENDOR_TYPES
+        ]
+        payments = [
+            p
+            for p in self.payments.list_for_project(project_id)
+            if not p.vendor or p.vendor.vendor_type in CONTRACTOR_VENDOR_TYPES
+        ]
 
         ledger_map: dict[int, dict[str, object]] = {}
 

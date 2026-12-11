@@ -199,6 +199,7 @@ export interface PurchaseOrderItem {
   material_id: number;
   material_name: string;
   material_unit: string;
+  vendor_id: number | null;
   vendor_name: string;
   ordered_quantity: number;
   unit_rate: number | null;
@@ -266,6 +267,8 @@ export type VendorType =
   | "material_supplier"
   | "other";
 
+export type ContractorTradeType = Exclude<VendorType, "material_supplier">;
+
 export type WorkOrderStatus = "active" | "completed" | "cancelled";
 
 export type ContractorBillType =
@@ -297,6 +300,8 @@ export interface VendorContractor {
   bank_ifsc: string | null;
   bank_name: string | null;
   agreed_rate_summary: string | null;
+  credit_terms_days: number;
+  supplied_categories: string | null;
   city: string;
   is_active: boolean;
 }
@@ -384,6 +389,124 @@ export interface ProjectContractorBoard {
   work_orders: ContractorWorkOrder[];
   bills: ContractorBill[];
   payments: ContractorPayment[];
+}
+
+export type VendorBillType = "invoice" | "advance";
+
+export type VendorBillStatus =
+  | "pending_approval"
+  | "approved"
+  | "partially_paid"
+  | "paid"
+  | "rejected";
+
+export interface VendorBillGrnAllocation {
+  grn_id: number;
+  grn_number: string;
+  challan_number: string;
+  received_quantity: number;
+  billed_quantity: number;
+  verification_status: GRNVerificationStatus;
+}
+
+export interface VendorBill {
+  id: number;
+  bill_number: string;
+  project_id: number;
+  vendor_id: number;
+  vendor_name: string;
+  purchase_order_id: number;
+  po_number: string;
+  material_name: string;
+  material_unit: string;
+  bill_type: VendorBillType;
+  vendor_invoice_number: string;
+  bill_date: string;
+  due_date: string;
+  is_overdue: boolean;
+  invoiced_quantity: number;
+  base_amount: number;
+  gst_amount: number;
+  tds_deducted: number;
+  debit_note_amount: number;
+  advance_adjusted: number;
+  net_payable: number;
+  amount_paid: number;
+  balance_remaining: number;
+  status: VendorBillStatus;
+  approved_at: string | null;
+  grn_links: VendorBillGrnAllocation[];
+  notes: string | null;
+}
+
+export interface VendorPayment {
+  id: number;
+  payment_number: string;
+  project_id: number;
+  vendor_id: number;
+  vendor_name: string;
+  bill_id: number;
+  bill_number: string;
+  vendor_invoice_number: string;
+  payment_date: string;
+  amount_paid: number;
+  payment_mode: ContractorPaymentMode;
+  reference_number: string | null;
+  recorded_by_name: string;
+  notes: string | null;
+}
+
+export interface EligibleGrnForBilling {
+  grn_id: number;
+  grn_number: string;
+  purchase_order_id: number;
+  po_number: string;
+  vendor_id: number | null;
+  vendor_name: string;
+  material_name: string;
+  material_unit: string;
+  challan_number: string;
+  received_at: string;
+  verification_status: GRNVerificationStatus;
+  received_quantity: number;
+  already_billed_quantity: number;
+  remaining_billable_quantity: number;
+  po_unit_rate: number;
+}
+
+export interface VendorPayableLedgerRow {
+  vendor_id: number;
+  vendor_name: string;
+  credit_terms_days: number;
+  supplied_categories: string | null;
+  total_po_value: number;
+  verified_grn_value: number;
+  total_invoiced: number;
+  advances_paid: number;
+  total_paid: number;
+  outstanding_payable: number;
+  pending_approval_amount: number;
+  overdue_amount: number;
+  overdue_bills_count: number;
+}
+
+export interface ProjectVendorBoard {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  active_pos_count: number;
+  total_po_value: number;
+  total_verified_grn_value: number;
+  total_invoiced_amount: number;
+  total_paid_amount: number;
+  total_outstanding_payable: number;
+  pending_bills_count: number;
+  overdue_bills_count: number;
+  vendor_ledger: VendorPayableLedgerRow[];
+  purchase_orders: PurchaseOrderItem[];
+  eligible_grns: EligibleGrnForBilling[];
+  bills: VendorBill[];
+  payments: VendorPayment[];
 }
 
 export interface ProjectProgressSummary {

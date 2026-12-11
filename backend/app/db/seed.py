@@ -8,6 +8,7 @@ from app.db.models.contractor_bill import ContractorBillType
 from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.project import Project, ProjectStatus
+from app.db.models.vendor_contractor import VendorContractor
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
 from app.db.repositories.project_repository import ProjectRepository
 from app.db.repositories.site_progress_log_repository import SiteProgressLogRepository
@@ -152,17 +153,21 @@ def _seed_sample_inventory(
                 owner,
             )
 
+    vendors = {v.name: v for v in inventory_service.vendors.list_suppliers(active_only=True)}
+    steel_cement_vendor = vendors.get("Noida-GZB Steel & Cement Traders")
+    aac_vendor = vendors.get("Ghaziabad Infra & AAC Block Suppliers") or steel_cement_vendor
+
     cement = materials.get("MAT-CEM-PPC")
     steel12 = materials.get("MAT-TMT-12")
     aac = materials.get("MAT-BRK-AAC")
     created_records = 0
 
-    if cement:
+    if cement and steel_cement_vendor:
         po_cem = inventory_service.create_purchase_order(
             project.id,
             PurchaseOrderCreateRequest(
                 material_id=cement.id,
-                vendor_name="Noida-GZB Steel & Cement Traders",
+                vendor_id=steel_cement_vendor.id,
                 ordered_quantity=800.0,
                 unit_rate=390.0,
                 expected_delivery_date=date.today() + timedelta(days=2),
@@ -204,12 +209,12 @@ def _seed_sample_inventory(
         )
         created_records += 3
 
-    if steel12:
+    if steel12 and steel_cement_vendor:
         po_stl = inventory_service.create_purchase_order(
             project.id,
             PurchaseOrderCreateRequest(
                 material_id=steel12.id,
-                vendor_name="Noida-GZB Steel & Cement Traders",
+                vendor_id=steel_cement_vendor.id,
                 ordered_quantity=6000.0,
                 unit_rate=63.5,
                 expected_delivery_date=date.today() + timedelta(days=3),
@@ -242,12 +247,12 @@ def _seed_sample_inventory(
         )
         created_records += 3
 
-    if aac:
+    if aac and aac_vendor:
         inventory_service.create_purchase_order(
             project.id,
             PurchaseOrderCreateRequest(
                 material_id=aac.id,
-                vendor_name="Shree Balaji Civil Works",
+                vendor_id=aac_vendor.id,
                 ordered_quantity=5000.0,
                 unit_rate=57.0,
                 expected_delivery_date=date.today() + timedelta(days=5),
@@ -400,7 +405,30 @@ def seed_master_data(db: Session) -> dict[str, int]:
     contractor_service = ContractorService(db)
     stages = construction_service.ensure_default_stages()
     materials = inventory_service.ensure_default_materials()
-    vendors = contractor_service.ensure_default_vendors()
+    for item in SAMPLE_VENDORS_CONTRACTORS:
+        name = str(item["name"])
+        if not contractor_service.vendors.get_by_name(name):
+            contractor_service.vendors.create(
+                VendorContractor(
+                    name=name,
+                    vendor_type=str(item["vendor_type"]),
+                    contact_person=item.get("contact_person"),
+                    phone=str(item["phone"]),
+                    email=item.get("email"),
+                    pan_number=item.get("pan_number"),
+                    gst_number=item.get("gst_number"),
+                    bank_account_name=item.get("bank_account_name"),
+                    bank_account_number=item.get("bank_account_number"),
+                    bank_ifsc=item.get("bank_ifsc"),
+                    bank_name=item.get("bank_name"),
+                    agreed_rate_summary=item.get("agreed_rate_summary"),
+                    credit_terms_days=int(item.get("credit_terms_days", 30)),
+                    supplied_categories=item.get("supplied_categories"),
+                    city=str(item.get("city", "Ghaziabad")),
+                    is_active=True,
+                )
+            )
+    vendors = contractor_service.vendors.list_vendors()
 
     projects_created = 0
     floors_created = 0

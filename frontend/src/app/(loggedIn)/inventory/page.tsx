@@ -6,6 +6,7 @@ import {
   fetchProjectInventoryBoard,
 } from "@/controllers/inventoryController";
 import { fetchProjectDetail, fetchProjects } from "@/controllers/projectController";
+import { fetchSuppliers } from "@/controllers/vendorController";
 import { InventoryManagerClient } from "@/components/inventory/InventoryManagerClient";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,10 @@ export default async function InventoryPage({
     redirect("/auth");
   }
 
-  const [projects, materials] = await Promise.all([
+  const [projects, materials, suppliers] = await Promise.all([
     fetchProjects(token),
     fetchMaterials(token),
+    user.role !== "site_engineer" ? fetchSuppliers(token) : Promise.resolve([]),
   ]);
 
   const { projectId } = await searchParams;
@@ -47,6 +49,7 @@ export default async function InventoryPage({
     <InventoryManagerClient
       projects={projects}
       materials={materials}
+      suppliers={suppliers}
       initialBoard={initialBoard}
       initialFloors={detail?.floors ?? []}
       userRole={user.role}

@@ -16,6 +16,16 @@ class VendorType(str, Enum):
     OTHER = "other"
 
 
+CONTRACTOR_VENDOR_TYPES: tuple[str, ...] = (
+    VendorType.CIVIL_CONTRACTOR.value,
+    VendorType.ELECTRICAL_CONTRACTOR.value,
+    VendorType.PLUMBING_CONTRACTOR.value,
+    VendorType.FLOORING_CONTRACTOR.value,
+    VendorType.OTHER.value,
+)
+SUPPLIER_VENDOR_TYPES: tuple[str, ...] = (VendorType.MATERIAL_SUPPLIER.value,)
+
+
 class VendorContractor(TimestampMixin, Base):
     """Contractor and material supplier directory entry."""
 
@@ -34,5 +44,7 @@ class VendorContractor(TimestampMixin, Base):
     bank_ifsc: Mapped[str | None] = mapped_column(String(20), nullable=True)
     bank_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     agreed_rate_summary: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    credit_terms_days: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    supplied_categories: Mapped[str | None] = mapped_column(String(255), nullable=True)
     city: Mapped[str] = mapped_column(String(80), default="Ghaziabad", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

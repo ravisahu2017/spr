@@ -17,11 +17,24 @@ class PurchaseOrderRepository(BaseRepository[PurchaseOrder]):
         )
         return int(self.db.scalar(stmt) or 0)
 
+    def get_with_relations(self, po_id: int) -> PurchaseOrder | None:
+        stmt = (
+            select(PurchaseOrder)
+            .options(
+                selectinload(PurchaseOrder.material),
+                selectinload(PurchaseOrder.vendor),
+                selectinload(PurchaseOrder.created_by),
+            )
+            .where(PurchaseOrder.id == po_id)
+        )
+        return self.db.scalar(stmt)
+
     def list_for_project(self, project_id: int) -> list[PurchaseOrder]:
         stmt = (
             select(PurchaseOrder)
             .options(
                 selectinload(PurchaseOrder.material),
+                selectinload(PurchaseOrder.vendor),
                 selectinload(PurchaseOrder.created_by),
             )
             .where(PurchaseOrder.project_id == project_id)

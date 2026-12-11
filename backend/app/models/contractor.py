@@ -22,6 +22,8 @@ class VendorContractorCreateRequest(BaseModel):
     bank_ifsc: str | None = Field(default=None, max_length=20)
     bank_name: str | None = Field(default=None, max_length=120)
     agreed_rate_summary: str | None = Field(default=None, max_length=255)
+    credit_terms_days: int = Field(default=30, ge=0, le=365)
+    supplied_categories: str | None = Field(default=None, max_length=255)
     city: str = Field(default="Ghaziabad", max_length=80)
 
 
@@ -38,6 +40,8 @@ class VendorContractorUpdateRequest(BaseModel):
     bank_ifsc: str | None = Field(default=None, max_length=20)
     bank_name: str | None = Field(default=None, max_length=120)
     agreed_rate_summary: str | None = Field(default=None, max_length=255)
+    credit_terms_days: int | None = Field(default=None, ge=0, le=365)
+    supplied_categories: str | None = Field(default=None, max_length=255)
     is_active: bool | None = None
 
 
@@ -57,6 +61,8 @@ class VendorContractorResponse(BaseModel):
     bank_ifsc: str | None = None
     bank_name: str | None = None
     agreed_rate_summary: str | None = None
+    credit_terms_days: int = 30
+    supplied_categories: str | None = None
     city: str
     is_active: bool
 

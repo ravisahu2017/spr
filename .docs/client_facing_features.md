@@ -42,3 +42,13 @@ This document tracks completed milestones and delivered business capabilities fo
 - Launched the Owner-only Executive Dashboard displaying real-time construction completion progress bars across all active Ghaziabad projects.
 - Added consolidated Spend vs. Budget tracking combining material procurement expenditure and contractor payouts against BOQ and work-order budgets.
 - Surfaced live on-site Cement/Steel/AAC stock alerts, pending contractor bills with milestone gate status, and a cross-project site photo feed with full-size lightbox view.
+
+---
+
+## Sprint 1.1: Dedicated Contractors & Material Vendors Workflow
+
+### `[T1.9]` Separate Contractors & Vendors Tabs and Procurement-to-Pay (`2026-12-11 12:47 IST`)
+- Separated site execution contractors (**Contractors** tab: civil, electrical, plumbing, flooring trades, work orders, and milestone-gated payouts) from raw material suppliers (**Vendors** tab: cement, steel, AAC blocks, sand, aggregates).
+- Linked Material Purchase Orders directly to registered active suppliers in the Vendor Directory, eliminating unvalidated free-text vendor entries while automatically migrating historical POs.
+- Built 3-way matched Vendor Billing (`PO + Verified Gate GRN`) with GST, TDS, debit note, and advance deductions—blocking billing on pending or flagged deliveries and requiring explicit Owner approval before split-mode payouts.
+- Delivered the Vendor Payables Ledger tracking PO Value, Verified GRN Value, Invoiced Amount, Paid Amount, Outstanding Dues, and Net Credit Term Overdue Alerts—while preserving strict RBAC hiding supplier rates and payouts from Site Engineers.

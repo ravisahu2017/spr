@@ -24,6 +24,8 @@ from app.main import app
 from app.models.contractor import (
     ContractorBillCreateRequest,
     ContractorPaymentCreateRequest,
+    ContractorWorkOrderCreateRequest,
+    VendorContractorCreateRequest,
 )
 from app.services.contractor_service import ContractorService
 
@@ -323,3 +325,72 @@ def test_contractor_endpoints_rbac() -> None:
         assert client.get("/api/v1/contractors/projects/1").status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_contractor_service_excludes_material_suppliers() -> None:
+    mock_db = MagicMock()
+    service = ContractorService(mock_db)
+    service.vendors = MagicMock()
+    service.projects = MagicMock()
+    service.work_orders = MagicMock()
+    service.bills = MagicMock()
+    service.payments = MagicMock()
+
+    contractor = _vendor()
+    supplier = VendorContractor(
+        id=2,
+        name="Noida-GZB Steel & Cement Traders",
+        vendor_type=VendorType.MATERIAL_SUPPLIER.value,
+        phone="9810200102",
+        city="Ghaziabad",
+        is_active=True,
+    )
+    service.vendors.list_vendors.return_value = [contractor, supplier]
+
+    listed = service.list_vendors(_user(UserRole.OWNER))
+    assert [v.id for v in listed] == [1]
+
+    with pytest.raises(HTTPException) as exc_create:
+        service.create_vendor(
+            VendorContractorCreateRequest(
+                name="Supplier X",
+                vendor_type=VendorType.MATERIAL_SUPPLIER,
+                phone="9810200199",
+            ),
+            _user(UserRole.OWNER),
+        )
+    assert exc_create.value.status_code == 400
+
+    service.projects.get.return_value = _project()
+    service.vendors.get.return_value = supplier
+    with pytest.raises(HTTPException) as exc_wo:
+        service.create_work_order(
+            1,
+            ContractorWorkOrderCreateRequest(
+                vendor_id=2,
+                scope_description="Supply steel",
+                contract_amount=100000.0,
+            ),
+            _user(UserRole.OWNER),
+        )
+    assert exc_wo.value.status_code == 400
+
+    supplier_wo = ContractorWorkOrder(
+        id=11,
+        work_order_number="WO-SUP",
+        project_id=1,
+        vendor_id=2,
+        scope_description="Legacy",
+        contract_amount=50000.0,
+        retention_percentage=0.0,
+        status=WorkOrderStatus.ACTIVE.value,
+        vendor=supplier,
+        created_at=datetime.now(timezone.utc),
+    )
+    service.work_orders.list_for_project.return_value = [_work_order(), supplier_wo]
+    service.bills.list_for_project.return_value = []
+    service.payments.list_for_project.return_value = []
+
+    board = service.get_project_contractor_board(1, _user(UserRole.OWNER))
+    assert [wo.vendor_id for wo in board.work_orders] == [1]
+

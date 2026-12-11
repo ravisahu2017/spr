@@ -1,0 +1,125 @@
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.db.models.user import User
+from app.db.session import get_db
+from app.models.contractor import VendorContractorResponse
+from app.models.vendor import (
+    ProjectVendorBoardResponse,
+    SupplierCreateRequest,
+    SupplierUpdateRequest,
+    VendorBillCreateRequest,
+    VendorBillResponse,
+    VendorPaymentCreateRequest,
+    VendorPaymentResponse,
+)
+from app.services.contractor_service import to_vendor_response
+from app.services.vendor_service import (
+    VendorService,
+    to_vendor_bill_response,
+    to_vendor_payment_response,
+)
+
+router = APIRouter(prefix="/vendors", tags=["vendors"])
+
+
+@router.get("", response_model=list[VendorContractorResponse])
+def list_suppliers(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[VendorContractorResponse]:
+    """List material suppliers in the dedicated Vendors directory."""
+    suppliers = VendorService(db).list_suppliers(current_user)
+    return [to_vendor_response(v) for v in suppliers]
+
+
+@router.post(
+    "",
+    response_model=VendorContractorResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_supplier(
+    payload: SupplierCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VendorContractorResponse:
+    """Register a new material supplier (Owner / Accounts & Sales)."""
+    supplier = VendorService(db).create_supplier(payload, current_user)
+    return to_vendor_response(supplier)
+
+
+@router.patch("/{vendor_id}", response_model=VendorContractorResponse)
+def update_supplier(
+    vendor_id: int,
+    payload: SupplierUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VendorContractorResponse:
+    """Update supplier bank, tax, credit terms, or active status."""
+    supplier = VendorService(db).update_supplier(vendor_id, payload, current_user)
+    return to_vendor_response(supplier)
+
+
+@router.get("/projects/{project_id}", response_model=ProjectVendorBoardResponse)
+def get_project_vendor_board(
+    project_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProjectVendorBoardResponse:
+    """Fetch procurement-to-pay ledger, POs, GRNs, 3-way matched bills, and payouts."""
+    return VendorService(db).get_project_vendor_board(project_id, current_user)
+
+
+@router.post(
+    "/projects/{project_id}/bills",
+    response_model=VendorBillResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_vendor_bill(
+    project_id: int,
+    payload: VendorBillCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VendorBillResponse:
+    """Log a 3-way matched vendor invoice (PO + Verified GRNs) or PO advance request."""
+    bill = VendorService(db).create_bill(project_id, payload, current_user)
+    return to_vendor_bill_response(bill)
+
+
+@router.post("/bills/{bill_id}/approve", response_model=VendorBillResponse)
+def approve_vendor_bill(
+    bill_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VendorBillResponse:
+    """Owner approval for a pending vendor bill or PO advance."""
+    bill = VendorService(db).approve_bill(bill_id, current_user)
+    return to_vendor_bill_response(bill)
+
+
+@router.post("/bills/{bill_id}/reject", response_model=VendorBillResponse)
+def reject_vendor_bill(
+    bill_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VendorBillResponse:
+    """Owner rejection for a pending vendor bill or PO advance."""
+    bill = VendorService(db).reject_bill(bill_id, current_user)
+    return to_vendor_bill_response(bill)
+
+
+@router.post(
+    "/projects/{project_id}/payments",
+    response_model=VendorPaymentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def record_vendor_payment(
+    project_id: int,
+    payload: VendorPaymentCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VendorPaymentResponse:
+    """Record a split-mode disbursement against an approved vendor bill."""
+    payment = VendorService(db).record_payment(project_id, payload, current_user)
+    return to_vendor_payment_response(payment)

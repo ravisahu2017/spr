@@ -17,7 +17,9 @@ from app.db.repositories.site_photo_repository import SitePhotoRepository
 from app.db.repositories.site_progress_log_repository import SiteProgressLogRepository
 from app.db.repositories.user_repository import UserRepository
 from app.db.repositories.user_session_repository import UserSessionRepository
+from app.db.repositories.vendor_bill_repository import VendorBillRepository
 from app.db.repositories.vendor_contractor_repository import VendorContractorRepository
+from app.db.repositories.vendor_payment_repository import VendorPaymentRepository
 
 __all__ = [
     "BOQBudgetRepository",
@@ -37,5 +39,7 @@ __all__ = [
     "SiteProgressLogRepository",
     "UserRepository",
     "UserSessionRepository",
+    "VendorBillRepository",
     "VendorContractorRepository",
+    "VendorPaymentRepository",
 ]

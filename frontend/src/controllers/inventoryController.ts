@@ -55,7 +55,7 @@ export async function createPurchaseOrder(
   projectId: number,
   payload: {
     material_id: number;
-    vendor_name: string;
+    vendor_id: number;
     ordered_quantity: number;
     unit_rate: number;
     expected_delivery_date?: string | null;

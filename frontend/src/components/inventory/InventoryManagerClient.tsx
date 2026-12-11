@@ -38,6 +38,7 @@ import {
   ProjectInventoryBoard,
   ProjectSummary,
   UserRole,
+  VendorContractor,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
 
@@ -80,12 +81,14 @@ type InventoryTab = "stock" | "pos" | "grns" | "consumption";
 export function InventoryManagerClient({
   projects,
   materials,
+  suppliers,
   initialBoard,
   initialFloors,
   userRole,
 }: {
   projects: ProjectSummary[];
   materials: MaterialItem[];
+  suppliers: VendorContractor[];
   initialBoard: ProjectInventoryBoard | null;
   initialFloors: BuildingFloor[];
   userRole: UserRole;
@@ -106,12 +109,19 @@ export function InventoryManagerClient({
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const activeSuppliers = useMemo(
+    () => suppliers.filter((s) => s.is_active),
+    [suppliers]
+  );
+
   // Form states
   const [matId, setMatId] = useState(() => String(materials[0]?.id ?? ""));
   const [estQty, setEstQty] = useState("500");
   const [estRate, setEstRate] = useState("400");
   const [reorderThreshold, setReorderThreshold] = useState("100");
-  const [vendorName, setVendorName] = useState("");
+  const [vendorId, setVendorId] = useState(() =>
+    String(suppliers.find((s) => s.is_active)?.id ?? "")
+  );
   const [orderedQty, setOrderedQty] = useState("200");
   const [unitRate, setUnitRate] = useState("390");
   const [expectedDate, setExpectedDate] = useState("");
@@ -203,12 +213,16 @@ export function InventoryManagerClient({
   const handlePoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!board) return;
+    if (!vendorId) {
+      setError("Select an active Vendor from the Vendors directory first.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       await createPurchaseOrder(board.project_id, {
         material_id: Number(matId),
-        vendor_name: vendorName,
+        vendor_id: Number(vendorId),
         ordered_quantity: Number(orderedQty),
         unit_rate: Number(unitRate) || 0,
         expected_delivery_date: expectedDate || null,
@@ -846,14 +860,27 @@ export function InventoryManagerClient({
                     </option>
                   ))}
                 </select>
-                <input
-                  type="text"
-                  required
-                  value={vendorName}
-                  onChange={(e) => setVendorName(e.target.value)}
-                  placeholder="Supplier / Vendor Name"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                />
+                <div className="space-y-1">
+                  <select
+                    required
+                    value={vendorId}
+                    onChange={(e) => setVendorId(e.target.value)}
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    <option value="">Select Material Vendor</option>
+                    {activeSuppliers.map((s) => (
+                      <option key={s.id} value={String(s.id)}>
+                        {s.name}
+                        {s.supplied_categories ? ` · ${s.supplied_categories}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  {activeSuppliers.length === 0 && (
+                    <p className="text-xs text-spr-warning">
+                      No active material suppliers found. Add one in the Vendors tab first.
+                    </p>
+                  )}
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   <input
                     type="number"

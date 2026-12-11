@@ -41,7 +41,7 @@ class PurchaseOrderCreateRequest(BaseModel):
     """Payload for Accounts/Owner to raise a supplier Purchase Order."""
 
     material_id: int
-    vendor_name: str = Field(min_length=2, max_length=150)
+    vendor_id: int
     ordered_quantity: float = Field(gt=0)
     unit_rate: float = Field(default=0.0, ge=0)
     expected_delivery_date: date | None = None
@@ -57,6 +57,7 @@ class PurchaseOrderResponse(BaseModel):
     material_id: int
     material_name: str
     material_unit: str
+    vendor_id: int | None = None
     vendor_name: str
     ordered_quantity: float
     unit_rate: float | None = None

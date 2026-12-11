@@ -32,6 +32,11 @@ from app.services.project_service import (
 from app.services.rbac_service import RBACService
 from app.services.storage_service import LocalStorageService, StorageService, get_storage_service
 from app.services.user_service import UserService
+from app.services.vendor_service import (
+    VendorService,
+    to_vendor_bill_response,
+    to_vendor_payment_response,
+)
 
 __all__ = [
     "AuthService",
@@ -45,6 +50,7 @@ __all__ = [
     "RBACService",
     "StorageService",
     "UserService",
+    "VendorService",
     "build_standard_floors",
     "get_storage_service",
     "hash_password",
@@ -62,6 +68,8 @@ __all__ = [
     "to_project_summary",
     "to_stage_response",
     "to_user_response",
+    "to_vendor_bill_response",
+    "to_vendor_payment_response",
     "to_vendor_response",
     "to_work_order_response",
     "verify_password",

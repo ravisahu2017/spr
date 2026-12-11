@@ -33,6 +33,7 @@ import {
   ContractorBillStatus,
   ContractorBillType,
   ContractorPaymentMode,
+  ContractorTradeType,
   ProjectContractorBoard,
   ProjectMilestone,
   ProjectSummary,
@@ -42,13 +43,17 @@ import {
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
 
-const VENDOR_TYPE_LABELS: Record<VendorType, string> = {
+const CONTRACTOR_TRADE_LABELS: Record<ContractorTradeType, string> = {
   civil_contractor: "Civil Contractor",
   electrical_contractor: "Electrical Contractor",
   plumbing_contractor: "Plumbing Contractor",
   flooring_contractor: "Flooring Contractor",
-  material_supplier: "Material Supplier",
   other: "Other",
+};
+
+const VENDOR_TYPE_LABELS: Record<VendorType, string> = {
+  ...CONTRACTOR_TRADE_LABELS,
+  material_supplier: "Material Supplier",
 };
 
 const BILL_STATUS_BADGE: Record<
@@ -220,7 +225,9 @@ export function ContractorsManagerClient({
       setVRate("");
       setActiveTab("directory");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Unable to add vendor.");
+      setError(
+        err instanceof ApiError ? err.message : "Unable to add contractor."
+      );
     } finally {
       setSaving(false);
     }
@@ -349,7 +356,7 @@ export function ContractorsManagerClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">
-            Contractors, Vendors & Milestone Payouts
+            Contractors & Milestone Payouts
           </h1>
           <p className="text-sm text-spr-text-secondary">
             PAN/GST directory, work orders, milestone-gated tranche approvals,
@@ -413,7 +420,7 @@ export function ContractorsManagerClient({
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: "ledger", label: "Vendor Ledger", icon: IndianRupee },
+              { id: "ledger", label: "Contractor Ledger", icon: IndianRupee },
               { id: "bills", label: "Work Orders & Bills", icon: ClipboardList },
               { id: "payments", label: "Payout History", icon: Banknote },
               { id: "directory", label: "Directory", icon: Users },
@@ -448,7 +455,7 @@ export function ContractorsManagerClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
           >
             <Plus className="h-3.5 w-3.5 text-spr-accent" />
-            Add Vendor
+            Add Contractor
           </button>
           <button
             type="button"
@@ -486,7 +493,7 @@ export function ContractorsManagerClient({
       ) : activeTab === "ledger" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <h2 className="mb-4 text-base font-semibold">
-            Project Contractor & Vendor Ledger
+            Project Contractor Ledger
           </h2>
           {board.vendor_ledger.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
@@ -497,7 +504,7 @@ export function ContractorsManagerClient({
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
-                    <th className="py-2.5 pr-4">Contractor / Vendor</th>
+                    <th className="py-2.5 pr-4">Contractor</th>
                     <th className="py-2.5 pr-4">Contract Value</th>
                     <th className="py-2.5 pr-4">Gross Billed</th>
                     <th className="py-2.5 pr-4">Advances Paid</th>
@@ -791,7 +798,7 @@ export function ContractorsManagerClient({
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">
                 {modalMode === "vendor"
-                  ? "Add Contractor / Supplier"
+                  ? "Add Contractor"
                   : modalMode === "work_order"
                     ? "Issue Work Order"
                     : modalMode === "bill"
@@ -823,7 +830,7 @@ export function ContractorsManagerClient({
                     onChange={(e) => setVType(e.target.value as VendorType)}
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
-                    {Object.entries(VENDOR_TYPE_LABELS).map(([val, label]) => (
+                    {Object.entries(CONTRACTOR_TRADE_LABELS).map(([val, label]) => (
                       <option key={val} value={val}>
                         {label}
                       </option>
@@ -897,7 +904,7 @@ export function ContractorsManagerClient({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save Vendor / Contractor
+                  Save Contractor
                 </button>
               </form>
             )}

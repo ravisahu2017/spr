@@ -28,6 +28,12 @@ class PurchaseOrder(TimestampMixin, Base):
     material_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("materials.id", ondelete="RESTRICT"), index=True, nullable=False
     )
+    vendor_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("vendor_contractors.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=True,
+    )
     vendor_name: Mapped[str] = mapped_column(String(150), nullable=False)
     ordered_quantity: Mapped[float] = mapped_column(Float, nullable=False)
     unit_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
@@ -41,4 +47,5 @@ class PurchaseOrder(TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     material = relationship("Material")
+    vendor = relationship("VendorContractor")
     created_by = relationship("User")
