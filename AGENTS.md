@@ -41,10 +41,10 @@
 
 ## 5. Planning, `tasks.md` Management & Approval Protocol
 - **Two-Layer Documentation Bridge:**
-  - **`tasks.md` (Developer Layer — Root Directory):** Serves as the single source of truth between you (the agent) and the developer. Every technical task and subtask derived from the Sprint 1 -> Sprint 2 roadmap must be planned, approved, tracked, and timestamped here.
-  - **`client_facing_features.md` (Client Layer — Root Directory):** Serves as the non-technical progress log shown to **SPR Infra Homes**. Whenever a task in `tasks.md` is marked complete, translate its business value into clear, non-technical language and append it to `client_facing_features.md`.
-- **Initial Backlog & Task Creation (`tasks.md`):**
-  - If `tasks.md` does not exist at the start of development, generate the full Sprint 1 -> Sprint 2 task and subtask breakdown in `tasks.md` first and get developer approval before writing application code.
+  - **`.docs/tasks.md` (Developer Layer — `.docs/` Directory):** Serves as the single source of truth between you (the agent) and the developer. Every technical task and subtask derived from the Sprint 1 -> Sprint 2 roadmap must be planned, approved, tracked, and timestamped here.
+  - **`.docs/client_facing_features.md` (Client Layer — `.docs/` Directory):** Serves as the non-technical progress log shown to **SPR Infra Homes**. Whenever a task in `.docs/tasks.md` is marked complete, translate its business value into clear, non-technical language and append it to `.docs/client_facing_features.md`.
+- **Initial Backlog & Task Creation (`.docs/tasks.md`):**
+  - If `.docs/tasks.md` does not exist at the start of development, generate the full Sprint 1 -> Sprint 2 task and subtask breakdown in `.docs/tasks.md` first and get developer approval before writing application code.
   - Scope every task and subtask as an independent, deliverable, and testable unit of work with a unique ID (e.g., `[T1.1]`, `[T1.1.1]`), exact Git commit title, status checkbox (`[ ]`), and completion timestamp field (`Completed At: -`).
 - **Mandatory Approval & Execution Lifecycle:**
   1. **Approve Before Coding:** Present the target task and its subtasks from `tasks.md` to the developer for explicit approval **before** modifying code.

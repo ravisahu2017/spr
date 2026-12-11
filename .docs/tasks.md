@@ -10,9 +10,10 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 
 | Phase | Tasks | Subtasks | Completed (Tasks / Subtasks) | Progress |
 | :--- | :---: | :---: | :---: | :---: |
-| **Sprint 1 — Construction & Procurement** | 9 | 22 | 7 / 18 | `[x]` `T1.0`–`T1.6` done · `[~]` `T1.7` in progress (`T1.8` pending) |
-| **Sprint 2 — Inventory, Sales & Docs** | 4 | 9 | 0 / 0 | Pending Sprint 1 |
-| **Deferred — OTP & WhatsApp/SMS** | 1 | 2 | 0 / 0 | Deferred per developer |
+| **Sprint 1 — Construction & Procurement** | 8 | 20 | 8 / 20 | `[x]` `T1.0`–`T1.7` done (Sprint 1 Complete) |
+| **Sprint 1.1 — Contractors & Vendors Split (CR)** | 1 | 3 | 0 / 0 | Pending developer approval (`T1.9`) |
+| **Sprint 2 — Inventory, Sales & Docs** | 4 | 9 | 0 / 0 | Pending Sprint 1.1 |
+| **Deferred — OTP, WhatsApp/SMS & Public Website** | 2 | 4 | 0 / 0 | Deferred per developer |
 
 ---
 
@@ -45,12 +46,22 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | ↳ `[T1.6.1]` | `[x]` | Contractor & Vendor Directory (PAN/GST, Bank & Agreed Rates) | `[T1.6.1] Contractor & Vendor Directory (PAN/GST, Bank & Agreed Rates)` | `VendorContractor` & `ContractorWorkOrder` models (civil, electrical, plumbing, flooring, suppliers; PAN/GSTIN, bank, rates) CRUD + unit tests | `2026-12-01 18:38 IST` |
 | ↳ `[T1.6.2]` | `[x]` | Milestone-Linked Payouts, Advances, Retention & Net Balance Ledger | `[T1.6.2] Milestone-Linked Payouts, Advances, Retention & Net Balance Ledger` | `ContractorBill` & `ContractorPayment` enforcing 100% milestone completion gate before tranche release, advances, retention, net balance + unit tests | `2026-12-01 18:38 IST` |
 | ↳ `[T1.6.3]` | `[x]` | Frontend Contractor Directory & Payout Ledger UI | `[T1.6.3] Frontend Contractor Directory & Payout Ledger UI` | Directory, work orders, milestone-linked payout approvals, and ledger in `(loggedIn)/contractors/` | `2026-12-01 18:38 IST` |
-| **`[T1.7]`** | `[~]` | **Phase 1 Owner Dashboard & Reporting** | `[T1.7] Phase 1 Owner Dashboard & Reporting` | Executive Owner dashboard across active Ghaziabad projects | `-` |
-| ↳ `[T1.7.1]` | `[~]` | Owner Dashboard Aggregation APIs | `[T1.7.1] Owner Dashboard Aggregation APIs` | `/api/v1/dashboard/owner` (completion %, spend vs. budget, live stock summary + alerts, pending bills, photo feed; Owner-only) + unit tests | `-` |
-| ↳ `[T1.7.2]` | `[~]` | Frontend Phase 1 Owner Dashboard UI | `[T1.7.2] Frontend Phase 1 Owner Dashboard UI` | `(loggedIn)/dashboard/` progress bars, spend vs. budget cards, stock alert badges, pending bills, site photo feed | `-` |
-| **`[T1.8]`** | `[ ]` | **Public SPR Infra Homes Website at Root Path (`/`)** | `[T1.8] Public SPR Infra Homes Website at Root Path (/)` | Public company website at `/` showcasing projects & capturing buyer inquiries | `-` |
-| ↳ `[T1.8.1]` | `[ ]` | Public Projects Showcase API & Lead Inquiry Backend | `[T1.8.1] Public Projects Showcase API & Lead Inquiry Backend` | `SiteInquiry` model/repo, public `/api/v1/public/projects` (non-sensitive showcase data only) & `POST /api/v1/public/inquiries` + unit tests | `-` |
-| ↳ `[T1.8.2]` | `[ ]` | Public SPR Infra Homes Website UI (`/`) | `[T1.8.2] Public SPR Infra Homes Website UI (/)` | Responsive `spr-website` themed landing page at `/` with Ghaziabad project cards (1–5 BHK & shops), quality highlights, inquiry form & Staff Portal link | `-` |
+| **`[T1.7]`** | `[x]` | **Phase 1 Owner Dashboard & Reporting** | `[T1.7] Phase 1 Owner Dashboard & Reporting` | Executive Owner dashboard across active Ghaziabad projects | `2026-12-01 19:06 IST` |
+| ↳ `[T1.7.1]` | `[x]` | Owner Dashboard Aggregation APIs | `[T1.7.1] Owner Dashboard Aggregation APIs` | `/api/v1/dashboard/owner` (completion %, spend vs. budget, live stock summary + alerts, pending bills, photo feed; Owner-only) + unit tests | `2026-12-01 19:06 IST` |
+| ↳ `[T1.7.2]` | `[x]` | Frontend Phase 1 Owner Dashboard UI | `[T1.7.2] Frontend Phase 1 Owner Dashboard UI` | `(loggedIn)/dashboard/` progress bars, spend vs. budget cards, stock alert badges, pending bills, site photo feed | `2026-12-01 19:06 IST` |
+
+---
+
+## Sprint 1.1 (Change Request): Separate Contractors & Vendors
+
+> **Specs:** [`prd_separate_contractors_tab.md`](./prd_separate_contractors_tab.md) · [`prd_dedicated_vendors_tab.md`](./prd_dedicated_vendors_tab.md) · [`contractor_story.md`](./contractor_story.md) · [`vendor_story.md`](./vendor_story.md)
+
+| ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **`[T1.9]`** | `[ ]` | **Separate Contractors & Vendors Tabs and Procurement-to-Pay Workflow** | `[T1.9] Separate Contractors & Vendors Tabs and Procurement-to-Pay Workflow` | Isolated `/contractors` tab, dedicated `/vendors` tab, PO-to-Vendor FK linkage, 3-way matched Vendor Bills & Payables Ledger | `-` |
+| ↳ `[T1.9.1]` | `[ ]` | Backend Contractor Isolation, Vendor Directory & PO-to-Vendor Linkage | `[T1.9.1] Backend Contractor Isolation, Vendor Directory & PO-to-Vendor Linkage` | Scope `/contractors` endpoints to trade contractors only; expose `/vendors` directory CRUD (`material_supplier`, credit terms, supplied categories); Alembic migration adding `PurchaseOrder.vendor_id` FK + backfill from `vendor_name` + unit tests | `-` |
+| ↳ `[T1.9.2]` | `[ ]` | Backend 3-Way Matched Vendor Bills (`PO + Verified GRN`), Approvals & Ledger | `[T1.9.2] Backend 3-Way Matched Vendor Bills (PO + Verified GRN), Approvals & Ledger` | `VendorBill`, `VendorBillGrn` & `VendorPayment` models/repos/services enforcing `Invoiced Qty <= Verified GRN Qty`, blocking `flagged`/`pending` GRNs, Owner approval gate, split-mode payouts, Vendor Payables Ledger, RBAC hiding rates/payouts from `site_engineer` + unit tests | `-` |
+| ↳ `[T1.9.3]` | `[ ]` | Frontend `Contractors` Scope Isolation, Dedicated `Vendors` Tab & PO Picker UI | `[T1.9.3] Frontend Contractors Scope Isolation, Dedicated Vendors Tab & PO Picker UI` | Sidebar `Vendors` tab (`/vendors`) in `loggedInShell.tsx`; restrict `/contractors` to execution trades only; update `Material & GRN` PO form to pick registered Vendor; build `/vendors` Directory, Bills, Payments & Payables Ledger UI + ESLint/Next build | `-` |
 
 ---
 
@@ -82,3 +93,6 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **`[T3.1]`** | `[ ]` | **Mobile OTP Authentication & Automated WhatsApp/SMS Stakeholder Alerts** | `[T3.1] Mobile OTP Authentication & Automated WhatsApp/SMS Stakeholder Alerts` | Deferred per developer instruction | `-` |
 | ↳ `[T3.1.1]` | `[ ]` | Mobile OTP Login Gateway (WhatsApp Cloud API / MSG91 / Gupshup) | `[T3.1.1] Mobile OTP Login Gateway (WhatsApp Cloud API / MSG91 / Gupshup)` | Pluggable OTP auth flow replacing/augmenting local dev auth | `-` |
 | ↳ `[T3.1.2]` | `[ ]` | Automated WhatsApp/SMS Alerts (Daily Site Logs, Low Stock, Demand Letters, Receipts) | `[T3.1.2] Automated WhatsApp/SMS Alerts (Daily Site Logs, Low Stock, Demand Letters, Receipts)` | Automated stakeholder notifications to Owner & Buyers | `-` |
+| **`[T1.8]`** | `[ ]` | **Public SPR Infra Homes Website at Root Path (`/`)** | `[T1.8] Public SPR Infra Homes Website at Root Path (/)` | Deferred per developer instruction (public company website & buyer inquiry capture at `/`) | `-` |
+| ↳ `[T1.8.1]` | `[ ]` | Public Projects Showcase API & Lead Inquiry Backend | `[T1.8.1] Public Projects Showcase API & Lead Inquiry Backend` | Deferred per developer instruction | `-` |
+| ↳ `[T1.8.2]` | `[ ]` | Public SPR Infra Homes Website UI (`/`) | `[T1.8.2] Public SPR Infra Homes Website UI (/)` | Deferred per developer instruction | `-` |

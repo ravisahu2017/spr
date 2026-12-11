@@ -37,3 +37,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Built the Contractor & Material Supplier directory capturing PAN, GSTIN, bank account/IFSC details, and agreed work rates.
 - Added project-level Work Orders, retention percentage tracking, mobilization advances, and split-mode disbursements (`NEFT/RTGS`, `Cheque`, `UPI`, `Cash`).
 - Enforced automated Milestone Verification Gating so contractor milestone tranche bills cannot be approved or paid until the linked floor/project milestone is 100% complete and verified by the Owner.
+
+### `[T1.7]` Executive Phase 1 Owner Dashboard (`2026-12-01 19:06 IST`)
+- Launched the Owner-only Executive Dashboard displaying real-time construction completion progress bars across all active Ghaziabad projects.
+- Added consolidated Spend vs. Budget tracking combining material procurement expenditure and contractor payouts against BOQ and work-order budgets.
+- Surfaced live on-site Cement/Steel/AAC stock alerts, pending contractor bills with milestone gate status, and a cross-project site photo feed with full-size lightbox view.

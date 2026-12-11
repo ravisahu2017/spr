@@ -4,8 +4,9 @@ End-to-end construction control, anti-pilferage material inventory, live unit in
 
 ## Project Documentation & Progress
 
-- **[Developer Task Backlog (`tasks.md`)](./tasks.md)** — Sprint 1 & Sprint 2 tabular task breakdown, statuses, deliverables, and Git commit titles.
-- **[Client-Facing Feature Log (`client_facing_features.md`)](./client_facing_features.md)** — Non-technical business progress summary for SPR Infra Homes.
+- **[Developer Task Backlog (`.docs/tasks.md`)](./.docs/tasks.md)** — Sprint 1 & Sprint 2 tabular task breakdown, statuses, deliverables, and Git commit titles.
+- **[Client-Facing Feature Log (`.docs/client_facing_features.md`)](./.docs/client_facing_features.md)** — Non-technical business progress summary for SPR Infra Homes.
+- **User Stories & PRDs (`.docs/`):** [Contractor Stories](./.docs/contractor_story.md) · [Vendor Stories](./.docs/vendor_story.md) · [PRD: Separate Contractors Tab](./.docs/prd_separate_contractors_tab.md) · [PRD: Dedicated Vendors Tab](./.docs/prd_dedicated_vendors_tab.md)
 - **[Project Proposal (`spr_proposal_v2.pdf`)](./spr_proposal_v2.pdf)** — Scope of work, Sprint 1 & Sprint 2 deliverables, and RBAC matrix.
 - **Engineering Guidelines:** [Root `AGENTS.md`](./AGENTS.md) · [Backend `AGENTS.md`](./backend/AGENTS.md) · [Frontend `AGENTS.md`](./frontend/AGENTS.md) · [Frontend Themes (`THEMES.md`)](./frontend/THEMES.md)
 
