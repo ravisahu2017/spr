@@ -45,10 +45,10 @@
   - **`.docs/client_facing_features.md` (Client Layer — `.docs/` Directory):** Serves as the non-technical progress log shown to **SPR Infra Homes**. Whenever a task in `.docs/tasks.md` is marked complete, translate its business value into clear, non-technical language and append it to `.docs/client_facing_features.md`.
 - **Initial Backlog & Task Creation (`.docs/tasks.md`):**
   - If `.docs/tasks.md` does not exist at the start of development, generate the full Sprint 1 -> Sprint 2 task and subtask breakdown in `.docs/tasks.md` first and get developer approval before writing application code.
-  - Scope every task and subtask as an independent, deliverable, and testable unit of work with a unique ID (e.g., `[T1.1]`, `[T1.1.1]`), exact Git commit title, status checkbox (`[ ]`), and completion timestamp field (`Completed At: -`).
+  - Scope every task and subtask as an independent, deliverable, and testable unit of work with a unique ID (e.g., `[T1.1]`, `[T1.1.1]`), exact Git commit title, text status pill (`` `not picked` ``, `` `in progress` ``, `` `completed` ``), and completion timestamp field (`Completed At: -`).
 - **Mandatory Approval & Execution Lifecycle:**
-  1. **Approve Before Coding:** Present the target task and its subtasks from `tasks.md` to the developer for explicit approval **before** modifying code.
-  2. **Mark In-Progress:** Once approved, update the task status in `tasks.md` from `[ ]` to `[~]` before starting implementation.
-  3. **Verify & Timestamp Completion:** Upon finishing implementation and receiving developer verification, mark the task/subtask `[x]` in `tasks.md`, record the exact completion date and time (`YYYY-MM-DD HH:MM IST`), update `client_facing_features.md`, and output the exact matching `git commit -m "..."` command for the developer to run.
+  1. **Approve Before Coding:** Present the target task and its subtasks from `.docs/tasks.md` to the developer for explicit approval **before** modifying code.
+  2. **Mark In-Progress:** Once approved, update the task status in `.docs/tasks.md` from `` `not picked` `` to `` `in progress` `` before starting implementation.
+  3. **Verify & Timestamp Completion:** Upon finishing implementation and receiving developer verification, mark the task/subtask `` `completed` `` in `.docs/tasks.md`, record the exact completion date and time (`YYYY-MM-DD HH:MM IST`), update `.docs/client_facing_features.md`, and output the exact matching `git commit -m "..."` command for the developer to run.
 - **Scope Guardrail:** If the developer requests work outside the currently approved task in `tasks.md`, stop and prompt them to add and approve a new task entry in `tasks.md` before implementing it.
 - **Code Hygiene:** Continuously remove unnecessary comments, unused imports, and dead code from the codebase.
