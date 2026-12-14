@@ -12,6 +12,7 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | :--- | :---: | :---: | :---: | :---: |
 | **Sprint 1 — Construction & Procurement** | 8 | 20 | 8 / 20 | `completed` (`T1.0`–`T1.7` done) |
 | **Sprint 1.1 — Contractors & Vendors Split (CR)** | 1 | 3 | 1 / 3 | `completed` (`T1.9` done) |
+| **Operations — Production & Staging Deployment** | 1 | 2 | 1 / 2 | `completed` (`T1.10` done) |
 | **Sprint 2 — Inventory, Sales & Docs** | 4 | 9 | 0 / 0 | Ready (`T2.1` next) |
 | **Deferred — OTP, WhatsApp/SMS & Public Website** | 2 | 4 | 0 / 0 | Deferred per developer |
 
@@ -62,6 +63,16 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | ↳ `[T1.9.1]` | `completed` | Backend Contractor Isolation, Vendor Directory & PO-to-Vendor Linkage | `[T1.9.1] Backend Contractor Isolation, Vendor Directory & PO-to-Vendor Linkage` | Scope `/contractors` endpoints to trade contractors only; expose `/vendors` directory CRUD (`material_supplier`, credit terms, supplied categories); Alembic migration adding `PurchaseOrder.vendor_id` FK + backfill from `vendor_name` + unit tests | `2026-12-11 12:47 IST` |
 | ↳ `[T1.9.2]` | `completed` | Backend 3-Way Matched Vendor Bills (`PO + Verified GRN`), Approvals & Ledger | `[T1.9.2] Backend 3-Way Matched Vendor Bills (PO + Verified GRN), Approvals & Ledger` | `VendorBill`, `VendorBillGrn` & `VendorPayment` models/repos/services enforcing `Invoiced Qty <= Verified GRN Qty`, blocking `flagged`/`pending` GRNs, Owner approval gate, split-mode payouts, Vendor Payables Ledger, RBAC hiding rates/payouts from `site_engineer` + unit tests | `2026-12-11 12:47 IST` |
 | ↳ `[T1.9.3]` | `completed` | Frontend `Contractors` Scope Isolation, Dedicated `Vendors` Tab & PO Picker UI | `[T1.9.3] Frontend Contractors Scope Isolation, Dedicated Vendors Tab & PO Picker UI` | Sidebar `Vendors` tab (`/vendors`) in `loggedInShell.tsx`; restrict `/contractors` to execution trades only; update `Material & GRN` PO form to pick registered Vendor; build `/vendors` Directory, Bills, Payments & Payables Ledger UI + ESLint/Next build | `2026-12-11 12:47 IST` |
+
+---
+
+## Operations: Production & Staging Deployment
+
+| ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **`[T1.10]`** | `completed` | **Production & Staging Deployment Infrastructure (OCI `linux/arm64` + Nginx HTTPS)** | `[T1.10] Production & Staging Deployment Infrastructure (OCI linux/arm64 + Nginx HTTPS)` | Production Compose, Next.js build-arg, Owner bootstrap CLI, Nginx reverse proxy & backup scripts | `2026-12-14 10:18 IST` |
+| ↳ `[T1.10.1]` | `completed` | Production Docker Compose, Next.js Build-Arg & Hardened Env Config | `[T1.10.1] Production Docker Compose, Next.js Build-Arg & Hardened Env Config` | `docker-compose.prod.yml` (internal Postgres, localhost-bound frontend/backend, `runner` stage, memory limits), `frontend/Dockerfile` `ARG NEXT_PUBLIC_API_URL`, `.dockerignore` files, `.env.prod.example`, `Makefile` prod targets | `2026-12-14 10:18 IST` |
+| ↳ `[T1.10.2]` | `completed` | Nginx Reverse Proxy, Owner Bootstrap CLI, Backup Script & OCI Deploy Guide | `[T1.10.2] Nginx Reverse Proxy, Owner Bootstrap CLI, Backup Script & OCI Deploy Guide` | `app.db.create_owner` CLI + unit tests, `deploy/nginx-spr-erp.conf`, `deploy/backup.sh`, `deploy/README.md` | `2026-12-14 10:18 IST` |
 
 ---
 

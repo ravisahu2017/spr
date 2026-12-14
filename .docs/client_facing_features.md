@@ -52,3 +52,12 @@ This document tracks completed milestones and delivered business capabilities fo
 - Linked Material Purchase Orders directly to registered active suppliers in the Vendor Directory, eliminating unvalidated free-text vendor entries while automatically migrating historical POs.
 - Built 3-way matched Vendor Billing (`PO + Verified Gate GRN`) with GST, TDS, debit note, and advance deductions—blocking billing on pending or flagged deliveries and requiring explicit Owner approval before split-mode payouts.
 - Delivered the Vendor Payables Ledger tracking PO Value, Verified GRN Value, Invoiced Amount, Paid Amount, Outstanding Dues, and Net Credit Term Overdue Alerts—while preserving strict RBAC hiding supplier rates and payouts from Site Engineers.
+
+---
+
+## Operations: Production & Staging Cloud Readiness
+
+### `[T1.10]` Cloud Deployment, HTTPS Security & Daily Backup Setup (`2026-12-14 10:18 IST`)
+- Prepared the SPR Infra Homes ERP for live cloud hosting with hardened production services, encrypted HTTPS single-domain access for mobile site engineers and office staff, and support for large mobile site and GRN photo uploads.
+- Locked down database access internally and added secure first-time Owner account onboarding so demo/development passwords are never enabled in live environments.
+- Added automated daily backup tooling archiving both project financial/construction records and uploaded site photos with 14-day retention.

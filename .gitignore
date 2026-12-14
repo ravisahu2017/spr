@@ -10,6 +10,7 @@
 .Trashes
 ehthumbs.db
 Thumbs.db
+**nogit**
 
 # Editor & IDE Directories
 .idea/
@@ -24,6 +25,8 @@ Thumbs.db
 .env.*
 !.env.example
 !*/.env.example
+!.env.prod.example
+!*/.env.prod.example
 *.pem
 *.key
 *.cert
