@@ -16,6 +16,7 @@ from app.db.models.project_milestone import MilestoneStatus, ProjectMilestone
 from app.db.models.purchase_order import POStatus, PurchaseOrder
 from app.db.models.site_photo import SitePhoto
 from app.db.models.site_progress_log import SiteProgressLog
+from app.db.models.unit import Unit, UnitStatus, UnitType
 from app.db.models.user import User, UserRole
 from app.db.models.user_session import UserSession
 from app.db.models.vendor_bill import VendorBill, VendorBillStatus, VendorBillType
@@ -54,6 +55,9 @@ __all__ = [
     "SitePhoto",
     "SiteProgressLog",
     "StageScope",
+    "Unit",
+    "UnitStatus",
+    "UnitType",
     "User",
     "UserRole",
     "UserSession",

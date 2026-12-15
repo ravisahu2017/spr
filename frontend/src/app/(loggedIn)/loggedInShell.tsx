@@ -73,7 +73,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/inventory-sales",
     icon: Building2,
     roles: ["owner", "accounts_sales"],
-    comingSoon: true,
   },
   {
     label: "Buyer Collections",
