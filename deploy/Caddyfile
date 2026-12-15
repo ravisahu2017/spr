@@ -1,0 +1,15 @@
+{$CADDY_SITE::80} {
+    request_body {
+        max_size 25MB
+    }
+
+    handle /api/v1/* {
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        reverse_proxy frontend:3000
+    }
+}
+
+import /etc/caddy/conf.d/*.caddy

@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     APP_VERSION: str = "0.1.0"
     APP_ENV: str = "development"
     APP_SECRET_KEY: str = "spr-dev-secret-change-in-production"
+    COOKIE_SECURE: bool | None = None
     API_V1_PREFIX: str = "/api/v1"
 
     DATABASE_URL: str = (
@@ -29,6 +30,12 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def cookie_secure(self) -> bool:
+        if self.COOKIE_SECURE is not None:
+            return self.COOKIE_SECURE
+        return self.APP_ENV == "production"
 
 
 @lru_cache

@@ -27,6 +27,7 @@ Thumbs.db
 !*/.env.example
 !.env.prod.example
 !*/.env.prod.example
+deploy/caddy.d/*.caddy
 *.pem
 *.key
 *.cert

@@ -9,6 +9,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-spr_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-spr_infra_erp}
+    ports:
+      - "${POSTGRES_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -27,6 +29,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-production}
       APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
       MEDIA_ROOT: ${MEDIA_ROOT:-/app/storage/media}
@@ -67,6 +70,27 @@ services:
         condition: service_healthy
     mem_limit: 768m
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: spr_caddy
+    restart: unless-stopped
+    environment:
+      CADDY_SITE: ${CADDY_SITE:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/caddy.d:/etc/caddy/conf.d:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+    mem_limit: 128m
+
 volumes:
   postgres_data:
   media_data:
+  caddy_data:
+  caddy_config:
