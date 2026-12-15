@@ -13,7 +13,7 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **Sprint 1 — Construction & Procurement** | 8 | 20 | 8 / 20 | `completed` (`T1.0`–`T1.7` done) |
 | **Sprint 1.1 — Contractors & Vendors Split (CR)** | 1 | 3 | 1 / 3 | `completed` (`T1.9` done) |
 | **Operations — Production & Staging Deployment** | 1 | 2 | 1 / 2 | `completed` (`T1.10` done) |
-| **Sprint 2 — Inventory, Sales & Docs** | 4 | 9 | 0 / 0 | Ready (`T2.1` next) |
+| **Sprint 2 — Inventory, Sales & Docs** | 5 | 11 | 0 / 0 | `in progress` (`T2.1`) |
 | **Deferred — OTP, WhatsApp/SMS & Public Website** | 2 | 4 | 0 / 0 | Deferred per developer |
 
 ---
@@ -78,11 +78,13 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 
 ## Sprint 2 (Priority 2): Inventory, Sales & Document Automation
 
+> **Specs:** [`prd_unit_inventory_matrix.md`](./prd_unit_inventory_matrix.md) · [`unit_inventory_story.md`](./unit_inventory_story.md) · [`prd_action_faq.md`](./prd_action_faq.md) · [`faq_story.md`](./faq_story.md)
+
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **`[T2.1]`** | `not picked` | **Live Interactive Unit Inventory Matrix** | `[T2.1] Live Interactive Unit Inventory Matrix` | Unit master (1–5 BHK & Shops) + real-time color-coded floor grid with anti-double-booking | `-` |
-| ↳ `[T2.1.1]` | `not picked` | Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic | `[T2.1.1] Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic` | `Unit` model (carpet/super built-up area, facing, rate/sq.ft, PLC, parking, `Available`/`On Hold`/`Booked`/`Sold`, `hold_expires_at`), transactional lock + unit tests | `-` |
-| ↳ `[T2.1.2]` | `not picked` | Frontend Real-Time Color-Coded Floor Grid UI | `[T2.1.2] Frontend Real-Time Color-Coded Floor Grid UI` | `(loggedIn)/inventory-sales/` floor matrix, hold countdown timer, unit modal, RBAC hiding pricing from `site_engineer` | `-` |
+| **`[T2.1]`** | `in progress` | **Live Interactive Unit Inventory Matrix** | `[T2.1] Live Interactive Unit Inventory Matrix` | Unit master (1–5 BHK & Shops) + real-time color-coded floor grid with anti-double-booking | `-` |
+| ↳ `[T2.1.1]` | `in progress` | Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic | `[T2.1.1] Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic` | `Unit` model (carpet/super built-up area, facing, rate/sq.ft, PLC, parking, `Available`/`On Hold`/`Booked`/`Sold`, `hold_expires_at`), transactional lock + unit tests | `-` |
+| ↳ `[T2.1.2]` | `in progress` | Frontend Real-Time Color-Coded Floor Grid UI | `[T2.1.2] Frontend Real-Time Color-Coded Floor Grid UI` | `(loggedIn)/inventory-sales/` floor matrix, hold countdown timer, unit modal, RBAC hiding pricing from `site_engineer` | `-` |
 | **`[T2.2]`** | `not picked` | **Dynamic Cost Sheet Generator & Payment Plan Engine** | `[T2.2] Dynamic Cost Sheet Generator & Payment Plan Engine` | 1-click Cost Sheet PDFs + Construction-Linked (CLP) & Time-Linked schedules | `-` |
 | ↳ `[T2.2.1]` | `not picked` | Cost Sheet Pricing Engine & 1-Click Branded PDF Generator | `[T2.2.1] Cost Sheet Pricing Engine & 1-Click Branded PDF Generator` | Base price, negotiated rate/discount, PLC, Parking, Maintenance Deposit, configurable GST, Total Payable + branded PDF endpoint + unit tests | `-` |
 | ↳ `[T2.2.2]` | `not picked` | Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked) | `[T2.2.2] Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked)` | `PaymentPlanTemplate` & `UnitPaymentSchedule` tied to Phase 1 `ProjectMilestone` or dates, APIs + unit tests | `-` |
@@ -94,6 +96,9 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **`[T2.4]`** | `not picked` | **Standard Legal Document Generation (5 Core `.docx` & `.pdf` Templates)** | `[T2.4] Standard Legal Document Generation (5 Core .docx & .pdf Templates)` | Auto-populated Bayana Patra, Allotment Letter, BBA, Bank NOC & Possession Letter | `-` |
 | ↳ `[T2.4.1]` | `not picked` | `.docx` & `.pdf` Template Engine for 5 Core Legal Documents | `[T2.4.1] .docx & .pdf Template Engine for 5 Core Legal Documents` | `python-docx` + PDF generator auto-filling Buyer KYC, Unit, Cost Sheet & Payments for all 5 legal templates + unit tests | `-` |
 | ↳ `[T2.4.2]` | `not picked` | Document Generation History APIs & Frontend Legal Document Center | `[T2.4.2] Document Generation History APIs & Frontend Legal Document Center` | `GeneratedDocument` audit table, `.docx`/`.pdf` download APIs, `(loggedIn)/documents/` UI | `-` |
+| **`[T2.5]`** | `not picked` | **Action-Oriented In-App FAQ & How-To Guide** | `[T2.5] Action-Oriented In-App FAQ & How-To Guide` | Role-aware `/faq` action center with seeded SOP guides, search/module filters, Owner FAQ CRUD & deep-links to target workflows | `-` |
+| ↳ `[T2.5.1]` | `not picked` | Role-Aware FAQ Content Model, Seed Guides & Searchable APIs | `[T2.5.1] Role-Aware FAQ Content Model, Seed Guides & Searchable APIs` | `FaqItem` model, repo, Alembic migration, idempotent Sprint 1+2 action guide seed, role-filtered `GET /api/v1/faqs` (search/module filters) + Owner-only CRUD + unit tests | `-` |
+| ↳ `[T2.5.2]` | `not picked` | Frontend Action-Oriented FAQ Center UI (`/faq`) | `[T2.5.2] Frontend Action-Oriented FAQ Center UI (/faq)` | `Help & FAQ` sidebar item in `loggedInShell.tsx`, `(loggedIn)/faq/` searchable accordion cards, module filter chips, deep-link action buttons & Owner edit modal | `-` |
 
 ---
 

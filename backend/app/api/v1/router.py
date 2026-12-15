@@ -7,6 +7,7 @@ from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.health import router as health_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.projects import router as projects_router
+from app.api.v1.units import router as units_router
 from app.api.v1.users import router as users_router
 from app.api.v1.vendors import router as vendors_router
 
@@ -19,4 +20,5 @@ api_router.include_router(construction_router)
 api_router.include_router(inventory_router)
 api_router.include_router(contractors_router)
 api_router.include_router(vendors_router)
+api_router.include_router(units_router)
 api_router.include_router(dashboard_router)

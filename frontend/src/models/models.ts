@@ -661,3 +661,132 @@ export interface ApiErrorPayload {
   detail?: string;
   message?: string;
 }
+
+export type UnitType =
+  | "1_bhk"
+  | "2_bhk"
+  | "3_bhk"
+  | "4_bhk"
+  | "5_bhk"
+  | "shop";
+
+export type UnitStatus = "available" | "on_hold" | "booked" | "sold";
+
+export interface UnitItem {
+  id: number;
+  project_id: number;
+  floor_id: number;
+  floor_name: string;
+  floor_type: FloorType;
+  floor_number: number;
+  floor_sort_order: number;
+  unit_number: string;
+  unit_type: UnitType;
+  carpet_area_sqft: number;
+  super_built_up_area_sqft: number;
+  facing: string | null;
+  rate_per_sqft: number;
+  plc_amount: number;
+  parking_charges: number;
+  base_price: number;
+  indicative_total: number;
+  status: UnitStatus;
+  hold_prospect_name: string | null;
+  hold_prospect_phone: string | null;
+  hold_notes: string | null;
+  hold_placed_by_name: string | null;
+  hold_started_at: string | null;
+  hold_expires_at: string | null;
+  hold_remaining_seconds: number | null;
+  booked_at: string | null;
+  sold_at: string | null;
+  buyer_name_ref: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FloorUnitGroup {
+  floor_id: number;
+  floor_name: string;
+  floor_type: FloorType;
+  floor_number: number;
+  sort_order: number;
+  units: UnitItem[];
+}
+
+export interface UnitInventorySummary {
+  total_units: number;
+  available_count: number;
+  on_hold_count: number;
+  booked_count: number;
+  sold_count: number;
+  total_available_value: number;
+  total_booked_sold_value: number;
+}
+
+export interface ProjectUnitMatrix {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  summary: UnitInventorySummary;
+  floors: FloorUnitGroup[];
+  auto_released_holds_count: number;
+}
+
+export interface CreateUnitPayload {
+  floor_id: number;
+  unit_number: string;
+  unit_type: UnitType;
+  carpet_area_sqft: number;
+  super_built_up_area_sqft: number;
+  facing?: string | null;
+  rate_per_sqft: number;
+  plc_amount: number;
+  parking_charges: number;
+  notes?: string | null;
+}
+
+export interface BatchCreateUnitsPayload {
+  floor_id: number;
+  prefix: string;
+  start_number: number;
+  count: number;
+  pad_width: number;
+  unit_type: UnitType;
+  carpet_area_sqft: number;
+  super_built_up_area_sqft: number;
+  facing?: string | null;
+  rate_per_sqft: number;
+  plc_amount: number;
+  parking_charges: number;
+  notes?: string | null;
+}
+
+export interface UpdateUnitPayload {
+  unit_number?: string;
+  unit_type?: UnitType;
+  carpet_area_sqft?: number;
+  super_built_up_area_sqft?: number;
+  facing?: string | null;
+  rate_per_sqft?: number;
+  plc_amount?: number;
+  parking_charges?: number;
+  notes?: string | null;
+}
+
+export interface UnitHoldPayload {
+  prospect_name: string;
+  prospect_phone?: string | null;
+  hold_hours: number;
+  hold_notes?: string | null;
+}
+
+export interface UnitTransitionPayload {
+  target_status: UnitStatus;
+  buyer_name_ref?: string | null;
+  prospect_name?: string | null;
+  prospect_phone?: string | null;
+  hold_hours?: number;
+  notes?: string | null;
+}

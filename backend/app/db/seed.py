@@ -4,10 +4,12 @@ import base64
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
+from app.db.models.building_floor import FloorType
 from app.db.models.contractor_bill import ContractorBillType
 from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.project import Project, ProjectStatus
+from app.db.models.unit import UnitStatus, UnitType
 from app.db.models.vendor_contractor import VendorContractor
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
 from app.db.repositories.project_repository import ProjectRepository
@@ -32,12 +34,18 @@ from app.models.inventory import (
     MaterialConsumptionCreateRequest,
     PurchaseOrderCreateRequest,
 )
+from app.models.unit import (
+    UnitCreateRequest,
+    UnitHoldRequest,
+    UnitTransitionRequest,
+)
 from app.services.auth_service import AuthService
 from app.services.construction_service import ConstructionService
 from app.services.contractor_service import ContractorService
 from app.services.inventory_service import InventoryService
 from app.services.project_service import build_standard_floors
 from app.services.storage_service import get_storage_service
+from app.services.unit_service import UnitService
 
 _SAMPLE_PNG_BYTES = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -394,6 +402,123 @@ def _seed_sample_contractors(
     return created_count
 
 
+def _seed_sample_units(
+    db: Session,
+    unit_service: UnitService,
+    project: Project,
+) -> int:
+    """Idempotently seed realistic 1-5 BHK flats and ground shops across projects."""
+    if unit_service.units.list_for_project(project.id):
+        return 0
+
+    user_repo = UserRepository(db)
+    owner = user_repo.get_by_phone("9999000001")
+    sales = user_repo.get_by_phone("9999000003") or owner
+    if not owner or not sales:
+        return 0
+
+    floors = unit_service.floors.list_for_project(project.id)
+    facings = ["North-East", "Park Facing", "East", "Main Road"]
+    created = 0
+
+    for floor in floors:
+        if floor.floor_type in {FloorType.STILT_BASEMENT.value, FloorType.TERRACE.value}:
+            continue
+        unit_count = max(1, floor.total_units_planned or 2)
+        for idx in range(unit_count):
+            if floor.floor_type == FloorType.GROUND_SHOPS.value:
+                unit_num = f"G-{idx + 1:02d}"
+                u_type = UnitType.SHOP
+                carpet = 320.0 + idx * 40.0
+                sba = 420.0 + idx * 50.0
+                rate = 11500.0
+                plc = 150000.0 if idx == 0 else 0.0
+                parking = 0.0
+            else:
+                unit_num = f"{floor.floor_number}{idx + 1:02d}"
+                if project.code == "SPR-CS":
+                    u_type = UnitType.ONE_BHK if idx % 2 == 0 else UnitType.TWO_BHK
+                    carpet, sba, rate = (520.0, 680.0, 5600.0) if u_type == UnitType.ONE_BHK else (780.0, 1020.0, 5750.0)
+                elif project.code == "SPR-GR":
+                    u_type = UnitType.FIVE_BHK if idx == 0 else UnitType.THREE_BHK
+                    carpet, sba, rate = (2250.0, 2850.0, 6400.0) if u_type == UnitType.FIVE_BHK else (1320.0, 1680.0, 6100.0)
+                else:
+                    u_type = UnitType.FOUR_BHK if idx % 2 == 0 else UnitType.THREE_BHK
+                    carpet, sba, rate = (1650.0, 2100.0, 6350.0) if u_type == UnitType.FOUR_BHK else (1240.0, 1580.0, 6150.0)
+                plc = 200000.0 if idx == 0 else 0.0
+                parking = 250000.0
+
+            unit = unit_service.create_unit(
+                project.id,
+                UnitCreateRequest(
+                    floor_id=floor.id,
+                    unit_number=unit_num,
+                    unit_type=u_type,
+                    carpet_area_sqft=carpet,
+                    super_built_up_area_sqft=sba,
+                    facing=facings[idx % len(facings)],
+                    rate_per_sqft=rate,
+                    plc_amount=plc,
+                    parking_charges=parking,
+                ),
+                owner,
+            )
+            created += 1
+
+            # Seed realistic lifecycle states on SPR-IH and completed SPR-SF
+            if project.code == "SPR-SF":
+                booked = unit_service.transition_status(
+                    unit.id,
+                    UnitTransitionRequest(
+                        target_status=UnitStatus.BOOKED,
+                        buyer_name_ref=f"Rajesh Sharma ({unit_num})",
+                    ),
+                    owner,
+                )
+                unit_service.transition_status(
+                    booked.id,
+                    UnitTransitionRequest(target_status=UnitStatus.SOLD),
+                    owner,
+                )
+            elif project.code == "SPR-IH":
+                if floor.floor_type == FloorType.GROUND_SHOPS.value and idx == 0:
+                    booked = unit_service.transition_status(
+                        unit.id,
+                        UnitTransitionRequest(
+                            target_status=UnitStatus.BOOKED,
+                            buyer_name_ref="Agarwal Medicos & Mart",
+                        ),
+                        owner,
+                    )
+                    unit_service.transition_status(
+                        booked.id,
+                        UnitTransitionRequest(target_status=UnitStatus.SOLD),
+                        owner,
+                    )
+                elif floor.floor_number == 1 and idx in {0, 1}:
+                    unit_service.transition_status(
+                        unit.id,
+                        UnitTransitionRequest(
+                            target_status=UnitStatus.BOOKED,
+                            buyer_name_ref="Ankit & Neha Garg" if idx == 0 else "Vikram Malhotra",
+                        ),
+                        sales,
+                    )
+                elif floor.floor_number == 2 and idx == 0:
+                    unit_service.place_hold(
+                        unit.id,
+                        UnitHoldRequest(
+                            prospect_name="Priya & Rohit Saxena",
+                            prospect_phone="9811223344",
+                            hold_hours=48,
+                            hold_notes="Token cheque verification in progress",
+                        ),
+                        sales,
+                    )
+
+    return created
+
+
 def seed_master_data(db: Session) -> dict[str, int]:
     """Idempotently seed staff users, Ghaziabad projects, floors, stages, inventory, and contractors."""
     AuthService(db).seed_default_dev_users()
@@ -403,6 +528,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
     construction_service = ConstructionService(db)
     inventory_service = InventoryService(db)
     contractor_service = ContractorService(db)
+    unit_service = UnitService(db)
     stages = construction_service.ensure_default_stages()
     materials = inventory_service.ensure_default_materials()
     for item in SAMPLE_VENDORS_CONTRACTORS:
@@ -436,6 +562,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
     sample_logs_created = 0
     inventory_records_created = 0
     contractor_records_created = 0
+    units_created = 0
 
     for item in SAMPLE_GHAZIABAD_PROJECTS:
         project = project_repo.get_by_code(str(item["code"]))
@@ -479,6 +606,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
         contractor_records_created += _seed_sample_contractors(
             db, contractor_service, construction_service, project
         )
+        units_created += _seed_sample_units(db, unit_service, project)
 
     return {
         "projects_created": projects_created,
@@ -487,6 +615,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
         "sample_logs_created": sample_logs_created,
         "inventory_records_created": inventory_records_created,
         "contractor_records_created": contractor_records_created,
+        "units_created": units_created,
         "stages_catalog_count": len(stages) or len(STANDARD_CONSTRUCTION_STAGES),
         "materials_catalog_count": len(materials) or len(STANDARD_MATERIALS_CATALOG),
         "vendors_catalog_count": len(vendors) or len(SAMPLE_VENDORS_CONTRACTORS),
