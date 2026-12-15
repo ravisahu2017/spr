@@ -25,7 +25,7 @@ def login(
         value=raw_token,
         httponly=True,
         samesite="lax",
-        secure=settings.APP_ENV == "production",
+        secure=settings.cookie_secure,
         max_age=SESSION_TTL_DAYS * 24 * 60 * 60,
         path="/",
     )

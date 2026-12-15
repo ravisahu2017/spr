@@ -70,9 +70,9 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **`[T1.10]`** | `completed` | **Production & Staging Deployment Infrastructure (OCI `linux/arm64` + Nginx HTTPS)** | `[T1.10] Production & Staging Deployment Infrastructure (OCI linux/arm64 + Nginx HTTPS)` | Production Compose, Next.js build-arg, Owner bootstrap CLI, Nginx reverse proxy & backup scripts | `2026-12-14 10:18 IST` |
-| ↳ `[T1.10.1]` | `completed` | Production Docker Compose, Next.js Build-Arg & Hardened Env Config | `[T1.10.1] Production Docker Compose, Next.js Build-Arg & Hardened Env Config` | `docker-compose.prod.yml` (internal Postgres, localhost-bound frontend/backend, `runner` stage, memory limits), `frontend/Dockerfile` `ARG NEXT_PUBLIC_API_URL`, `.dockerignore` files, `.env.prod.example`, `Makefile` prod targets | `2026-12-14 10:18 IST` |
-| ↳ `[T1.10.2]` | `completed` | Nginx Reverse Proxy, Owner Bootstrap CLI, Backup Script & OCI Deploy Guide | `[T1.10.2] Nginx Reverse Proxy, Owner Bootstrap CLI, Backup Script & OCI Deploy Guide` | `app.db.create_owner` CLI + unit tests, `deploy/nginx-spr-erp.conf`, `deploy/backup.sh`, `deploy/README.md` | `2026-12-14 10:18 IST` |
+| **`[T1.10]`** | `completed` | **Production & Staging Deployment Infrastructure (OCI `linux/arm64` + HTTPS)** | `[T1.10] Production & Staging Deployment Infrastructure (OCI linux/arm64 + HTTPS)` | Production Compose + Caddy auto-HTTPS, Next.js build-arg, Owner bootstrap CLI, one-command `deploy.sh` & backup scripts | `2026-12-14 10:18 IST` |
+| ↳ `[T1.10.1]` | `completed` | Production Docker Compose, Next.js Build-Arg & Hardened Env Config | `[T1.10.1] Production Docker Compose, Next.js Build-Arg & Hardened Env Config` | `docker-compose.prod.yml` (`postgres`, `backend`, `frontend` `runner`, `caddy`), `frontend/Dockerfile` `ARG NEXT_PUBLIC_API_URL`, `COOKIE_SECURE` setting, `.dockerignore` files, `.env.prod.example`, `Makefile` prod targets | `2026-12-14 10:18 IST` |
+| ↳ `[T1.10.2]` | `completed` | Reverse Proxy, One-Command Deploy Script, Owner Bootstrap CLI & Backup Script | `[T1.10.2] Reverse Proxy, One-Command Deploy Script, Owner Bootstrap CLI & Backup Script` | `app.db.create_owner` CLI + unit tests, `deploy/setup_vm.sh`, `deploy/deploy.sh`, `deploy/deploy.env.example`, `deploy/Caddyfile`, `deploy/nginx-spr-erp.conf`, `deploy/backup.sh`, `deploy/README.md` | `2026-12-14 10:18 IST` |
 
 ---
 
