@@ -654,8 +654,13 @@ export interface UpdateUserPayload {
   is_active?: boolean;
 }
 
+export interface ValidationErrorDetail {
+  loc?: Array<string | number>;
+  msg?: string;
+}
+
 export interface ApiErrorPayload {
-  detail?: string;
+  detail?: string | ValidationErrorDetail[];
   message?: string;
 }
 

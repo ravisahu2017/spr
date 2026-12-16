@@ -15,6 +15,35 @@ export class ApiError extends Error {
   }
 }
 
+async function extractErrorDetail(
+  response: Response,
+  fallback: string
+): Promise<string> {
+  try {
+    const body = (await response.json()) as ApiErrorPayload;
+    if (typeof body.detail === "string" && body.detail.trim()) {
+      return body.detail;
+    }
+    if (Array.isArray(body.detail) && body.detail.length > 0) {
+      const formatted = body.detail
+        .map((item) => {
+          const field = item.loc?.filter((p) => p !== "body").join(".");
+          if (field && item.msg) return `${field}: ${item.msg}`;
+          return item.msg ?? "";
+        })
+        .filter(Boolean)
+        .join("; ");
+      if (formatted) return formatted;
+    }
+    if (typeof body.message === "string" && body.message.trim()) {
+      return body.message;
+    }
+  } catch {
+    // Non-JSON error body
+  }
+  return fallback;
+}
+
 class ApiService {
   private getBaseUrl(): string {
     return typeof window === "undefined" ? INTERNAL_API_URL : PUBLIC_API_URL;
@@ -53,13 +82,10 @@ class ApiService {
     });
 
     if (!response.ok) {
-      let detail = `Request failed (${response.status})`;
-      try {
-        const body = (await response.json()) as ApiErrorPayload;
-        detail = body.detail ?? body.message ?? detail;
-      } catch {
-        // Non-JSON error body
-      }
+      const detail = await extractErrorDetail(
+        response,
+        `Request failed (${response.status})`
+      );
       throw new ApiError(detail, response.status);
     }
 
@@ -112,13 +138,10 @@ class ApiService {
       credentials: "include",
     });
     if (!response.ok) {
-      let detail = `Download failed (${response.status})`;
-      try {
-        const body = (await response.json()) as ApiErrorPayload;
-        detail = body.detail ?? body.message ?? detail;
-      } catch {
-        // Non-JSON error body
-      }
+      const detail = await extractErrorDetail(
+        response,
+        `Download failed (${response.status})`
+      );
       throw new ApiError(detail, response.status);
     }
 

@@ -46,7 +46,7 @@ class ProjectCreateRequest(BaseModel):
 
     name: str = Field(min_length=2, max_length=150)
     code: str = Field(min_length=2, max_length=32)
-    plot_address: str = Field(min_length=5, max_length=500)
+    plot_address: str = Field(min_length=2, max_length=500)
     total_plot_area_sqft: float = Field(gt=0)
     total_floors: int = Field(ge=1, le=50)
     start_date: date | None = None
@@ -63,7 +63,7 @@ class ProjectUpdateRequest(BaseModel):
     """Payload to update project metadata."""
 
     name: str | None = Field(default=None, min_length=2, max_length=150)
-    plot_address: str | None = Field(default=None, min_length=5, max_length=500)
+    plot_address: str | None = Field(default=None, min_length=2, max_length=500)
     total_plot_area_sqft: float | None = Field(default=None, gt=0)
     total_floors: int | None = Field(default=None, ge=1, le=50)
     start_date: date | None = None

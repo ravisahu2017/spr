@@ -177,7 +177,7 @@ def test_projects_endpoints_rbac_and_serialization() -> None:
             json={
                 "name": "Unauthorized Project",
                 "code": "UNAUTH",
-                "plot_address": "Ghaziabad",
+                "plot_address": "D564",
                 "total_plot_area_sqft": 5000,
                 "total_floors": 2,
             },
