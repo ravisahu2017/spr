@@ -842,3 +842,120 @@ export interface UpdateFaqPayload {
   sort_order?: number;
   is_active?: boolean;
 }
+
+export type PaymentPlanType = "clp" | "time_linked";
+
+export type ScheduleItemStatus = "pending" | "due" | "demanded" | "paid";
+
+export interface CostSheetItem {
+  id: number;
+  quote_number: string;
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  unit_id: number;
+  unit_number: string;
+  unit_type: UnitType;
+  floor_name: string;
+  facing: string | null;
+  carpet_area_sqft: number;
+  prospect_name: string | null;
+  prospect_phone: string | null;
+  unit_area_sqft: number;
+  base_rate_per_sqft: number;
+  negotiated_rate_per_sqft: number | null;
+  effective_rate_per_sqft: number;
+  base_price: number;
+  discount_amount: number;
+  plc_amount: number;
+  parking_charges: number;
+  taxable_subtotal: number;
+  gst_percentage: number;
+  gst_amount: number;
+  maintenance_deposit: number;
+  total_payable: number;
+  valid_until: string | null;
+  notes: string | null;
+  created_by_name: string;
+  created_at: string;
+}
+
+export interface CostSheetCreatePayload {
+  prospect_name?: string | null;
+  prospect_phone?: string | null;
+  negotiated_rate_per_sqft?: number | null;
+  discount_amount: number;
+  plc_amount?: number | null;
+  parking_charges?: number | null;
+  maintenance_deposit: number;
+  gst_percentage: number;
+  valid_until?: string | null;
+  notes?: string | null;
+}
+
+export interface PaymentPlanMilestoneItem {
+  id: number;
+  sequence_order: number;
+  label: string;
+  percentage: number;
+  construction_stage_name: string | null;
+  days_from_booking: number | null;
+  notes: string | null;
+}
+
+export interface PaymentPlanTemplateItem {
+  id: number;
+  name: string;
+  plan_type: PaymentPlanType;
+  description: string | null;
+  is_default: boolean;
+  is_active: boolean;
+  milestones: PaymentPlanMilestoneItem[];
+}
+
+export interface PaymentPlanTemplateCreatePayload {
+  name: string;
+  plan_type: PaymentPlanType;
+  description?: string | null;
+  milestones: {
+    label: string;
+    percentage: number;
+    construction_stage_name?: string | null;
+    days_from_booking?: number | null;
+    notes?: string | null;
+  }[];
+}
+
+export interface UnitPaymentScheduleItem {
+  id: number;
+  project_id: number;
+  unit_id: number;
+  cost_sheet_id: number;
+  template_id: number;
+  template_name: string;
+  sequence_order: number;
+  label: string;
+  plan_type: PaymentPlanType;
+  percentage: number;
+  amount_due: number;
+  linked_milestone_id: number | null;
+  linked_milestone_label: string | null;
+  linked_milestone_completion_percentage: number | null;
+  linked_milestone_is_verified: boolean | null;
+  construction_stage_name: string | null;
+  days_from_booking: number | null;
+  target_due_date: string | null;
+  status: ScheduleItemStatus;
+  notes: string | null;
+}
+
+export interface UnitSalesDetail {
+  unit_id: number;
+  unit_number: string;
+  unit_type: UnitType;
+  unit_status: UnitStatus;
+  project_id: number;
+  floor_name: string;
+  cost_sheets: CostSheetItem[];
+  active_schedule: UnitPaymentScheduleItem[];
+}

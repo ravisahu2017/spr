@@ -177,3 +177,47 @@ SAMPLE_VENDORS_CONTRACTORS = [
         "city": "Noida",
     },
 ]
+
+DEFAULT_PAYMENT_PLAN_TEMPLATES = [
+    {
+        "name": "Standard CLP (10-Stage Construction Linked)",
+        "plan_type": "clp",
+        "description": "Construction-linked installments tied directly to Sprint 1 site milestones (project-wide & floor-wise).",
+        "is_default": True,
+        "milestones": [
+            {"sequence_order": 1, "label": "At Booking / Allotment", "percentage": 10.0, "construction_stage_name": None, "days_from_booking": 0},
+            {"sequence_order": 2, "label": "On Foundation / Footing Start", "percentage": 10.0, "construction_stage_name": "Foundation / Footing", "days_from_booking": None},
+            {"sequence_order": 3, "label": "On Plinth Beam Completion", "percentage": 10.0, "construction_stage_name": "Plinth Beam", "days_from_booking": None},
+            {"sequence_order": 4, "label": "On Floor Column & Beam Casting", "percentage": 10.0, "construction_stage_name": "Column & Beam Casting", "days_from_booking": None},
+            {"sequence_order": 5, "label": "On Floor Slab Casting", "percentage": 15.0, "construction_stage_name": "Slab Casting", "days_from_booking": None},
+            {"sequence_order": 6, "label": "On Brickwork Completion", "percentage": 10.0, "construction_stage_name": "Brickwork", "days_from_booking": None},
+            {"sequence_order": 7, "label": "On Concealed Electrical & Plumbing", "percentage": 10.0, "construction_stage_name": "Concealed Electrical & Plumbing", "days_from_booking": None},
+            {"sequence_order": 8, "label": "On Flooring / Tiling", "percentage": 10.0, "construction_stage_name": "Flooring / Tiling", "days_from_booking": None},
+            {"sequence_order": 9, "label": "On Exterior Paint Completion", "percentage": 10.0, "construction_stage_name": "Exterior Paint", "days_from_booking": None},
+            {"sequence_order": 10, "label": "At Possession / Handover", "percentage": 5.0, "construction_stage_name": "Handover", "days_from_booking": None},
+        ],
+    },
+    {
+        "name": "Flexi 30:40:30 Builder Plan (CLP)",
+        "plan_type": "clp",
+        "description": "Simplified 3-tranche plan for fast-track bookings: 30% booking, 40% floor slab, 30% handover.",
+        "is_default": False,
+        "milestones": [
+            {"sequence_order": 1, "label": "At Booking & Allotment", "percentage": 30.0, "construction_stage_name": None, "days_from_booking": 0},
+            {"sequence_order": 2, "label": "On Floor Slab Casting", "percentage": 40.0, "construction_stage_name": "Slab Casting", "days_from_booking": None},
+            {"sequence_order": 3, "label": "At Possession / Handover", "percentage": 30.0, "construction_stage_name": "Handover", "days_from_booking": None},
+        ],
+    },
+    {
+        "name": "Down Payment / Time-Linked Plan (90 Days)",
+        "plan_type": "time_linked",
+        "description": "Fixed calendar installment schedule over 90 days from booking date (ideal for ready-to-move floors).",
+        "is_default": False,
+        "milestones": [
+            {"sequence_order": 1, "label": "At Booking Token", "percentage": 15.0, "construction_stage_name": None, "days_from_booking": 0},
+            {"sequence_order": 2, "label": "Within 30 Days of Booking", "percentage": 35.0, "construction_stage_name": None, "days_from_booking": 30},
+            {"sequence_order": 3, "label": "Within 60 Days of Booking", "percentage": 35.0, "construction_stage_name": None, "days_from_booking": 60},
+            {"sequence_order": 4, "label": "Final Settlement (90 Days)", "percentage": 15.0, "construction_stage_name": None, "days_from_booking": 90},
+        ],
+    },
+]
