@@ -790,3 +790,55 @@ export interface UnitTransitionPayload {
   hold_hours?: number;
   notes?: string | null;
 }
+
+export type FaqModule =
+  | "projects"
+  | "construction"
+  | "inventory"
+  | "contractors"
+  | "vendors"
+  | "unit_sales"
+  | "collections"
+  | "documents"
+  | "staff"
+  | "account";
+
+export interface FaqItem {
+  id: number;
+  question: string;
+  answer_summary: string;
+  steps: string[];
+  module: FaqModule;
+  target_roles: UserRole[];
+  action_label: string | null;
+  action_route: string | null;
+  keywords: string | null;
+  sort_order: number;
+  is_active: boolean;
+  updated_at: string;
+}
+
+export interface CreateFaqPayload {
+  question: string;
+  answer_summary: string;
+  steps: string[];
+  module: FaqModule;
+  target_roles: UserRole[];
+  action_label?: string | null;
+  action_route?: string | null;
+  keywords?: string | null;
+  sort_order?: number;
+}
+
+export interface UpdateFaqPayload {
+  question?: string;
+  answer_summary?: string;
+  steps?: string[];
+  module?: FaqModule;
+  target_roles?: UserRole[];
+  action_label?: string | null;
+  action_route?: string | null;
+  keywords?: string | null;
+  sort_order?: number;
+  is_active?: boolean;
+}

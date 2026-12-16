@@ -8,6 +8,7 @@ from app.db.models.contractor_bill import (
 )
 from app.db.models.contractor_payment import ContractorPayment, ContractorPaymentMode
 from app.db.models.contractor_work_order import ContractorWorkOrder, WorkOrderStatus
+from app.db.models.faq_item import FaqItem, FaqModule
 from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
@@ -40,6 +41,8 @@ __all__ = [
     "ContractorPayment",
     "ContractorPaymentMode",
     "ContractorWorkOrder",
+    "FaqItem",
+    "FaqModule",
     "FloorType",
     "GRNVerificationStatus",
     "GoodsReceiptNote",
