@@ -88,7 +88,7 @@ const NAV_ITEMS: NavItem[] = [
     roles: ["owner", "accounts_sales"],
   },
   {
-    label: "Staff & RBAC",
+    label: "Staff & Roles",
     href: "/users",
     icon: Users,
     roles: ["owner"],
@@ -176,7 +176,7 @@ export function LoggedInShell({
     <ThemeProvider theme="spr-employees">
       <div className="min-h-screen bg-spr-page text-spr-text-primary lg:flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-spr-border bg-spr-surface p-4 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-spr-border bg-spr-surface p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
           <div className="space-y-6">
             <Link href="/dashboard" className="flex items-center gap-2.5 px-2">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-spr-inverse text-spr-text-inverse">

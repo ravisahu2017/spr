@@ -8,6 +8,7 @@ import {
   Banknote,
   CheckCircle2,
   ClipboardCheck,
+  Edit3,
   IndianRupee,
   Loader2,
   Plus,
@@ -25,6 +26,7 @@ import {
   fetchSuppliers,
   recordVendorPayment,
   rejectVendorBill,
+  updateSupplier,
 } from "@/controllers/vendorController";
 import {
   ContractorPaymentMode,
@@ -100,15 +102,19 @@ export function VendorsManagerClient({
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const [modalMode, setModalMode] = useState<
     null | "supplier" | "bill" | "payment"
   >(null);
+  const [editingSupplier, setEditingSupplier] =
+    useState<VendorContractor | null>(null);
   const [payBill, setPayBill] = useState<VendorBill | null>(null);
 
-  // Add Supplier state
+  // Add / Edit Supplier state
   const [sName, setSName] = useState("");
   const [sPhone, setSPhone] = useState("");
+  const [sEmail, setSEmail] = useState("");
   const [sContact, setSContact] = useState("");
   const [sPan, setSPan] = useState("");
   const [sGst, setSGst] = useState("");
@@ -118,6 +124,7 @@ export function VendorsManagerClient({
   const [sCreditTerms, setSCreditTerms] = useState("30");
   const [sCategories, setSCategories] = useState("");
   const [sRateSummary, setSRateSummary] = useState("");
+  const [sActive, setSActive] = useState(true);
 
   // Log Vendor Bill state
   const activePos = useMemo(
@@ -196,8 +203,62 @@ export function VendorsManagerClient({
     setSuppliers(nextSuppliers);
   };
 
-  const openBillModal = () => {
+  const openCreateSupplierModal = () => {
+    setEditingSupplier(null);
+    setSName("");
+    setSPhone("");
+    setSEmail("");
+    setSContact("");
+    setSPan("");
+    setSGst("");
+    setSBankName("");
+    setSAccountNo("");
+    setSIfsc("");
+    setSCreditTerms("30");
+    setSCategories("");
+    setSRateSummary("");
+    setSActive(true);
+    setModalError(null);
+    setModalMode("supplier");
+  };
+
+  const openEditSupplierModal = (s: VendorContractor) => {
+    setEditingSupplier(s);
+    setSName(s.name);
+    setSPhone(s.phone);
+    setSEmail(s.email ?? "");
+    setSContact(s.contact_person ?? "");
+    setSPan(s.pan_number ?? "");
+    setSGst(s.gst_number ?? "");
+    setSBankName(s.bank_name ?? "");
+    setSAccountNo(s.bank_account_number ?? "");
+    setSIfsc(s.bank_ifsc ?? "");
+    setSCreditTerms(String(s.credit_terms_days ?? 30));
+    setSCategories(s.supplied_categories ?? "");
+    setSRateSummary(s.agreed_rate_summary ?? "");
+    setSActive(s.is_active);
+    setModalError(null);
+    setModalMode("supplier");
+  };
+
+  const handleToggleSupplierActive = async (s: VendorContractor) => {
     setError(null);
+    try {
+      const updated = await updateSupplier(s.id, { is_active: !s.is_active });
+      setSuppliers((prev) =>
+        prev.map((row) => (row.id === updated.id ? updated : row))
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to update supplier status."
+      );
+    }
+  };
+
+  const openBillModal = () => {
+    setModalError(null);
     const firstPo = activePos[0];
     setBPoId(firstPo ? String(firstPo.id) : "");
     setBType("invoice");
@@ -245,45 +306,57 @@ export function VendorsManagerClient({
     });
   };
 
-  const handleCreateSupplier = async (e: React.FormEvent) => {
+  const handleSaveSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
-      await createSupplier({
-        name: sName,
-        phone: sPhone,
-        contact_person: sContact || null,
-        pan_number: sPan || null,
-        gst_number: sGst || null,
-        bank_name: sBankName || null,
-        bank_account_number: sAccountNo || null,
-        bank_ifsc: sIfsc || null,
-        credit_terms_days: Number(sCreditTerms) || 30,
-        supplied_categories: sCategories || null,
-        agreed_rate_summary: sRateSummary || null,
-      });
+      if (editingSupplier) {
+        await updateSupplier(editingSupplier.id, {
+          phone: sPhone,
+          email: sEmail || null,
+          contact_person: sContact || null,
+          pan_number: sPan || null,
+          gst_number: sGst || null,
+          bank_name: sBankName || null,
+          bank_account_number: sAccountNo || null,
+          bank_ifsc: sIfsc || null,
+          credit_terms_days: Number(sCreditTerms) || 0,
+          supplied_categories: sCategories || null,
+          agreed_rate_summary: sRateSummary || null,
+          is_active: sActive,
+        });
+      } else {
+        await createSupplier({
+          name: sName,
+          phone: sPhone,
+          email: sEmail || null,
+          contact_person: sContact || null,
+          pan_number: sPan || null,
+          gst_number: sGst || null,
+          bank_name: sBankName || null,
+          bank_account_number: sAccountNo || null,
+          bank_ifsc: sIfsc || null,
+          credit_terms_days: Number(sCreditTerms) || 30,
+          supplied_categories: sCategories || null,
+          agreed_rate_summary: sRateSummary || null,
+        });
+      }
       if (board) {
         await refreshAll(board.project_id);
       } else {
         setSuppliers(await fetchSuppliers());
       }
-      setSName("");
-      setSPhone("");
-      setSContact("");
-      setSPan("");
-      setSGst("");
-      setSBankName("");
-      setSAccountNo("");
-      setSIfsc("");
-      setSCreditTerms("30");
-      setSCategories("");
-      setSRateSummary("");
+      setEditingSupplier(null);
       setModalMode(null);
       setActiveTab("directory");
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to register supplier."
+      setModalError(
+        err instanceof ApiError
+          ? err.message
+          : editingSupplier
+            ? "Failed to update supplier."
+            : "Failed to register supplier."
       );
     } finally {
       setSaving(false);
@@ -294,7 +367,7 @@ export function VendorsManagerClient({
     e.preventDefault();
     if (!board || !bPoId) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       const allocations =
         bType === "invoice"
@@ -323,7 +396,7 @@ export function VendorsManagerClient({
       setModalMode(null);
       setActiveTab("bills");
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError
           ? err.message
           : "Failed to log vendor invoice."
@@ -365,7 +438,7 @@ export function VendorsManagerClient({
     e.preventDefault();
     if (!board || !payBill) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await recordVendorPayment(board.project_id, {
         bill_id: payBill.id,
@@ -380,7 +453,7 @@ export function VendorsManagerClient({
       setPayBill(null);
       setActiveTab("payments");
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : "Failed to record payment."
       );
     } finally {
@@ -403,10 +476,7 @@ export function VendorsManagerClient({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              setError(null);
-              setModalMode("supplier");
-            }}
+            onClick={openCreateSupplierModal}
             className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -672,7 +742,7 @@ export function VendorsManagerClient({
                             setPAmount(String(bill.balance_remaining));
                             setPRef("");
                             setPNotes("");
-                            setError(null);
+                            setModalError(null);
                             setModalMode("payment");
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
@@ -785,19 +855,49 @@ export function VendorsManagerClient({
             {suppliers.map((s) => (
               <article
                 key={s.id}
-                className="rounded-xl border border-spr-border bg-spr-subtle p-4"
+                className={`rounded-xl border border-spr-border bg-spr-subtle p-4 ${
+                  s.is_active ? "" : "opacity-70"
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-semibold">{s.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{s.name}</h3>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                          s.is_active
+                            ? "bg-spr-success/15 text-spr-success"
+                            : "bg-spr-surface text-spr-text-muted"
+                        }`}
+                      >
+                        {s.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
                     <p className="text-xs text-spr-text-muted">
                       {s.supplied_categories ?? "Material Supplier"} ·{" "}
                       {s.city} · Credit: Net {s.credit_terms_days} days
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-spr-text-secondary">
-                    {s.phone}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs text-spr-text-secondary">
+                      {s.phone}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditSupplierModal(s)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-primary hover:bg-spr-elevated"
+                    >
+                      <Edit3 className="h-3 w-3" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleSupplierActive(s)}
+                      className="rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-secondary hover:bg-spr-elevated"
+                    >
+                      {s.is_active ? "Deactivate" : "Activate"}
+                    </button>
+                  </div>
                 </div>
 
                 {s.agreed_rate_summary && (
@@ -830,7 +930,9 @@ export function VendorsManagerClient({
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">
                 {modalMode === "supplier"
-                  ? "Add Material Supplier"
+                  ? editingSupplier
+                    ? `Edit Supplier (${editingSupplier.name})`
+                    : "Add Material Supplier"
                   : modalMode === "bill"
                     ? "Log Vendor Invoice / PO Advance"
                     : `Record Vendor Payout (${payBill?.bill_number ?? ""})`}
@@ -838,49 +940,79 @@ export function VendorsManagerClient({
               <button
                 type="button"
                 aria-label="Close modal"
-                onClick={() => setModalMode(null)}
+                onClick={() => {
+                  setModalMode(null);
+                  setEditingSupplier(null);
+                }}
                 className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            {modalError && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
             {modalMode === "supplier" && (
-              <form onSubmit={handleCreateSupplier} className="mt-4 space-y-3">
+              <form onSubmit={handleSaveSupplier} className="mt-4 space-y-3">
                 <input
                   type="text"
                   required
+                  disabled={Boolean(editingSupplier)}
                   value={sName}
                   onChange={(e) => setSName(e.target.value)}
                   placeholder="Supplier / Company Name"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
                 />
                 <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={sPhone}
+                      onChange={(e) => setSPhone(e.target.value)}
+                      placeholder="Phone"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Credit Terms (Days)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={365}
+                      value={sCreditTerms}
+                      onChange={(e) => setSCreditTerms(e.target.value)}
+                      placeholder="Credit Terms (Days)"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <input
-                    type="tel"
-                    required
-                    value={sPhone}
-                    onChange={(e) => setSPhone(e.target.value)}
-                    placeholder="Phone"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    type="text"
+                    value={sCategories}
+                    onChange={(e) => setSCategories(e.target.value)}
+                    placeholder="Supplied Categories (e.g. Cement, Steel)"
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
-                    type="number"
-                    min={0}
-                    max={365}
-                    value={sCreditTerms}
-                    onChange={(e) => setSCreditTerms(e.target.value)}
-                    placeholder="Credit Terms (Days)"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    type="email"
+                    value={sEmail}
+                    onChange={(e) => setSEmail(e.target.value)}
+                    placeholder="Email (optional)"
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
-                <input
-                  type="text"
-                  value={sCategories}
-                  onChange={(e) => setSCategories(e.target.value)}
-                  placeholder="Supplied Categories (e.g. Cement, TMT Steel, AAC Blocks)"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                />
                 <div className="grid grid-cols-3 gap-2">
                   <input
                     type="text"
@@ -934,13 +1066,25 @@ export function VendorsManagerClient({
                   placeholder="Agreed rates (e.g. PPC ₹390/bag · TMT ₹63/kg)"
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 />
+                {editingSupplier && (
+                  <label className="flex items-center gap-2 text-xs font-medium text-spr-text-secondary">
+                    <input
+                      type="checkbox"
+                      checked={sActive}
+                      onChange={(e) => setSActive(e.target.checked)}
+                    />
+                    Active supplier (available for Purchase Orders)
+                  </label>
+                )}
                 <button
                   type="submit"
                   disabled={saving}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save Material Supplier
+                  {editingSupplier
+                    ? "Update Material Supplier"
+                    : "Save Material Supplier"}
                 </button>
               </form>
             )}
@@ -1063,55 +1207,80 @@ export function VendorsManagerClient({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    step="0.01"
-                    required
-                    value={bBase}
-                    onChange={(e) => setBBase(e.target.value)}
-                    placeholder="Base Amount ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={bGst}
-                    onChange={(e) => setBGst(e.target.value)}
-                    placeholder="GST ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Base Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      step="0.01"
+                      required
+                      value={bBase}
+                      onChange={(e) => setBBase(e.target.value)}
+                      placeholder="Base Amount ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      GST (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={bGst}
+                      onChange={(e) => setBGst(e.target.value)}
+                      placeholder="GST ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={bTds}
-                    onChange={(e) => setBTds(e.target.value)}
-                    placeholder="TDS ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={bDebit}
-                    onChange={(e) => setBDebit(e.target.value)}
-                    placeholder="Debit Note ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={bAdvance}
-                    onChange={(e) => setBAdvance(e.target.value)}
-                    placeholder="Advance Adj ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      TDS (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={bTds}
+                      onChange={(e) => setBTds(e.target.value)}
+                      placeholder="TDS ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Debit Note (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={bDebit}
+                      onChange={(e) => setBDebit(e.target.value)}
+                      placeholder="Debit Note ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Advance Adj (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={bAdvance}
+                      onChange={(e) => setBAdvance(e.target.value)}
+                      placeholder="Advance Adj ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between rounded-xl bg-spr-subtle px-3 py-2 text-xs">
@@ -1150,23 +1319,34 @@ export function VendorsManagerClient({
                   · Balance due: {formatINR(payBill.balance_remaining)}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
-                    required
-                    value={pDate}
-                    onChange={(e) => setPDate(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={payBill.balance_remaining}
-                    step="0.01"
-                    required
-                    value={pAmount}
-                    onChange={(e) => setPAmount(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Payment Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={pDate}
+                      onChange={(e) => setPDate(e.target.value)}
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Payment Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={payBill.balance_remaining}
+                      step="0.01"
+                      required
+                      value={pAmount}
+                      onChange={(e) => setPAmount(e.target.value)}
+                      placeholder="Amount ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <select

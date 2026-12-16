@@ -383,6 +383,38 @@ def test_record_vendor_payment_prevents_overpayment_and_computes_ledger() -> Non
     assert board.overdue_bills_count == 1
     assert board.vendor_ledger[0].overdue_amount == 95000.0
 
+    # Non-material_supplier legacy POs should not inflate PO KPI totals vs ledger sum
+    legacy_contractor = VendorContractor(
+        id=9,
+        name="Legacy Civil Contractor",
+        vendor_type=VendorType.CIVIL_CONTRACTOR.value,
+        phone="9810000009",
+        credit_terms_days=30,
+        is_active=True,
+    )
+    non_supplier_po = PurchaseOrder(
+        id=11,
+        po_number="PO-SPR-IH-0003",
+        project_id=1,
+        material_id=1,
+        vendor_id=9,
+        vendor_name="Legacy Civil Contractor",
+        ordered_quantity=100.0,
+        unit_rate=500.0,
+        status=POStatus.PARTIALLY_RECEIVED.value,
+        created_by_user_id=1,
+        material=_material(),
+        vendor=legacy_contractor,
+        created_at=datetime.now(timezone.utc),
+    )
+    service.pos.list_for_project.return_value = [_po(), non_supplier_po]
+    board_filtered = service.get_project_vendor_board(1, _user(UserRole.OWNER))
+    assert board_filtered.active_pos_count == 1
+    assert board_filtered.total_po_value == 312000.0
+    assert board_filtered.total_po_value == round(
+        sum(r.total_po_value for r in board_filtered.vendor_ledger), 2
+    )
+
 
 def test_vendor_endpoints_block_site_engineer() -> None:
     mock_db = MagicMock()

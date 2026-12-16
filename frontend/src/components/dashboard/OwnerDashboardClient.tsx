@@ -68,14 +68,14 @@ export function OwnerDashboardClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-spr-text-muted">
-            Phase 1 Executive Overview
+            Executive Overview
           </p>
           <h1 className="mt-1 text-2xl font-semibold">
             Welcome back, {ownerName}
           </h1>
           <p className="text-sm text-spr-text-secondary">
             Live construction progress, spend vs. budget, site stock alerts, and
-            contractor bills across all Ghaziabad projects.
+            contractor &amp; vendor bills across all Ghaziabad projects.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export function OwnerDashboardClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-spr-inverse px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:opacity-90"
           >
             <Users className="h-3.5 w-3.5" />
-            Staff & RBAC
+            Staff &amp; Roles
           </Link>
         </div>
       </div>
@@ -162,7 +162,7 @@ export function OwnerDashboardClient({
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-spr-text-muted">
-              Pending Contractor Bills
+              Pending Contractor &amp; Vendor Bills
             </span>
             <ClipboardList className="h-4 w-4 text-spr-info" />
           </div>
@@ -177,13 +177,14 @@ export function OwnerDashboardClient({
 
       {/* Project Progress & Spend vs Budget Cards */}
       <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">
             Ghaziabad Portfolio — Progress & Budget Control
           </h2>
           <span className="text-xs text-spr-text-muted">
             Materials: {formatInr(data.total_material_spend)} · Contractors:{" "}
-            {formatInr(data.total_contractor_paid)}
+            {formatInr(data.total_contractor_paid)} · Vendors Paid:{" "}
+            {formatInr(data.total_vendor_paid ?? 0)}
           </span>
         </div>
 
@@ -361,26 +362,30 @@ export function OwnerDashboardClient({
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold">
-              Pending Contractor Bills & Approvals
+              Pending Contractor &amp; Vendor Bills
             </h2>
             <Link
               href="/contractors"
               className="inline-flex items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
             >
-              Open Ledger <ArrowRight className="h-3.5 w-3.5" />
+              Contractors <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {data.pending_bills.length === 0 ? (
             <p className="text-sm text-spr-text-muted">
-              No pending contractor bills across active sites.
+              No pending contractor or vendor bills across active sites.
             </p>
           ) : (
             <div className="space-y-2.5">
               {data.pending_bills.map((bill) => (
                 <Link
-                  key={bill.bill_id}
-                  href={`/contractors?projectId=${bill.project_id}`}
+                  key={`${bill.bill_category ?? "contractor"}-${bill.bill_id}`}
+                  href={
+                    bill.bill_category === "vendor"
+                      ? `/vendors?projectId=${bill.project_id}`
+                      : `/contractors?projectId=${bill.project_id}`
+                  }
                   className="flex items-center justify-between gap-3 rounded-xl border border-spr-border bg-spr-subtle px-3.5 py-2.5 text-sm transition hover:bg-spr-elevated"
                 >
                   <div className="min-w-0">
@@ -476,7 +481,9 @@ export function OwnerDashboardClient({
                   </p>
                   <p className="text-[10px] text-spr-text-muted">
                     {photo.uploaded_by_name} ·{" "}
-                    {new Date(photo.captured_at).toLocaleDateString("en-IN")}
+                    {new Date(photo.captured_at).toLocaleDateString("en-IN", {
+                      timeZone: "Asia/Kolkata",
+                    })}
                   </p>
                 </div>
               </button>
@@ -503,6 +510,7 @@ export function OwnerDashboardClient({
               </div>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setSelectedPhoto(null)}
                 className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
               >

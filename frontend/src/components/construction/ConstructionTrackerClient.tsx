@@ -87,6 +87,14 @@ export function ConstructionTrackerClient({
     Record<string, boolean>
   >({});
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<{
+    imageUrl: string;
+    title: string;
+    stageName: string;
+    capturedAt: string;
+  } | null>(null);
 
   const [activeMilestone, setActiveMilestone] =
     useState<ProjectMilestone | null>(null);
@@ -258,6 +266,7 @@ export function ConstructionTrackerClient({
   const handleSelectProject = async (projectId: number) => {
     setLoadingBoard(true);
     setError(null);
+    setSuccessMsg(null);
     setFloorFilter("all");
     setCollapsedOverrides({});
     router.replace(`/construction?projectId=${projectId}`, { scroll: false });
@@ -281,14 +290,14 @@ export function ConstructionTrackerClient({
     setNotes("");
     setCaption("");
     setSelectedFiles([]);
-    setError(null);
+    setModalError(null);
   };
 
   const handleSubmitLog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!board || !activeMilestone) return;
     setSubmitting(true);
-    setError(null);
+    setModalError(null);
 
     try {
       const createdLog = await logSiteProgress(board.project_id, {
@@ -312,9 +321,12 @@ export function ConstructionTrackerClient({
 
       const refreshed = await fetchProjectConstructionBoard(board.project_id);
       setBoard(refreshed);
+      setSuccessMsg(
+        `Saved progress update (${percentage}%) for ${activeMilestone.stage_name}.`
+      );
       setActiveMilestone(null);
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : "Failed to save site log."
       );
     } finally {
@@ -325,10 +337,15 @@ export function ConstructionTrackerClient({
   const handleVerify = async (milestoneId: number) => {
     if (!board) return;
     setError(null);
+    setSuccessMsg(null);
+    const target = board.milestones.find((m) => m.id === milestoneId);
     try {
       await verifyProjectMilestone(board.project_id, milestoneId);
       const refreshed = await fetchProjectConstructionBoard(board.project_id);
       setBoard(refreshed);
+      setSuccessMsg(
+        `Verified & locked "${target?.stage_name ?? "milestone"}"${target?.floor_name ? ` (${target.floor_name})` : ""}. Linked payouts & buyer demand triggers are now unlocked.`
+      );
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Unable to verify milestone."
@@ -349,9 +366,16 @@ export function ConstructionTrackerClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">
-            Construction Milestone Tracker
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-semibold">
+              Construction Milestone Tracker
+            </h1>
+            {!canLog && !canVerify && (
+              <span className="rounded-full bg-spr-subtle px-2.5 py-0.5 text-[11px] font-medium text-spr-text-secondary">
+                Read-only view
+              </span>
+            )}
+          </div>
           <p className="text-sm text-spr-text-secondary">
             Floor-wise stage completion, daily labor headcounts, and timestamped
             site photos.
@@ -365,6 +389,23 @@ export function ConstructionTrackerClient({
           onSelect={(projectId) => void handleSelectProject(projectId)}
         />
       </div>
+
+      {successMsg && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-spr-success/40 bg-spr-success/10 p-3 text-sm text-spr-success">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setSuccessMsg(null)}
+            className="rounded p-1 hover:bg-spr-success/15"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
@@ -755,29 +796,43 @@ export function ConstructionTrackerClient({
 
                 {log.photos.length > 0 && (
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {log.photos.map((photo) => (
-                      <div
-                        key={photo.id}
-                        className="overflow-hidden rounded-xl border border-spr-border bg-spr-surface"
-                      >
-                        <Image
-                          src={`${PUBLIC_API_URL}${photo.image_url}`}
-                          alt={photo.caption ?? photo.original_filename}
-                          width={320}
-                          height={200}
-                          unoptimized
-                          className="h-28 w-full object-cover"
-                        />
-                        <div className="p-2">
-                          <p className="truncate text-[11px] font-medium">
-                            {photo.caption ?? photo.original_filename}
-                          </p>
-                          <p className="text-[10px] text-spr-text-muted">
-                            {new Date(photo.captured_at).toLocaleString("en-IN")}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                    {log.photos.map((photo) => {
+                      const capturedLabel = new Date(
+                        photo.captured_at
+                      ).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+                      return (
+                        <button
+                          key={photo.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedPhoto({
+                              imageUrl: `${PUBLIC_API_URL}${photo.image_url}`,
+                              title: photo.caption ?? photo.original_filename,
+                              stageName: log.stage_name,
+                              capturedAt: capturedLabel,
+                            })
+                          }
+                          className="overflow-hidden rounded-xl border border-spr-border bg-spr-surface text-left transition hover:border-spr-accent hover:bg-spr-elevated"
+                        >
+                          <Image
+                            src={`${PUBLIC_API_URL}${photo.image_url}`}
+                            alt={photo.caption ?? photo.original_filename}
+                            width={320}
+                            height={200}
+                            unoptimized
+                            className="h-28 w-full object-cover"
+                          />
+                          <div className="p-2">
+                            <p className="truncate text-[11px] font-medium">
+                              {photo.caption ?? photo.original_filename}
+                            </p>
+                            <p className="text-[10px] text-spr-text-muted">
+                              {capturedLabel}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -808,6 +863,13 @@ export function ConstructionTrackerClient({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {modalError && (
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmitLog} className="mt-5 space-y-4">
               <div className="space-y-2">
@@ -959,6 +1021,38 @@ export function ConstructionTrackerClient({
                 {submitting ? "Saving Daily Site Log..." : "Submit Site Log"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Site Photo Lightbox */}
+      {selectedPhoto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-spr-border bg-spr-surface p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-xs text-spr-accent">
+                  {selectedPhoto.stageName} · {selectedPhoto.capturedAt}
+                </p>
+                <h3 className="text-sm font-semibold">{selectedPhoto.title}</h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setSelectedPhoto(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <Image
+              src={selectedPhoto.imageUrl}
+              alt={selectedPhoto.title}
+              width={800}
+              height={540}
+              unoptimized
+              className="max-h-[70vh] w-full rounded-xl bg-spr-subtle object-contain"
+            />
           </div>
         </div>
       )}

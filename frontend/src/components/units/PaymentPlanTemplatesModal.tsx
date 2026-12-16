@@ -164,8 +164,8 @@ export function PaymentPlanTemplatesModal({
               Payment Plan Templates (CLP & Time-Linked)
             </h2>
             <p className="text-xs text-spr-text-secondary">
-              Reusable 100% installment templates linked to Sprint 1 stages or
-              days from booking
+              Reusable 100% installment templates linked to construction
+              milestones or days from booking
             </p>
           </div>
           <button

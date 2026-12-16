@@ -11,6 +11,7 @@ import {
   Loader2,
   MapPin,
   Plus,
+  Search,
 } from "lucide-react";
 import { createProject } from "@/controllers/projectController";
 import {
@@ -46,6 +47,8 @@ export function ProjectsManagerClient({
   userRole: UserRole;
 }) {
   const [projects, setProjects] = useState<ProjectSummary[]>(initialProjects);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +107,15 @@ export function ProjectsManagerClient({
     (p) => p.status === "under_construction"
   ).length;
   const totalFloorsSum = projects.reduce((acc, p) => acc + p.floor_count, 0);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredProjects = projects.filter((p) => {
+    if (statusFilter !== "all" && p.status !== statusFilter) return false;
+    if (normalizedQuery) {
+      const hay = `${p.name} ${p.code} ${p.plot_address}`.toLowerCase();
+      if (!hay.includes(normalizedQuery)) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -200,35 +212,50 @@ export function ProjectsManagerClient({
                 placeholder="Plot address in Ghaziabad"
                 className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted sm:col-span-2"
               />
-              <input
-                type="number"
-                required
-                min={100}
-                step="0.01"
-                value={plotArea}
-                onChange={(e) => setPlotArea(e.target.value)}
-                placeholder="Plot area (sq.ft)"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
-              />
-              <input
-                type="number"
-                required
-                min={1}
-                max={50}
-                value={totalFloors}
-                onChange={(e) => setTotalFloors(e.target.value)}
-                placeholder="Upper floors (N)"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
-              />
-              <input
-                type="number"
-                min={0}
-                max={50}
-                value={unitsPerFloor}
-                onChange={(e) => setUnitsPerFloor(e.target.value)}
-                placeholder="Planned units / floor"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
-              />
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Plot Area (sq.ft) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={100}
+                  step="0.01"
+                  value={plotArea}
+                  onChange={(e) => setPlotArea(e.target.value)}
+                  placeholder="Plot area (sq.ft)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Upper Floors (N) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={50}
+                  value={totalFloors}
+                  onChange={(e) => setTotalFloors(e.target.value)}
+                  placeholder="Upper floors (N)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Planned Units / Floor
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={unitsPerFloor}
+                  onChange={(e) => setUnitsPerFloor(e.target.value)}
+                  placeholder="Planned units / floor"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                />
+              </div>
               <div className="space-y-1">
                 <label className="block text-[11px] text-spr-text-muted">
                   Start Date
@@ -291,13 +318,51 @@ export function ProjectsManagerClient({
         </section>
       )}
 
-      {projects.length === 0 ? (
+      <div className="flex flex-col gap-3 rounded-2xl border border-spr-border bg-spr-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-spr-text-muted" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name, code, or plot..."
+            className="w-full rounded-xl border border-spr-border bg-spr-subtle py-2 pl-9 pr-3 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { value: "all", label: `All (${projects.length})` },
+              { value: "under_construction", label: "Under Construction" },
+              { value: "planning", label: "Planning" },
+              { value: "completed", label: "Completed" },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.value}
+              type="button"
+              onClick={() => setStatusFilter(pill.value)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+                statusFilter === pill.value
+                  ? "bg-spr-inverse text-spr-text-inverse"
+                  : "border border-spr-border bg-spr-subtle text-spr-text-secondary hover:text-spr-text-primary"
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filteredProjects.length === 0 ? (
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-8 text-center text-sm text-spr-text-secondary">
-          No projects configured yet.
+          {projects.length === 0
+            ? "No projects configured yet."
+            : "No projects match the current search or status filter."}
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {projects.map((project) => {
+          {filteredProjects.map((project) => {
             const badge = STATUS_BADGE[project.status];
             return (
               <article

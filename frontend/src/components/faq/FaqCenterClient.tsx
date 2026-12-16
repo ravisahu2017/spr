@@ -27,7 +27,7 @@ const MODULE_LABELS: Record<FaqModule, string> = {
   unit_sales: "Unit Sales Matrix",
   collections: "Buyer Collections",
   documents: "Legal Documents",
-  staff: "Staff & RBAC",
+  staff: "Staff & Roles",
   account: "Account & Help",
 };
 
@@ -48,7 +48,7 @@ const ACTION_ROUTE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "/inventory-sales", label: "Unit Sales Matrix (/inventory-sales)" },
   { value: "/collections", label: "Buyer Collections (/collections)" },
   { value: "/documents", label: "Legal Documents (/documents)" },
-  { value: "/users", label: "Staff & RBAC (/users)" },
+  { value: "/users", label: "Staff & Roles (/users)" },
 ];
 
 export function FaqCenterClient({

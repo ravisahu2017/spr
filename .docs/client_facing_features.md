@@ -91,3 +91,16 @@ This document tracks completed milestones and delivered business capabilities fo
 - Launched the **Legal Document Center** (`/documents`) generating both editable Word (`.docx`) and print-ready `.pdf` versions of all 5 core SPR Infra Homes legal templates—**Booking Form & Token Receipt (Bayana Patra)**, **Allotment Letter**, **Builder-Buyer Agreement (BBA)**, **Bank Home Loan NOC**, and **Possession Letter**.
 - Connected live Project, Unit, Buyer/Co-Applicant KYC, Cost Sheet, Payment Schedule, and Payment Receipt data into every document so paperwork fills automatically without manual copy-pasting.
 - Enforced built-in readiness checks (requiring Buyer KYC, booked unit status for post-token agreements, Lending Bank details for Bank NOCs, and full settlement or Owner override for Possession Letters) alongside a versioned `GeneratedDocument` audit archive, strictly hidden from **Site Engineers**.
+
+
+### `[T2.6]` Help & FAQ Complete Guide Coverage & Live Control Alignment (`2026-12-16 09:11 IST`)
+- Expanded the **Help & FAQ** center to **38 step-by-step action guides** covering every sales and collections workflow, including **Cost Sheet PDFs**, **Payment Plan Templates**, **Buyer KYC**, **Milestone Demand Letters**, **Split-Mode Receipts**, **Legal Document Generation** (all 5 templates), and **Overview Dashboard** navigation—plus a dedicated read-only **Construction Logs** guide for **Accounts & Sales**.
+- Updated all existing FAQ instructions to match live button and tab labels across **Material & GRN**, **Contractors**, **Vendors**, and **Staff & Roles**, while ensuring system updates refresh default guides automatically without overwriting custom Owner-authored SOPs.
+
+### `[T2.7]` Public Branded "Coming Soon" Landing Page (`2026-12-16 09:11 IST`)
+- Replaced the root homepage (`/`) with a clean, customer-ready **SPR Infra Homes — Ghaziabad** **"Coming Soon"** showcase highlighting our **1–5 BHK residential apartments** and **ground-floor commercial shops**, with a discreet **Staff Portal** sign-in link for internal team members.
+
+### `[T2.8]` Portal-Wide UI Polish, Copy Cleanup & QA Fixes (`2026-12-16 09:11 IST`)
+- Integrated **Material Vendor Bills & Payouts** directly into the **Owner Executive Overview** (`Pending Contractor & Vendor Bills` and overall project spend vs. budget) and aligned **Vendors** Purchase Order KPI totals with the supplier payables ledger.
+- Added **Edit** and **Activate / Deactivate** controls for both **Execution Contractors** and **Material Suppliers**, plus supplier names in the Gate GRN Purchase Order selector for faster verification at the site gate.
+- Improved day-to-day usability across the portal: validation errors now display clearly inside pop-up forms, desktop navigation stays pinned while scrolling, numeric form inputs show explicit field labels, **Projects** supports instant search and status filtering, **Construction Logs** displays full-size site photo previews and clear milestone verification confirmations, and all internal technical terminology was replaced with clear business language.

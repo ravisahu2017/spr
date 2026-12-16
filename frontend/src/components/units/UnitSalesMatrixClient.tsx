@@ -481,7 +481,7 @@ export function UnitSalesMatrixClient({
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-spr-accent">
             <Building2 className="h-4 w-4" />
-            <span>Sprint 2 · Live Sales Inventory</span>
+            <span>Live Sales Inventory</span>
           </div>
           <h1 className="mt-1 text-xl font-bold text-spr-text-primary">
             Unit Sales Matrix

@@ -17,6 +17,7 @@ from app.db.models.purchase_order import POStatus, PurchaseOrder
 from app.db.models.site_photo import SitePhoto
 from app.db.models.site_progress_log import SiteProgressLog
 from app.db.models.user import User, UserRole
+from app.db.models.vendor_bill import VendorBillStatus, VendorBillType
 from app.db.models.vendor_contractor import VendorType
 from app.db.session import get_db
 from app.main import app
@@ -26,6 +27,7 @@ from app.models.contractor import (
     ProjectContractorBoardResponse,
 )
 from app.models.inventory import LiveStockItemResponse, ProjectInventoryBoardResponse
+from app.models.vendor import ProjectVendorBoardResponse, VendorBillResponse
 from app.services.dashboard_service import DashboardService
 
 
@@ -61,6 +63,7 @@ def test_owner_dashboard_aggregates_progress_spend_stock_bills_and_photos() -> N
     service.photos = MagicMock()
     service.inventory = MagicMock()
     service.contractors = MagicMock()
+    service.vendors = MagicMock()
 
     now = datetime.now(timezone.utc)
     proj = Project(
@@ -218,6 +221,77 @@ def test_owner_dashboard_aggregates_progress_spend_stock_bills_and_photos() -> N
             ],
         )
     )
+    service.vendors.get_project_vendor_board.return_value = ProjectVendorBoardResponse(
+        project_id=1,
+        project_name="SPR Imperial Heights",
+        project_code="SPR-IH",
+        active_pos_count=1,
+        total_po_value=195000.0,
+        total_verified_grn_value=117000.0,
+        total_invoiced_amount=117000.0,
+        total_paid_amount=50000.0,
+        total_outstanding_payable=117000.0,
+        pending_bills_count=1,
+        overdue_bills_count=0,
+        bills=[
+            VendorBillResponse(
+                id=12,
+                bill_number="VBILL-1",
+                project_id=1,
+                vendor_id=2,
+                vendor_name="Noida-GZB Traders",
+                purchase_order_id=10,
+                po_number="PO-1",
+                material_name="Cement (PPC 50kg Bag)",
+                material_unit="bags",
+                bill_type=VendorBillType.INVOICE,
+                vendor_invoice_number="INV-10",
+                bill_date=date.today(),
+                due_date=date.today(),
+                invoiced_quantity=300.0,
+                base_amount=117000.0,
+                gst_amount=0.0,
+                tds_deducted=0.0,
+                debit_note_amount=0.0,
+                advance_adjusted=0.0,
+                net_payable=117000.0,
+                amount_paid=0.0,
+                balance_remaining=117000.0,
+                status=VendorBillStatus.PENDING_APPROVAL,
+                is_overdue=False,
+                days_overdue=0,
+                created_at=now,
+            ),
+            VendorBillResponse(
+                id=13,
+                bill_number="VBILL-ADV-1",
+                project_id=1,
+                vendor_id=2,
+                vendor_name="Noida-GZB Traders",
+                purchase_order_id=10,
+                po_number="PO-1",
+                material_name="Cement (PPC 50kg Bag)",
+                material_unit="bags",
+                bill_type=VendorBillType.ADVANCE,
+                vendor_invoice_number="ADV-1",
+                bill_date=date.today(),
+                due_date=date.today(),
+                invoiced_quantity=0.0,
+                base_amount=50000.0,
+                gst_amount=0.0,
+                tds_deducted=0.0,
+                debit_note_amount=0.0,
+                advance_adjusted=0.0,
+                net_payable=50000.0,
+                amount_paid=50000.0,
+                balance_remaining=0.0,
+                status=VendorBillStatus.PAID,
+                is_overdue=False,
+                days_overdue=0,
+                created_at=now,
+            ),
+        ],
+    )
 
     owner = _user(UserRole.OWNER)
     log = SiteProgressLog(
@@ -257,11 +331,14 @@ def test_owner_dashboard_aggregates_progress_spend_stock_bills_and_photos() -> N
     assert result.total_projects == 1
     assert result.average_completion_percentage == 75
     assert result.total_estimated_budget == 1400000.0  # 400k BOQ + 1000k WO
-    assert result.total_material_spend == 117000.0  # 300 * 390
+    assert result.total_material_spend == 167000.0  # 117k GRN + 50k unadjusted advance
     assert result.total_contractor_paid == 200000.0
-    assert result.total_expenditure_to_date == 317000.0
+    assert result.total_vendor_paid == 50000.0
+    assert result.total_expenditure_to_date == 367000.0
     assert result.total_low_stock_alerts == 1
-    assert result.total_pending_bills_count == 1
+    assert result.total_pending_bills_count == 2  # 1 contractor + 1 vendor bill
+    assert result.total_pending_bills_amount == 259500.0  # 142.5k + 117k
+    assert {b.bill_category for b in result.pending_bills} == {"contractor", "vendor"}
     assert result.recent_photos[0].photo_id == 88
 
 

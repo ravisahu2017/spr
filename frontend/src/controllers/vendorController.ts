@@ -44,6 +44,27 @@ export async function createSupplier(payload: {
   return backendApi.post<VendorContractor>("/api/v1/vendors", payload);
 }
 
+export async function updateSupplier(
+  vendorId: number,
+  payload: {
+    contact_person?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    pan_number?: string | null;
+    gst_number?: string | null;
+    bank_account_name?: string | null;
+    bank_account_number?: string | null;
+    bank_ifsc?: string | null;
+    bank_name?: string | null;
+    agreed_rate_summary?: string | null;
+    credit_terms_days?: number;
+    supplied_categories?: string | null;
+    is_active?: boolean;
+  }
+): Promise<VendorContractor> {
+  return backendApi.patch<VendorContractor>(`/api/v1/vendors/${vendorId}`, payload);
+}
+
 export async function fetchProjectVendorBoard(
   projectId: number,
   sessionToken?: string

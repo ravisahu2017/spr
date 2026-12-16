@@ -525,6 +525,7 @@ export interface ProjectProgressSummary {
   total_estimated_budget: number;
   material_procurement_spend: number;
   contractor_paid_amount: number;
+  vendor_paid_amount?: number;
   total_expenditure_to_date: number;
   low_stock_alerts_count: number;
   boq_overrun_alerts_count: number;
@@ -550,14 +551,15 @@ export interface KeyStockAlertSummary {
 export interface PendingBillSummary {
   bill_id: number;
   bill_number: string;
+  bill_category?: "contractor" | "vendor";
   project_id: number;
   project_code: string;
   vendor_name: string;
-  bill_type: ContractorBillType;
+  bill_type: ContractorBillType | VendorBillType;
   bill_date: string;
   net_payable: number;
   balance_remaining: number;
-  status: ContractorBillStatus;
+  status: ContractorBillStatus | VendorBillStatus;
   milestone_label: string | null;
   milestone_gate_passed: boolean;
 }
@@ -583,6 +585,7 @@ export interface OwnerDashboardData {
   total_expenditure_to_date: number;
   total_material_spend: number;
   total_contractor_paid: number;
+  total_vendor_paid?: number;
   total_low_stock_alerts: number;
   total_boq_overruns: number;
   total_pending_bills_count: number;

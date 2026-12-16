@@ -8,6 +8,7 @@ import {
   Briefcase,
   CheckCircle2,
   ClipboardList,
+  Edit3,
   IndianRupee,
   Loader2,
   Lock,
@@ -27,6 +28,7 @@ import {
   fetchVendors,
   recordContractorPayment,
   rejectContractorBill,
+  updateVendor,
 } from "@/controllers/contractorController";
 import {
   ContractorBill,
@@ -119,11 +121,15 @@ export function ContractorsManagerClient({
   const [activeTab, setActiveTab] = useState<ContractorTab>("ledger");
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [modalMode, setModalMode] = useState<
     null | "vendor" | "work_order" | "bill" | "payment"
   >(null);
+  const [editingVendor, setEditingVendor] = useState<VendorContractor | null>(
+    null
+  );
   const [payBill, setPayBill] = useState<ContractorBill | null>(null);
 
   // Vendor form
@@ -131,12 +137,14 @@ export function ContractorsManagerClient({
   const [vType, setVType] = useState<VendorType>("civil_contractor");
   const [vContact, setVContact] = useState("");
   const [vPhone, setVPhone] = useState("");
+  const [vEmail, setVEmail] = useState("");
   const [vPan, setVPan] = useState("");
   const [vGst, setVGst] = useState("");
   const [vBankName, setVBankName] = useState("");
   const [vAccountNo, setVAccountNo] = useState("");
   const [vIfsc, setVIfsc] = useState("");
   const [vRate, setVRate] = useState("");
+  const [vActive, setVActive] = useState(true);
 
   // Work Order form
   const [woVendorId, setWoVendorId] = useState(() =>
@@ -195,38 +203,103 @@ export function ContractorsManagerClient({
     }
   };
 
-  const handleCreateVendor = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
+  const openCreateVendorModal = () => {
+    setEditingVendor(null);
+    setVName("");
+    setVType("civil_contractor");
+    setVContact("");
+    setVPhone("");
+    setVEmail("");
+    setVPan("");
+    setVGst("");
+    setVBankName("");
+    setVAccountNo("");
+    setVIfsc("");
+    setVRate("");
+    setVActive(true);
+    setModalError(null);
+    setModalMode("vendor");
+  };
+
+  const openEditVendorModal = (v: VendorContractor) => {
+    setEditingVendor(v);
+    setVName(v.name);
+    setVType(v.vendor_type);
+    setVContact(v.contact_person ?? "");
+    setVPhone(v.phone);
+    setVEmail(v.email ?? "");
+    setVPan(v.pan_number ?? "");
+    setVGst(v.gst_number ?? "");
+    setVBankName(v.bank_name ?? "");
+    setVAccountNo(v.bank_account_number ?? "");
+    setVIfsc(v.bank_ifsc ?? "");
+    setVRate(v.agreed_rate_summary ?? "");
+    setVActive(v.is_active);
+    setModalError(null);
+    setModalMode("vendor");
+  };
+
+  const handleToggleVendorActive = async (v: VendorContractor) => {
     setError(null);
     try {
-      const created = await createVendor({
-        name: vName,
-        vendor_type: vType,
-        contact_person: vContact || null,
-        phone: vPhone,
-        pan_number: vPan || null,
-        gst_number: vGst || null,
-        bank_name: vBankName || null,
-        bank_account_number: vAccountNo || null,
-        bank_ifsc: vIfsc || null,
-        agreed_rate_summary: vRate || null,
-      });
-      setVendors((prev) => [...prev, created]);
-      setModalMode(null);
-      setVName("");
-      setVPhone("");
-      setVContact("");
-      setVPan("");
-      setVGst("");
-      setVBankName("");
-      setVAccountNo("");
-      setVIfsc("");
-      setVRate("");
-      setActiveTab("directory");
+      const updated = await updateVendor(v.id, { is_active: !v.is_active });
+      setVendors((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Unable to add contractor."
+        err instanceof ApiError
+          ? err.message
+          : "Unable to update contractor status."
+      );
+    }
+  };
+
+  const handleSaveVendor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setModalError(null);
+    try {
+      if (editingVendor) {
+        const updated = await updateVendor(editingVendor.id, {
+          contact_person: vContact || null,
+          phone: vPhone,
+          email: vEmail || null,
+          pan_number: vPan || null,
+          gst_number: vGst || null,
+          bank_name: vBankName || null,
+          bank_account_number: vAccountNo || null,
+          bank_ifsc: vIfsc || null,
+          agreed_rate_summary: vRate || null,
+          is_active: vActive,
+        });
+        setVendors((prev) =>
+          prev.map((row) => (row.id === updated.id ? updated : row))
+        );
+      } else {
+        const created = await createVendor({
+          name: vName,
+          vendor_type: vType,
+          contact_person: vContact || null,
+          phone: vPhone,
+          email: vEmail || null,
+          pan_number: vPan || null,
+          gst_number: vGst || null,
+          bank_name: vBankName || null,
+          bank_account_number: vAccountNo || null,
+          bank_ifsc: vIfsc || null,
+          agreed_rate_summary: vRate || null,
+        });
+        setVendors((prev) => [...prev, created]);
+      }
+      setModalMode(null);
+      setEditingVendor(null);
+      setActiveTab("directory");
+    } catch (err) {
+      setModalError(
+        err instanceof ApiError
+          ? err.message
+          : editingVendor
+            ? "Unable to update contractor."
+            : "Unable to add contractor."
       );
     } finally {
       setSaving(false);
@@ -237,7 +310,7 @@ export function ContractorsManagerClient({
     e.preventDefault();
     if (!board) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await createWorkOrder(board.project_id, {
         vendor_id: Number(woVendorId),
@@ -250,7 +323,7 @@ export function ContractorsManagerClient({
       setWoScope("");
       setActiveTab("bills");
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : "Unable to issue work order."
       );
     } finally {
@@ -262,7 +335,7 @@ export function ContractorsManagerClient({
     e.preventDefault();
     if (!board) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await createContractorBill(board.project_id, {
         work_order_id: Number(bWoId),
@@ -278,7 +351,9 @@ export function ContractorsManagerClient({
       setBNotes("");
       setActiveTab("bills");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Unable to draft bill.");
+      setModalError(
+        err instanceof ApiError ? err.message : "Unable to draft bill."
+      );
     } finally {
       setSaving(false);
     }
@@ -312,7 +387,7 @@ export function ContractorsManagerClient({
     setPayBill(bill);
     setPAmount(String(bill.balance_remaining));
     setPRef("");
-    setError(null);
+    setModalError(null);
     setModalMode("payment");
   };
 
@@ -320,7 +395,7 @@ export function ContractorsManagerClient({
     e.preventDefault();
     if (!board || !payBill) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await recordContractorPayment(board.project_id, {
         bill_id: payBill.id,
@@ -334,7 +409,7 @@ export function ContractorsManagerClient({
       setPayBill(null);
       setActiveTab("payments");
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : "Unable to record payout."
       );
     } finally {
@@ -448,10 +523,7 @@ export function ContractorsManagerClient({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              setError(null);
-              setModalMode("vendor");
-            }}
+            onClick={openCreateVendorModal}
             className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
           >
             <Plus className="h-3.5 w-3.5 text-spr-accent" />
@@ -460,8 +532,8 @@ export function ContractorsManagerClient({
           <button
             type="button"
             onClick={() => {
-              setError(null);
-              setWoVendorId(String(vendors[0]?.id ?? ""));
+              setModalError(null);
+              setWoVendorId(String(vendors.find((v) => v.is_active)?.id ?? vendors[0]?.id ?? ""));
               setModalMode("work_order");
             }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
@@ -473,7 +545,7 @@ export function ContractorsManagerClient({
             type="button"
             disabled={board.work_orders.length === 0}
             onClick={() => {
-              setError(null);
+              setModalError(null);
               setBWoId(String(board.work_orders[0]?.id ?? ""));
               setModalMode("bill");
             }}
@@ -748,24 +820,54 @@ export function ContractorsManagerClient({
       ) : (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <h2 className="mb-4 text-base font-semibold">
-            Contractor & Material Supplier Directory
+            Execution Contractor Directory
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {vendors.map((v) => (
               <article
                 key={v.id}
-                className="rounded-xl border border-spr-border bg-spr-subtle p-4 text-sm"
+                className={`rounded-xl border border-spr-border bg-spr-subtle p-4 text-sm ${
+                  v.is_active ? "" : "opacity-70"
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-semibold">{v.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{v.name}</h3>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                          v.is_active
+                            ? "bg-spr-success/15 text-spr-success"
+                            : "bg-spr-surface text-spr-text-muted"
+                        }`}
+                      >
+                        {v.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
                     <p className="text-xs text-spr-text-muted">
                       {VENDOR_TYPE_LABELS[v.vendor_type]} · {v.city}
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-spr-text-secondary">
-                    {v.phone}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs text-spr-text-secondary">
+                      {v.phone}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditVendorModal(v)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-primary hover:bg-spr-elevated"
+                    >
+                      <Edit3 className="h-3 w-3" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleVendorActive(v)}
+                      className="rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-secondary hover:bg-spr-elevated"
+                    >
+                      {v.is_active ? "Deactivate" : "Activate"}
+                    </button>
+                  </div>
                 </div>
 
                 {v.agreed_rate_summary && (
@@ -798,7 +900,9 @@ export function ContractorsManagerClient({
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">
                 {modalMode === "vendor"
-                  ? "Add Contractor"
+                  ? editingVendor
+                    ? `Edit Contractor (${editingVendor.name})`
+                    : "Add Contractor"
                   : modalMode === "work_order"
                     ? "Issue Work Order"
                     : modalMode === "bill"
@@ -807,28 +911,41 @@ export function ContractorsManagerClient({
               </h2>
               <button
                 type="button"
-                onClick={() => setModalMode(null)}
+                aria-label="Close modal"
+                onClick={() => {
+                  setModalMode(null);
+                  setEditingVendor(null);
+                }}
                 className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            {modalError && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
             {modalMode === "vendor" && (
-              <form onSubmit={handleCreateVendor} className="mt-4 space-y-3">
+              <form onSubmit={handleSaveVendor} className="mt-4 space-y-3">
                 <input
                   type="text"
                   required
+                  disabled={Boolean(editingVendor)}
                   value={vName}
                   onChange={(e) => setVName(e.target.value)}
                   placeholder="Business / Contractor Name"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
+                    disabled={Boolean(editingVendor)}
                     value={vType}
                     onChange={(e) => setVType(e.target.value as VendorType)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
                   >
                     {Object.entries(CONTRACTOR_TRADE_LABELS).map(([val, label]) => (
                       <option key={val} value={val}>
@@ -845,7 +962,7 @@ export function ContractorsManagerClient({
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={vContact}
@@ -853,6 +970,15 @@ export function ContractorsManagerClient({
                     placeholder="Contact Person"
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
+                  <input
+                    type="email"
+                    value={vEmail}
+                    onChange={(e) => setVEmail(e.target.value)}
+                    placeholder="Email (optional)"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={vPan}
@@ -898,13 +1024,23 @@ export function ContractorsManagerClient({
                   placeholder="Agreed rates (e.g. ₹245/sq.ft civil)"
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 />
+                {editingVendor && (
+                  <label className="flex items-center gap-2 text-xs font-medium text-spr-text-secondary">
+                    <input
+                      type="checkbox"
+                      checked={vActive}
+                      onChange={(e) => setVActive(e.target.checked)}
+                    />
+                    Active contractor (available for new Work Orders)
+                  </label>
+                )}
                 <button
                   type="submit"
                   disabled={saving}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save Contractor
+                  {editingVendor ? "Update Contractor" : "Save Contractor"}
                 </button>
               </form>
             )}
@@ -916,11 +1052,13 @@ export function ContractorsManagerClient({
                   onChange={(e) => setWoVendorId(e.target.value)}
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 >
-                  {vendors.map((v) => (
-                    <option key={v.id} value={String(v.id)}>
-                      {v.name} ({VENDOR_TYPE_LABELS[v.vendor_type]})
-                    </option>
-                  ))}
+                  {vendors
+                    .filter((v) => v.is_active)
+                    .map((v) => (
+                      <option key={v.id} value={String(v.id)}>
+                        {v.name} ({VENDOR_TYPE_LABELS[v.vendor_type]})
+                      </option>
+                    ))}
                 </select>
                 <input
                   type="text"
@@ -931,26 +1069,36 @@ export function ContractorsManagerClient({
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 />
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    step="0.01"
-                    required
-                    value={woAmount}
-                    onChange={(e) => setWoAmount(e.target.value)}
-                    placeholder="Contract Amount ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={25}
-                    step="0.5"
-                    value={woRetention}
-                    onChange={(e) => setWoRetention(e.target.value)}
-                    placeholder="Retention %"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Contract Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      step="0.01"
+                      required
+                      value={woAmount}
+                      onChange={(e) => setWoAmount(e.target.value)}
+                      placeholder="Contract Amount ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Retention %
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={25}
+                      step="0.5"
+                      value={woRetention}
+                      onChange={(e) => setWoRetention(e.target.value)}
+                      placeholder="Retention %"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <button
                   type="submit"
@@ -1013,25 +1161,35 @@ export function ContractorsManagerClient({
                   ))}
                 </select>
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    step="0.01"
-                    required
-                    value={bGross}
-                    onChange={(e) => setBGross(e.target.value)}
-                    placeholder="Gross Amount ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={bAdvanceAdj}
-                    onChange={(e) => setBAdvanceAdj(e.target.value)}
-                    placeholder="Advance Adjusted ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Gross Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      step="0.01"
+                      required
+                      value={bGross}
+                      onChange={(e) => setBGross(e.target.value)}
+                      placeholder="Gross Amount ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Advance Adjusted (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={bAdvanceAdj}
+                      onChange={(e) => setBAdvanceAdj(e.target.value)}
+                      placeholder="Advance Adjusted ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -1059,24 +1217,34 @@ export function ContractorsManagerClient({
                   Balance due: {formatInr(payBill.balance_remaining)}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={payBill.balance_remaining}
-                    step="0.01"
-                    required
-                    value={pAmount}
-                    onChange={(e) => setPAmount(e.target.value)}
-                    placeholder="Amount ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="date"
-                    required
-                    value={pDate}
-                    onChange={(e) => setPDate(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Payment Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={payBill.balance_remaining}
+                      step="0.01"
+                      required
+                      value={pAmount}
+                      onChange={(e) => setPAmount(e.target.value)}
+                      placeholder="Amount ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Payment Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={pDate}
+                      onChange={(e) => setPDate(e.target.value)}
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <select

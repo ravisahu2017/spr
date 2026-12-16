@@ -260,63 +260,88 @@ export function ProjectDetailClient({
         {isOwner && (
           <form
             onSubmit={handleAddFloor}
-            className="mt-6 grid gap-3 border-t border-spr-border pt-5 sm:grid-cols-2 lg:grid-cols-6"
+            className="mt-6 grid items-end gap-3 border-t border-spr-border pt-5 sm:grid-cols-2 lg:grid-cols-6"
           >
-            <input
-              type="text"
-              required
-              value={floorName}
-              onChange={(e) => setFloorName(e.target.value)}
-              placeholder="Level name (e.g. Terrace)"
-              className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted lg:col-span-2"
-            />
-            <select
-              value={floorType}
-              onChange={(e) => setFloorType(e.target.value as FloorType)}
-              className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-            >
-              <option value="residential_floor">Residential Floor</option>
-              <option value="ground_shops">Ground Floor Shops</option>
-              <option value="stilt_basement">Stilt / Basement</option>
-              <option value="terrace">Terrace</option>
-            </select>
-            <input
-              type="number"
-              required
-              value={floorNumber}
-              onChange={(e) => setFloorNumber(e.target.value)}
-              placeholder="Floor #"
-              className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              required
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              placeholder="Order"
-              className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-            />
-            <div className="flex gap-2">
+            <div className="space-y-1 lg:col-span-2">
+              <label className="block text-[11px] font-medium text-spr-text-secondary">
+                Level Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={floorName}
+                onChange={(e) => setFloorName(e.target.value)}
+                placeholder="Level name (e.g. Terrace)"
+                className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-medium text-spr-text-secondary">
+                Floor Type
+              </label>
+              <select
+                value={floorType}
+                onChange={(e) => setFloorType(e.target.value as FloorType)}
+                className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+              >
+                <option value="residential_floor">Residential Floor</option>
+                <option value="ground_shops">Ground Floor Shops</option>
+                <option value="stilt_basement">Stilt / Basement</option>
+                <option value="terrace">Terrace</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-medium text-spr-text-secondary">
+                Floor # *
+              </label>
               <input
                 type="number"
-                min={0}
-                value={unitsPlanned}
-                onChange={(e) => setUnitsPlanned(e.target.value)}
-                placeholder="Units"
+                required
+                value={floorNumber}
+                onChange={(e) => setFloorNumber(e.target.value)}
+                placeholder="Floor #"
                 className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
               />
-              <button
-                type="submit"
-                disabled={addingFloor}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-spr-accent px-4 py-2 text-sm font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-60"
-              >
-                {addingFloor ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" />
-                )}
-                Add
-              </button>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-medium text-spr-text-secondary">
+                Display Order *
+              </label>
+              <input
+                type="number"
+                required
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                placeholder="Order"
+                className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-medium text-spr-text-secondary">
+                Planned Units
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  value={unitsPlanned}
+                  onChange={(e) => setUnitsPlanned(e.target.value)}
+                  placeholder="Units"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={addingFloor}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-spr-accent px-4 py-2 text-sm font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-60"
+                >
+                  {addingFloor ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  Add
+                </button>
+              </div>
             </div>
           </form>
         )}

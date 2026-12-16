@@ -61,7 +61,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "steps": [
             "Check your role shown under your name in the sidebar.",
             "If you need access to another module, contact the Owner / Super Admin.",
-            "The Owner can change your role from Staff & RBAC.",
+            "The Owner can change your role from Staff & Roles.",
         ],
         "target_roles": ALL_ROLES,
         "action_label": None,
@@ -436,7 +436,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     {
         "module": "unit_sales",
         "question": "How do I manage Payment Plans and assign a CLP or Time-Linked schedule?",
-        "answer_summary": "Use Payment Plan Templates to configure Construction-Linked (CLP) stages tied to Sprint 1 floor milestones or Time-Linked schedules, then link a plan to any unit's Cost Sheet.",
+        "answer_summary": "Use Payment Plan Templates to configure Construction-Linked (CLP) stages tied to construction floor milestones or Time-Linked schedules, then link a plan to any unit's Cost Sheet.",
         "steps": [
             "On Unit Sales Matrix, click Payment Plans in the header toolbar to inspect default templates or click Create Custom Payment Plan.",
             "Click a unit and open the Cost Sheet & Payment Plan tab after saving a Cost Sheet quote.",
@@ -468,7 +468,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     {
         "module": "collections",
         "question": "How do milestone-triggered Demand Letters work and how do I download one?",
-        "answer_summary": "When a Sprint 1 floor milestone reaches 100% completion, linked CLP buyer stages become eligible; syncing generates Demand Letters that you can download as branded PDFs.",
+        "answer_summary": "When a floor milestone reaches 100% completion, linked CLP buyer stages become eligible; syncing generates Demand Letters that you can download as branded PDFs.",
         "steps": [
             "Once Site Engineers update a linked floor milestone to 100% in Construction Logs, open Buyer Collections.",
             "Click Sync Milestone Demands to automatically issue Demand Letters for all newly triggered CLP installments.",
@@ -563,15 +563,15 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     {
         "module": "staff",
         "question": "How do I add a new staff member and assign a role?",
-        "answer_summary": "The Owner onboards staff directly from Staff & RBAC using their name, mobile number, role, and initial password.",
+        "answer_summary": "The Owner onboards staff directly from Staff & Roles using their name, mobile number, role, and initial password.",
         "steps": [
-            "Open Staff & RBAC from the sidebar.",
+            "Open Staff & Roles from the sidebar.",
             "In the Add Staff Member card, enter Full name, Mobile number, and optional Email.",
             "Select the role (Site Engineer or Accounts & Sales) and enter a Password (6+ characters).",
             "Click Add to register the account in the Staff Directory.",
         ],
         "target_roles": [OWNER],
-        "action_label": "Go to Staff & RBAC",
+        "action_label": "Go to Staff & Roles",
         "action_route": "/users",
         "keywords": "add staff member user role engineer sales onboard",
         "sort_order": 10,
@@ -581,12 +581,12 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I deactivate a staff member who has left?",
         "answer_summary": "Deactivated staff can no longer sign in, while their past logs and records stay intact.",
         "steps": [
-            "Open Staff & RBAC from the sidebar.",
+            "Open Staff & Roles from the sidebar.",
             "Locate the staff member in the Staff Directory table.",
             "Click Deactivate on their row (click Activate later if you need to re-enable access).",
         ],
         "target_roles": [OWNER],
-        "action_label": "Go to Staff & RBAC",
+        "action_label": "Go to Staff & Roles",
         "action_route": "/users",
         "keywords": "deactivate activate remove staff left disable",
         "sort_order": 20,

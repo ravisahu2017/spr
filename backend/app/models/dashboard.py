@@ -1,8 +1,10 @@
 from datetime import date, datetime
+from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.db.models.contractor_bill import ContractorBillStatus, ContractorBillType
 from app.db.models.project import ProjectStatus
+from app.db.models.vendor_bill import VendorBillStatus, VendorBillType
 
 
 class ProjectProgressSummary(BaseModel):
@@ -23,6 +25,7 @@ class ProjectProgressSummary(BaseModel):
     total_estimated_budget: float
     material_procurement_spend: float
     contractor_paid_amount: float
+    vendor_paid_amount: float = 0.0
     total_expenditure_to_date: float
     low_stock_alerts_count: int
     boq_overrun_alerts_count: int
@@ -48,18 +51,19 @@ class KeyStockAlertSummary(BaseModel):
 
 
 class PendingBillSummary(BaseModel):
-    """Contractor bill awaiting approval or payout across projects."""
+    """Contractor or vendor bill awaiting approval or payout across projects."""
 
     bill_id: int
     bill_number: str
+    bill_category: Literal["contractor", "vendor"] = "contractor"
     project_id: int
     project_code: str
     vendor_name: str
-    bill_type: ContractorBillType
+    bill_type: ContractorBillType | VendorBillType
     bill_date: date
     net_payable: float
     balance_remaining: float
-    status: ContractorBillStatus
+    status: ContractorBillStatus | VendorBillStatus
     milestone_label: str | None = None
     milestone_gate_passed: bool
 
@@ -80,7 +84,7 @@ class DashboardSitePhotoItem(BaseModel):
 
 
 class OwnerDashboardResponse(BaseModel):
-    """Phase 1 executive Owner Dashboard payload across all Ghaziabad projects."""
+    """Executive Owner Dashboard payload across all Ghaziabad projects."""
 
     total_projects: int
     active_projects_count: int
@@ -89,6 +93,7 @@ class OwnerDashboardResponse(BaseModel):
     total_expenditure_to_date: float
     total_material_spend: float
     total_contractor_paid: float
+    total_vendor_paid: float = 0.0
     total_low_stock_alerts: int
     total_boq_overruns: int
     total_pending_bills_count: int

@@ -3,13 +3,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
+  Building2,
   CheckCircle2,
   ClipboardList,
+  FileText,
   FolderKanban,
   HardHat,
+  IndianRupee,
   Lock,
   Package,
   ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { fetchCurrentUserServer } from "@/controllers/authController";
 import { fetchOwnerDashboard } from "@/controllers/dashboardController";
@@ -25,7 +29,7 @@ const ROLE_TITLE: Record<UserRole, string> = {
 };
 
 const CAPABILITY_LABELS: Array<{ key: keyof RoleCapabilities; label: string }> = [
-  { key: "can_log_site_progress", label: "Daily Site Progress & Photo Logs" },
+  { key: "can_log_site_progress", label: "Submit Daily Site Progress & Photos" },
   { key: "can_manage_pos", label: "Purchase Orders Management" },
   { key: "can_verify_grn", label: "Verify Gate GRNs" },
   { key: "can_manage_unit_inventory", label: "Live Unit Inventory Grid" },
@@ -33,7 +37,7 @@ const CAPABILITY_LABELS: Array<{ key: keyof RoleCapabilities; label: string }> =
   { key: "can_manage_collections", label: "Payment Collections & Receipts" },
   { key: "can_view_profit_margins", label: "Owner Profit Margins & Dashboards" },
   { key: "can_modify_verified_site_logs", label: "Modify Verified Site Logs" },
-  { key: "can_manage_users", label: "Staff Directory & RBAC Administration" },
+  { key: "can_manage_users", label: "Staff Directory & Role Management" },
 ];
 
 export default async function DashboardPage() {
@@ -86,14 +90,32 @@ export default async function DashboardPage() {
           {
             href: "/contractors",
             title: "Contractors & Payouts",
-            desc: "Draft milestone bills & record vendor disbursements",
+            desc: "Draft milestone bills & record contractor disbursements",
             icon: ClipboardList,
           },
           {
-            href: "/projects",
-            title: "Projects Portfolio",
-            desc: "Inspect project structures & floor configurations",
-            icon: FolderKanban,
+            href: "/vendors",
+            title: "Vendors & 3-Way Match",
+            desc: "Manage suppliers, PO-GRN invoices & vendor payouts",
+            icon: Truck,
+          },
+          {
+            href: "/inventory-sales",
+            title: "Unit Sales Matrix",
+            desc: "Manage holds, bookings, Cost Sheets & payment plans",
+            icon: Building2,
+          },
+          {
+            href: "/collections",
+            title: "Buyer Collections",
+            desc: "Issue milestone demand letters & payment receipts",
+            icon: IndianRupee,
+          },
+          {
+            href: "/documents",
+            title: "Legal Documents",
+            desc: "Generate Bayana, Allotment, BBA, NOC & Possession docs",
+            icon: FileText,
           },
         ];
 
@@ -101,7 +123,7 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
         <p className="text-xs font-medium uppercase tracking-wider text-spr-text-muted">
-          Authenticated Session
+          Staff Workspace
         </p>
         <h1 className="mt-1 text-2xl font-semibold">
           Welcome, {user.full_name}
@@ -145,7 +167,7 @@ export default async function DashboardPage() {
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-spr-accent" />
           <h2 className="text-base font-semibold">
-            Role Permissions & Data Boundaries
+            Your Access & Permissions
           </h2>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

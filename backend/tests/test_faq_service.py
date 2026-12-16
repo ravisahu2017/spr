@@ -179,6 +179,7 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
     )
     for expected_label in (
         "Add Staff Member",
+        "Staff & Roles",
         "Deactivate",
         "Gate GRNs",
         "Pending Verify",
@@ -198,6 +199,9 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
         "Pending Verification",
         "choose Record Payment",
         "Assign projects for Site Engineers",
+        "Staff & RBAC",
+        "Sprint 1",
+        "Sprint 2",
     ):
         assert stale_text not in all_text, f"Stale UI label still present: {stale_text}"
 

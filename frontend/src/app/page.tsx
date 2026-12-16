@@ -1,153 +1,137 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight,
   Building2,
-  ClipboardCheck,
-  FileText,
-  HardHat,
-  Layers,
-  PackageCheck,
+  Clock,
+  Home,
+  Lock,
+  MapPin,
   ShieldCheck,
+  Store,
 } from "lucide-react";
 import { ThemeProvider } from "@/theme/ThemeProvider";
-import { fetchBackendHealth } from "@/controllers/healthController";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "SPR Infra Homes — Ghaziabad | Coming Soon",
+  description:
+    "SPR Infra Homes develops 1–5 BHK residential apartments and ground-floor commercial shops in Ghaziabad, Uttar Pradesh. Our new public showcase is coming soon.",
+};
 
-const CAPABILITIES = [
+const OFFERINGS = [
   {
-    icon: HardHat,
-    title: "Floor-Wise Construction Control",
+    icon: Home,
+    title: "1–5 BHK Residences",
     description:
-      "Track project-level and repeating floor-wise milestones with timestamped site photos and daily labor headcounts.",
+      "Well-proportioned multi-story family homes crafted for natural light, practical layouts, and lasting build quality.",
   },
   {
-    icon: PackageCheck,
-    title: "Anti-Pilferage Stock Ledger",
+    icon: Store,
+    title: "Commercial Shops",
     description:
-      "Enforce PO -> Gate Photo GRN -> Daily Consumption with BOQ budgets and instant low-stock or overrun alerts.",
+      "Accessible ground-floor retail spaces positioned within growing residential communities for everyday convenience.",
   },
   {
-    icon: Building2,
-    title: "Live Unit Inventory Matrix",
+    icon: ShieldCheck,
+    title: "Ghaziabad Craftsmanship",
     description:
-      "Real-time floor-by-floor availability grid across 1–5 BHK flats and commercial shops, eliminating double-bookings.",
-  },
-  {
-    icon: FileText,
-    title: "Automated Demand & Legal Docs",
-    description:
-      "Trigger buyer demand letters on slab completion and generate Bayana Patra, Allotment, BBA, NOC, and Possession docs.",
+      "Multi-project residential and commercial developments across Ghaziabad with disciplined engineering and transparent delivery.",
   },
 ];
 
-export default async function HomePage() {
-  const health = await fetchBackendHealth();
+const UPCOMING_HIGHLIGHTS = [
+  "Project portfolio across Ghaziabad residential corridors",
+  "Floor-by-floor 1–5 BHK apartment & retail configurations",
+  "Direct buyer enquiries and site-visit scheduling",
+];
 
+export default function HomePage() {
   return (
     <ThemeProvider theme="spr-website">
-      <div className="min-h-screen bg-spr-page text-spr-text-primary">
+      <div className="flex min-h-screen flex-col bg-spr-page text-spr-text-primary">
         <header className="border-b border-spr-border bg-spr-surface/90 backdrop-blur">
           <div className="mx-auto flex max-w-[var(--theme-content-width)] items-center justify-between px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-spr-inverse text-spr-text-inverse">
-                <Layers className="h-5 w-5 text-spr-accent" />
+                <Building2 className="h-5 w-5 text-spr-accent" />
               </div>
               <div>
                 <p className="text-base font-semibold tracking-tight">
                   SPR Infra Homes
                 </p>
-                <p className="text-xs text-spr-text-muted">
-                  Ghaziabad · Operations & Sales ERP
+                <p className="flex items-center gap-1 text-xs text-spr-text-muted">
+                  <MapPin className="h-3 w-3 text-spr-accent" />
+                  Ghaziabad, Uttar Pradesh
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <span className="hidden items-center gap-2 rounded-full border border-spr-border bg-spr-subtle px-3 py-1 text-xs font-medium text-spr-text-secondary sm:inline-flex">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    health?.status === "ok" ? "bg-spr-success" : "bg-spr-warning"
-                  }`}
-                />
-                API {health?.status === "ok" ? "Connected" : "Standby"}
-              </span>
-              <Link
-                href="/auth"
-                className="inline-flex items-center gap-2 rounded-lg bg-spr-accent px-4 py-2 text-sm font-medium text-spr-text-inverse transition hover:bg-spr-accent-hover"
-              >
-                Staff Portal
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+            <Link
+              href="/auth"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs font-medium text-spr-text-secondary transition hover:border-spr-accent hover:text-spr-text-primary"
+            >
+              <Lock className="h-3.5 w-3.5 text-spr-accent" />
+              Staff Portal
+            </Link>
           </div>
         </header>
 
-        <main className="mx-auto max-w-[var(--theme-content-width)] px-6 py-14">
+        <main className="mx-auto flex w-full max-w-[var(--theme-content-width)] flex-1 flex-col justify-center px-6 py-14 sm:py-20">
           <section className="grid gap-10 lg:grid-cols-12 lg:items-center">
             <div className="space-y-6 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-spr-border bg-spr-surface px-3.5 py-1.5 text-xs font-medium text-spr-text-secondary">
-                <ShieldCheck className="h-4 w-4 text-spr-accent" />
-                Sprint 1 Foundation · Construction & Procurement Control
+                <Clock className="h-3.5 w-3.5 text-spr-accent" />
+                Public Showcase · Coming Soon
               </div>
+
               <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-                Every bag of cement tracked. Every floor milestone connected to
-                sales.
+                Quality homes and commercial spaces across Ghaziabad.
               </h1>
+
               <p className="max-w-2xl text-base leading-relaxed text-spr-text-secondary sm:text-lg">
-                Unified real estate ERP engineered for SPR Infra Homes across
-                multi-story residential apartments (1–5 BHK) and commercial
-                shops in Ghaziabad.
+                SPR Infra Homes develops multi-story residential apartments
+                (1, 2, 3, 4 &amp; 5 BHK) and ground-floor commercial shops in
+                Ghaziabad, Uttar Pradesh. Our public website and project
+                showcase are currently under preparation and launching shortly.
               </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/auth"
-                  className="inline-flex items-center gap-2 rounded-xl bg-spr-inverse px-5 py-3 text-sm font-medium text-spr-text-inverse transition hover:opacity-90"
-                >
-                  Open Operations Portal
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a
-                  href="http://localhost:8000/docs"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-spr-border bg-spr-surface px-5 py-3 text-sm font-medium text-spr-text-primary transition hover:bg-spr-subtle"
-                >
-                  <ClipboardCheck className="h-4 w-4 text-spr-accent" />
-                  Backend API Docs
-                </a>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs text-spr-text-muted">
+                <span className="rounded-full border border-spr-border bg-spr-surface px-3 py-1.5 font-medium text-spr-text-secondary">
+                  1–5 BHK Residential Flats
+                </span>
+                <span className="rounded-full border border-spr-border bg-spr-surface px-3 py-1.5 font-medium text-spr-text-secondary">
+                  Ground-Floor Commercial Shops
+                </span>
+                <span className="rounded-full border border-spr-border bg-spr-surface px-3 py-1.5 font-medium text-spr-text-secondary">
+                  Ghaziabad, UP
+                </span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 shadow-[var(--theme-shadow-medium)] lg:col-span-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-spr-text-muted">
-                Platform Architecture Status
+            <div className="rounded-2xl border border-spr-border bg-spr-inverse p-7 text-spr-text-inverse shadow-[var(--theme-shadow-medium)] lg:col-span-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-spr-accent">
+                Coming Soon
               </p>
-              <div className="mt-4 space-y-3">
-                <div className="flex items-center justify-between rounded-xl bg-spr-subtle px-4 py-3 text-sm">
-                  <span className="text-spr-text-secondary">Backend API</span>
-                  <span className="font-mono text-xs font-semibold text-spr-text-primary">
-                    {health ? health.status.toUpperCase() : "OFFLINE"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-spr-subtle px-4 py-3 text-sm">
-                  <span className="text-spr-text-secondary">PostgreSQL</span>
-                  <span className="font-mono text-xs font-semibold text-spr-text-primary">
-                    {health ? health.database.toUpperCase() : "PENDING"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-spr-subtle px-4 py-3 text-sm">
-                  <span className="text-spr-text-secondary">Media Storage</span>
-                  <span className="font-mono text-xs font-semibold text-spr-text-primary">
-                    {health?.storage_ready ? "DOCKER VOLUME READY" : "STANDBY"}
-                  </span>
-                </div>
-              </div>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                Our Online Experience Is Launching Soon
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-spr-text-inverse/80">
+                We are putting the finishing touches on our digital home for
+                homebuyers, investors, and retail partners.
+              </p>
+
+              <ul className="mt-6 space-y-3 border-t border-spr-text-inverse/15 pt-5 text-sm text-spr-text-inverse/90">
+                {UPCOMING_HIGHLIGHTS.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-spr-accent" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </section>
 
-          <section className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {CAPABILITIES.map((item) => {
+          <section className="mt-14 grid gap-6 sm:grid-cols-3">
+            {OFFERINGS.map((item) => {
               const Icon = item.icon;
               return (
                 <article
@@ -157,7 +141,7 @@ export default async function HomePage() {
                   <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-spr-subtle text-spr-accent">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h2 className="text-base font-semibold">{item.title}</h2>
+                  <h3 className="text-base font-semibold">{item.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-spr-text-secondary">
                     {item.description}
                   </p>
@@ -166,6 +150,21 @@ export default async function HomePage() {
             })}
           </section>
         </main>
+
+        <footer className="border-t border-spr-border bg-spr-surface/70">
+          <div className="mx-auto flex max-w-[var(--theme-content-width)] flex-col items-start justify-between gap-2 px-6 py-5 text-xs text-spr-text-muted sm:flex-row sm:items-center">
+            <p>
+              SPR Infra Homes · Residential &amp; Commercial Developers ·
+              Ghaziabad, Uttar Pradesh
+            </p>
+            <Link
+              href="/auth"
+              className="font-medium text-spr-text-secondary transition hover:text-spr-text-primary"
+            >
+              Team Sign-In
+            </Link>
+          </div>
+        </footer>
       </div>
     </ThemeProvider>
   );

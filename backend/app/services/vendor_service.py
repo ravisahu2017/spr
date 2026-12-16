@@ -479,14 +479,17 @@ class VendorService:
             return ledger_map[vendor.id]
 
         total_po_value = 0.0
+        active_pos_count = 0
         for po in pos:
             if po.status == POStatus.CANCELLED.value:
                 continue
+            if not (po.vendor and po.vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value):
+                continue
             po_val = round(po.ordered_quantity * po.unit_rate, 2)
             total_po_value = round(total_po_value + po_val, 2)
-            if po.vendor and po.vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value:
-                row = ensure_supplier_row(po.vendor)
-                row["total_po_value"] = round(float(row["total_po_value"]) + po_val, 2)
+            active_pos_count += 1
+            row = ensure_supplier_row(po.vendor)
+            row["total_po_value"] = round(float(row["total_po_value"]) + po_val, 2)
 
         eligible_grns: list[EligibleGrnForBillingResponse] = []
         total_verified_grn_value = 0.0
@@ -500,17 +503,17 @@ class VendorService:
             already_billed = billed_by_grn.get(grn.id, 0.0)
             remaining_qty = round(max(0.0, grn.received_quantity - already_billed), 3)
 
-            if grn.verification_status == GRNVerificationStatus.VERIFIED.value:
+            if (
+                grn.verification_status == GRNVerificationStatus.VERIFIED.value
+                and linked_po.vendor
+                and linked_po.vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value
+            ):
                 grn_val = round(grn.received_quantity * linked_po.unit_rate, 2)
                 total_verified_grn_value = round(total_verified_grn_value + grn_val, 2)
-                if (
-                    linked_po.vendor
-                    and linked_po.vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value
-                ):
-                    row = ensure_supplier_row(linked_po.vendor)
-                    row["verified_grn_value"] = round(
-                        float(row["verified_grn_value"]) + grn_val, 2
-                    )
+                row = ensure_supplier_row(linked_po.vendor)
+                row["verified_grn_value"] = round(
+                    float(row["verified_grn_value"]) + grn_val, 2
+                )
 
             eligible_grns.append(
                 EligibleGrnForBillingResponse(
@@ -577,9 +580,7 @@ class VendorService:
             project_id=project.id,
             project_name=project.name,
             project_code=project.code,
-            active_pos_count=sum(
-                1 for po in pos if po.status != POStatus.CANCELLED.value
-            ),
+            active_pos_count=active_pos_count,
             total_po_value=total_po_value,
             total_verified_grn_value=total_verified_grn_value,
             total_invoiced_amount=round(

@@ -102,6 +102,7 @@ export function InventoryManagerClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const [modalMode, setModalMode] = useState<
     null | "boq" | "po" | "grn" | "consumption"
@@ -182,7 +183,7 @@ export function InventoryManagerClient({
   };
 
   const openModal = (mode: "boq" | "po" | "grn" | "consumption") => {
-    setError(null);
+    setModalError(null);
     setNotes("");
     setChallanFile(null);
     setModalMode(mode);
@@ -192,7 +193,7 @@ export function InventoryManagerClient({
     e.preventDefault();
     if (!board) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await upsertBoqBudget(board.project_id, {
         material_id: Number(matId),
@@ -204,7 +205,7 @@ export function InventoryManagerClient({
       await reloadProject(board.project_id);
       setModalMode(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to save BOQ.");
+      setModalError(err instanceof ApiError ? err.message : "Failed to save BOQ.");
     } finally {
       setSaving(false);
     }
@@ -214,11 +215,11 @@ export function InventoryManagerClient({
     e.preventDefault();
     if (!board) return;
     if (!vendorId) {
-      setError("Select an active Vendor from the Vendors directory first.");
+      setModalError("Select an active Vendor from the Vendors directory first.");
       return;
     }
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await createPurchaseOrder(board.project_id, {
         material_id: Number(matId),
@@ -232,7 +233,7 @@ export function InventoryManagerClient({
       setModalMode(null);
       setActiveTab("pos");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to create PO.");
+      setModalError(err instanceof ApiError ? err.message : "Failed to create PO.");
     } finally {
       setSaving(false);
     }
@@ -241,11 +242,11 @@ export function InventoryManagerClient({
   const handleGrnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!board || !challanFile) {
-      setError("Delivery challan / weighbridge slip photo is mandatory.");
+      setModalError("Delivery challan / weighbridge slip photo is mandatory.");
       return;
     }
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await recordGateGrn(board.project_id, {
         material_id: Number(matId),
@@ -260,7 +261,7 @@ export function InventoryManagerClient({
       setModalMode(null);
       setActiveTab("grns");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to record GRN.");
+      setModalError(err instanceof ApiError ? err.message : "Failed to record GRN.");
     } finally {
       setSaving(false);
     }
@@ -270,7 +271,7 @@ export function InventoryManagerClient({
     e.preventDefault();
     if (!board) return;
     setSaving(true);
-    setError(null);
+    setModalError(null);
     try {
       await logMaterialConsumption(board.project_id, {
         material_id: Number(matId),
@@ -283,7 +284,7 @@ export function InventoryManagerClient({
       setModalMode(null);
       setActiveTab("consumption");
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : "Failed to log consumption."
       );
     } finally {
@@ -786,6 +787,13 @@ export function InventoryManagerClient({
               </button>
             </div>
 
+            {modalError && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
             {modalMode === "boq" && (
               <form onSubmit={handleBoqSubmit} className="mt-4 space-y-3">
                 <select
@@ -800,34 +808,49 @@ export function InventoryManagerClient({
                   ))}
                 </select>
                 <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    required
-                    value={estQty}
-                    onChange={(e) => setEstQty(e.target.value)}
-                    placeholder="Est. Qty"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={estRate}
-                    onChange={(e) => setEstRate(e.target.value)}
-                    placeholder="Rate ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={reorderThreshold}
-                    onChange={(e) => setReorderThreshold(e.target.value)}
-                    placeholder="Min Alert"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Est. Qty *
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      required
+                      value={estQty}
+                      onChange={(e) => setEstQty(e.target.value)}
+                      placeholder="Est. Qty"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Est. Rate (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={estRate}
+                      onChange={(e) => setEstRate(e.target.value)}
+                      placeholder="Rate ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Min Stock Alert
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={reorderThreshold}
+                      onChange={(e) => setReorderThreshold(e.target.value)}
+                      placeholder="Min Alert"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -882,31 +905,46 @@ export function InventoryManagerClient({
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="number"
-                    min={0.01}
-                    step="0.01"
-                    required
-                    value={orderedQty}
-                    onChange={(e) => setOrderedQty(e.target.value)}
-                    placeholder="Qty"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={unitRate}
-                    onChange={(e) => setUnitRate(e.target.value)}
-                    placeholder="Rate ₹"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="date"
-                    value={expectedDate}
-                    onChange={(e) => setExpectedDate(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Order Qty *
+                    </label>
+                    <input
+                      type="number"
+                      min={0.01}
+                      step="0.01"
+                      required
+                      value={orderedQty}
+                      onChange={(e) => setOrderedQty(e.target.value)}
+                      placeholder="Qty"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Unit Rate (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={unitRate}
+                      onChange={(e) => setUnitRate(e.target.value)}
+                      placeholder="Rate ₹"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Expected Delivery
+                    </label>
+                    <input
+                      type="date"
+                      value={expectedDate}
+                      onChange={(e) => setExpectedDate(e.target.value)}
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -947,8 +985,8 @@ export function InventoryManagerClient({
                     .filter((p) => p.status !== "cancelled")
                     .map((p) => (
                       <option key={p.id} value={String(p.id)}>
-                        {p.po_number} · {p.material_name} ({p.ordered_quantity}{" "}
-                        {p.material_unit})
+                        {p.po_number} · {p.vendor_name} · {p.material_name} (
+                        {p.ordered_quantity} {p.material_unit})
                       </option>
                     ))}
                 </select>
@@ -964,31 +1002,46 @@ export function InventoryManagerClient({
                   ))}
                 </select>
                 <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="number"
-                    min={0.01}
-                    step="0.01"
-                    required
-                    value={receivedQty}
-                    onChange={(e) => setReceivedQty(e.target.value)}
-                    placeholder="Recv Qty"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={challanNo}
-                    onChange={(e) => setChallanNo(e.target.value)}
-                    placeholder="Challan #"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    value={vehicleNo}
-                    onChange={(e) => setVehicleNo(e.target.value)}
-                    placeholder="Vehicle #"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Received Qty *
+                    </label>
+                    <input
+                      type="number"
+                      min={0.01}
+                      step="0.01"
+                      required
+                      value={receivedQty}
+                      onChange={(e) => setReceivedQty(e.target.value)}
+                      placeholder="Recv Qty"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Challan # *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={challanNo}
+                      onChange={(e) => setChallanNo(e.target.value)}
+                      placeholder="Challan #"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Vehicle #
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleNo}
+                      onChange={(e) => setVehicleNo(e.target.value)}
+                      placeholder="Vehicle #"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-spr-border bg-spr-subtle p-3 text-sm font-medium">
                   <Camera className="h-4 w-4 text-spr-accent" />
@@ -1048,35 +1101,50 @@ export function InventoryManagerClient({
                   })}
                 </select>
                 <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="date"
-                    required
-                    value={consDate}
-                    onChange={(e) => setConsDate(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0.01}
-                    step="0.01"
-                    required
-                    value={consQty}
-                    onChange={(e) => setConsQty(e.target.value)}
-                    placeholder="Qty Used"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <select
-                    value={floorId}
-                    onChange={(e) => setFloorId(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  >
-                    <option value="">Project-Wide</option>
-                    {floors.map((f) => (
-                      <option key={f.id} value={String(f.id)}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={consDate}
+                      onChange={(e) => setConsDate(e.target.value)}
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Qty Used *
+                    </label>
+                    <input
+                      type="number"
+                      min={0.01}
+                      step="0.01"
+                      required
+                      value={consQty}
+                      onChange={(e) => setConsQty(e.target.value)}
+                      placeholder="Qty Used"
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Floor / Scope
+                    </label>
+                    <select
+                      value={floorId}
+                      onChange={(e) => setFloorId(e.target.value)}
+                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    >
+                      <option value="">Project-Wide</option>
+                      {floors.map((f) => (
+                        <option key={f.id} value={String(f.id)}>
+                          {f.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <input
                   type="text"

@@ -6,6 +6,7 @@ from app.db.models.contractor_work_order import WorkOrderStatus
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.project import ProjectStatus
 from app.db.models.user import User, UserRole
+from app.db.models.vendor_bill import VendorBillStatus, VendorBillType
 from app.db.repositories.project_milestone_repository import ProjectMilestoneRepository
 from app.db.repositories.project_repository import ProjectRepository
 from app.db.repositories.site_photo_repository import SitePhotoRepository
@@ -19,12 +20,13 @@ from app.models.dashboard import (
 from app.services.contractor_service import ContractorService
 from app.services.inventory_service import InventoryService
 from app.services.rbac_service import RBACService
+from app.services.vendor_service import VendorService
 
 KEY_STOCK_CATEGORIES = {"Cement", "Steel", "Masonry"}
 
 
 class DashboardService:
-    """Executive Phase 1 Owner Dashboard aggregation across all Ghaziabad projects."""
+    """Executive Owner Dashboard aggregation across all Ghaziabad projects."""
 
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -33,6 +35,7 @@ class DashboardService:
         self.photos = SitePhotoRepository(db)
         self.inventory = InventoryService(db)
         self.contractors = ContractorService(db)
+        self.vendors = VendorService(db)
 
     def get_owner_dashboard(self, user: User) -> OwnerDashboardResponse:
         RBACService.require_roles(user, (UserRole.OWNER,))
@@ -47,6 +50,7 @@ class DashboardService:
         total_boq_and_wo_budget = 0.0
         total_material_spend = 0.0
         total_contractor_paid = 0.0
+        total_vendor_paid = 0.0
         total_low_stock = 0
         total_overruns = 0
         total_pending_grns = 0
@@ -74,7 +78,7 @@ class DashboardService:
             )
             po_rate_by_id = {po.id: po.unit_rate for po in pos}
             boq_rate_by_mat = {b.material_id: b.estimated_unit_rate for b in boqs}
-            mat_spend = round(
+            grn_spend = round(
                 sum(
                     g.received_quantity
                     * (
@@ -89,6 +93,33 @@ class DashboardService:
             )
 
             cont_board = self.contractors.get_project_contractor_board(project.id, user)
+            vendor_board = self.vendors.get_project_vendor_board(project.id, user)
+
+            vendor_invoice_paid = sum(
+                b.amount_paid
+                for b in vendor_board.bills
+                if b.bill_type == VendorBillType.INVOICE
+                and b.status != VendorBillStatus.REJECTED
+            )
+            vendor_advance_paid = sum(
+                b.amount_paid
+                for b in vendor_board.bills
+                if b.bill_type == VendorBillType.ADVANCE
+                and b.status != VendorBillStatus.REJECTED
+            )
+            vendor_advance_adjusted = sum(
+                b.advance_adjusted
+                for b in vendor_board.bills
+                if b.bill_type == VendorBillType.INVOICE
+                and b.status != VendorBillStatus.REJECTED
+            )
+            unadjusted_vendor_advances = max(
+                0.0, vendor_advance_paid - vendor_advance_adjusted
+            )
+            mat_spend = round(
+                max(grn_spend, vendor_invoice_paid) + unadjusted_vendor_advances, 2
+            )
+
             wo_value = round(
                 sum(
                     wo.contract_amount
@@ -100,7 +131,7 @@ class DashboardService:
             proj_est_budget = round(boq_budget + wo_value, 2)
             proj_spend = round(mat_spend + cont_board.total_paid_amount, 2)
 
-            actionable_bills = [
+            actionable_contractor_bills = [
                 b
                 for b in cont_board.bills
                 if b.status
@@ -111,13 +142,30 @@ class DashboardService:
                 }
                 and b.balance_remaining > 0
             ]
+            actionable_vendor_bills = [
+                b
+                for b in vendor_board.bills
+                if b.status
+                in {
+                    VendorBillStatus.PENDING_APPROVAL,
+                    VendorBillStatus.APPROVED,
+                    VendorBillStatus.PARTIALLY_PAID,
+                }
+                and b.balance_remaining > 0
+            ]
+            proj_pending_bills_count = len(actionable_contractor_bills) + len(
+                actionable_vendor_bills
+            )
             proj_pending_bills_amt = round(
-                sum(b.balance_remaining for b in actionable_bills), 2
+                sum(b.balance_remaining for b in actionable_contractor_bills)
+                + sum(b.balance_remaining for b in actionable_vendor_bills),
+                2,
             )
 
             total_boq_and_wo_budget += proj_est_budget
             total_material_spend += mat_spend
             total_contractor_paid += cont_board.total_paid_amount
+            total_vendor_paid += vendor_board.total_paid_amount
             total_low_stock += inv_board.low_stock_alerts_count
             total_overruns += inv_board.boq_overrun_alerts_count
             total_pending_grns += inv_board.pending_grns_count
@@ -139,10 +187,11 @@ class DashboardService:
                     total_estimated_budget=proj_est_budget,
                     material_procurement_spend=mat_spend,
                     contractor_paid_amount=cont_board.total_paid_amount,
+                    vendor_paid_amount=vendor_board.total_paid_amount,
                     total_expenditure_to_date=proj_spend,
                     low_stock_alerts_count=inv_board.low_stock_alerts_count,
                     boq_overrun_alerts_count=inv_board.boq_overrun_alerts_count,
-                    pending_bills_count=len(actionable_bills),
+                    pending_bills_count=proj_pending_bills_count,
                     pending_bills_amount=proj_pending_bills_amt,
                 )
             )
@@ -170,11 +219,12 @@ class DashboardService:
                         )
                     )
 
-            for bill in actionable_bills:
+            for bill in actionable_contractor_bills:
                 pending_bills.append(
                     PendingBillSummary(
                         bill_id=bill.id,
                         bill_number=bill.bill_number,
+                        bill_category="contractor",
                         project_id=project.id,
                         project_code=project.code,
                         vendor_name=bill.vendor_name,
@@ -185,6 +235,27 @@ class DashboardService:
                         status=bill.status,
                         milestone_label=bill.milestone_label,
                         milestone_gate_passed=bill.milestone_gate_passed,
+                    )
+                )
+
+            for vbill in actionable_vendor_bills:
+                pending_bills.append(
+                    PendingBillSummary(
+                        bill_id=vbill.id,
+                        bill_number=vbill.bill_number,
+                        bill_category="vendor",
+                        project_id=project.id,
+                        project_code=project.code,
+                        vendor_name=vbill.vendor_name,
+                        bill_type=vbill.bill_type,
+                        bill_date=vbill.bill_date,
+                        net_payable=vbill.net_payable,
+                        balance_remaining=vbill.balance_remaining,
+                        status=vbill.status,
+                        milestone_label=f"PO: {vbill.po_number}"
+                        if vbill.po_number
+                        else "Supplier Bill",
+                        milestone_gate_passed=True,
                     )
                 )
 
@@ -243,6 +314,7 @@ class DashboardService:
             ),
             total_material_spend=round(total_material_spend, 2),
             total_contractor_paid=round(total_contractor_paid, 2),
+            total_vendor_paid=round(total_vendor_paid, 2),
             total_low_stock_alerts=total_low_stock,
             total_boq_overruns=total_overruns,
             total_pending_bills_count=len(pending_bills),

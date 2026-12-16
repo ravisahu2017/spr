@@ -536,8 +536,8 @@ export function CollectionsManagerClient({
           {board.demand_letters.length === 0 ? (
             <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 text-sm text-spr-text-secondary">
               No Demand Letters issued yet. Click &quot;Sync Milestone
-              Demands&quot; after Sprint 1 construction milestones reach 100%
-              verified, or assign CLP schedules in Unit Sales Matrix.
+              Demands&quot; after construction milestones reach 100% and are
+              Owner-verified, or assign CLP schedules in Unit Sales Matrix.
             </div>
           ) : (
             board.demand_letters.map((d) => {

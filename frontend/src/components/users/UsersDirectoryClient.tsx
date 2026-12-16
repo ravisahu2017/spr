@@ -88,7 +88,7 @@ export function UsersDirectoryClient({
 
         <form
           onSubmit={handleCreate}
-          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6"
         >
           <input
             type="text"
@@ -124,15 +124,16 @@ export function UsersDirectoryClient({
               </option>
             ))}
           </select>
-          <div className="flex gap-2">
+          <div className="flex gap-2 lg:col-span-2">
             <input
               type="password"
               required
               minLength={6}
+              aria-label="Initial password (6+ characters)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password (6+)"
-              className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
+              placeholder="Password (6+ chars)"
+              className="min-w-[140px] flex-1 rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
             />
             <button
               type="submit"
