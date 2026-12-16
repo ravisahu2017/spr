@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.models.user import User
 from app.db.session import get_db
 from app.models.construction import (
+    ConstructionStageCreateRequest,
     ConstructionStageResponse,
+    ConstructionStageUpdateRequest,
     ProjectConstructionBoardResponse,
     ProjectMilestoneResponse,
     SitePhotoResponse,
@@ -26,12 +28,52 @@ router = APIRouter(prefix="/construction", tags=["construction"])
 
 @router.get("/stages", response_model=list[ConstructionStageResponse])
 def list_stages(
-    _: User = Depends(get_current_user),
+    include_inactive: bool = Query(default=False),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[ConstructionStageResponse]:
     """List standardized project-level and floor-wise construction stages."""
-    stages = ConstructionService(db).list_stages()
+    stages = ConstructionService(db).list_stages(
+        include_inactive=include_inactive, user=current_user
+    )
     return [to_stage_response(stage) for stage in stages]
+
+
+@router.post(
+    "/stages",
+    response_model=ConstructionStageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_stage(
+    payload: ConstructionStageCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConstructionStageResponse:
+    """Create a custom standardized construction stage (Owner only)."""
+    stage = ConstructionService(db).create_stage(payload, current_user)
+    return to_stage_response(stage)
+
+
+@router.patch("/stages/{stage_id}", response_model=ConstructionStageResponse)
+def update_stage(
+    stage_id: int,
+    payload: ConstructionStageUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConstructionStageResponse:
+    """Edit, reorder, or deactivate a standardized construction stage (Owner only)."""
+    stage = ConstructionService(db).update_stage(stage_id, payload, current_user)
+    return to_stage_response(stage)
+
+
+@router.delete("/stages/{stage_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_stage(
+    stage_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Safely delete an unreferenced construction stage (Owner only)."""
+    ConstructionService(db).delete_stage(stage_id, current_user)
 
 
 @router.get(

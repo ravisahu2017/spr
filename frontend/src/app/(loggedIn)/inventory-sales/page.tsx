@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { fetchCurrentUserServer } from "@/controllers/authController";
+import { fetchConstructionStages } from "@/controllers/constructionController";
+import { fetchMasterOptions } from "@/controllers/masterController";
 import { fetchProjects } from "@/controllers/projectController";
 import { fetchPaymentPlanTemplates } from "@/controllers/salesController";
 import { fetchProjectUnitMatrix } from "@/controllers/unitController";
@@ -43,10 +45,13 @@ export default async function InventorySalesPage({
     );
   }
 
-  const [projects, paymentPlanTemplates] = await Promise.all([
-    fetchProjects(token),
-    fetchPaymentPlanTemplates(token),
-  ]);
+  const [projects, paymentPlanTemplates, masterOptions, activeStages] =
+    await Promise.all([
+      fetchProjects(token),
+      fetchPaymentPlanTemplates(token),
+      fetchMasterOptions(undefined, token),
+      fetchConstructionStages(false, token),
+    ]);
   const { projectId } = await searchParams;
   const selected = resolveActiveProject(
     projects,
@@ -64,6 +69,8 @@ export default async function InventorySalesPage({
         projects={projects}
         initialMatrix={initialMatrix}
         initialTemplates={paymentPlanTemplates}
+        masterOptions={masterOptions}
+        activeStages={activeStages}
         userRole={user.role}
       />
     </ErrorBoundary>

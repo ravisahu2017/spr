@@ -16,7 +16,9 @@ from app.db.repositories.site_photo_repository import SitePhotoRepository
 from app.db.repositories.site_progress_log_repository import SiteProgressLogRepository
 from app.db.seed_data import STANDARD_CONSTRUCTION_STAGES
 from app.models.construction import (
+    ConstructionStageCreateRequest,
     ConstructionStageResponse,
+    ConstructionStageUpdateRequest,
     ProjectConstructionBoardResponse,
     ProjectMilestoneResponse,
     SitePhotoResponse,
@@ -39,6 +41,7 @@ def to_stage_response(stage: ConstructionStage) -> ConstructionStageResponse:
         scope=StageScope(stage.scope),
         sequence_order=stage.sequence_order,
         is_default=stage.is_default,
+        is_active=getattr(stage, "is_active", True),
     )
 
 
@@ -121,9 +124,9 @@ class ConstructionService:
 
     def ensure_default_stages(self) -> list[ConstructionStage]:
         """Idempotently populate standardized construction stages."""
-        existing = self.stages.list_ordered()
+        existing = self.stages.list_ordered(active_only=False)
         if existing:
-            return existing
+            return self.stages.list_ordered(active_only=True)
 
         created: list[ConstructionStage] = []
         for stage_def in STANDARD_CONSTRUCTION_STAGES:
@@ -135,13 +138,105 @@ class ConstructionService:
                             scope=str(stage_def["scope"]),
                             sequence_order=int(stage_def["sequence_order"]),
                             is_default=True,
+                            is_active=True,
                         )
                     )
                 )
-        return self.stages.list_ordered()
+        return self.stages.list_ordered(active_only=True)
 
-    def list_stages(self) -> list[ConstructionStage]:
-        return self.ensure_default_stages()
+    def list_stages(
+        self, include_inactive: bool = False, user: User | None = None
+    ) -> list[ConstructionStage]:
+        if include_inactive:
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Only Owner can view inactive construction stages.",
+                )
+            RBACService.require_roles(user, (UserRole.OWNER,))
+        stages = self.ensure_default_stages()
+        if include_inactive:
+            return self.stages.list_ordered(active_only=False)
+        return stages
+
+    def create_stage(
+        self, payload: ConstructionStageCreateRequest, user: User
+    ) -> ConstructionStage:
+        RBACService.require_roles(user, (UserRole.OWNER,))
+        name = payload.name.strip()
+        if self.stages.get_by_name(name):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Construction stage '{name}' already exists.",
+            )
+        return self.stages.create(
+            ConstructionStage(
+                name=name,
+                scope=payload.scope.value,
+                sequence_order=payload.sequence_order,
+                is_default=False,
+                is_active=True,
+            )
+        )
+
+    def update_stage(
+        self, stage_id: int, payload: ConstructionStageUpdateRequest, user: User
+    ) -> ConstructionStage:
+        RBACService.require_roles(user, (UserRole.OWNER,))
+        stage = self.stages.get(stage_id)
+        if not stage:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Construction stage not found.",
+            )
+        if payload.is_active is False and stage.is_active:
+            active_stages = self.stages.list_ordered(active_only=True)
+            if len(active_stages) <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Cannot deactivate the last active construction stage.",
+                )
+        updates: dict[str, object] = {}
+        if payload.name is not None:
+            cleaned_name = payload.name.strip()
+            existing = self.stages.get_by_name(cleaned_name)
+            if existing and existing.id != stage.id:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Construction stage '{cleaned_name}' already exists.",
+                )
+            updates["name"] = cleaned_name
+        if payload.scope is not None:
+            updates["scope"] = payload.scope.value
+        if payload.sequence_order is not None:
+            updates["sequence_order"] = payload.sequence_order
+        if payload.is_active is not None:
+            updates["is_active"] = payload.is_active
+        return self.stages.update(stage, updates)
+
+    def delete_stage(self, stage_id: int, user: User) -> None:
+        RBACService.require_roles(user, (UserRole.OWNER,))
+        stage = self.stages.get(stage_id)
+        if not stage:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Construction stage not found.",
+            )
+        if stage.is_active and len(self.stages.list_ordered(active_only=True)) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Cannot delete the last active construction stage.",
+            )
+        refs = self.stages.count_references(stage)
+        if refs > 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"Construction stage '{stage.name}' is used by {refs} milestone or "
+                    "payment plan template row(s). Deactivate it instead of deleting."
+                ),
+            )
+        self.stages.delete(stage)
 
     def initialize_project_milestones(self, project_id: int) -> list[ProjectMilestone]:
         """Create any missing project-level and floor-wise milestones for a project."""

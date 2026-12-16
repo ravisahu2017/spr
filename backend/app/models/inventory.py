@@ -15,6 +15,16 @@ class MaterialCreateRequest(BaseModel):
     default_reorder_level: float = Field(default=0.0, ge=0)
 
 
+class MaterialUpdateRequest(BaseModel):
+    """Owner payload to edit or deactivate a material in the catalog."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    category: str | None = Field(default=None, min_length=2, max_length=60)
+    unit: str | None = Field(default=None, min_length=1, max_length=24)
+    default_reorder_level: float | None = Field(default=None, ge=0)
+    is_active: bool | None = None
+
+
 class MaterialResponse(BaseModel):
     """Serialized construction material catalog entry."""
 

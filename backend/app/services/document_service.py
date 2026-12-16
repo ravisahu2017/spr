@@ -8,7 +8,7 @@ from app.db.models.buyer import Buyer
 from app.db.models.buyer_payment import BuyerPayment
 from app.db.models.generated_document import GeneratedDocument, LegalDocumentType
 from app.db.models.project import Project
-from app.db.models.unit import Unit, UnitStatus, UnitType
+from app.db.models.unit import Unit, UnitStatus
 from app.db.models.unit_cost_sheet import UnitCostSheet
 from app.db.models.unit_payment_schedule import UnitPaymentSchedule
 from app.db.models.user import User, UserRole
@@ -311,7 +311,7 @@ class DocumentService:
                     unit_id=u.id,
                     unit_number=u.unit_number,
                     floor_name=u.floor.name if u.floor else "",
-                    unit_type=UnitType(u.unit_type),
+                    unit_type=u.unit_type,
                     unit_status=UnitStatus(u.status),
                     has_buyer_kyc=buyer is not None,
                     buyer_name=buyer.full_name if buyer else u.buyer_name_ref,

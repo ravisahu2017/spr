@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { fetchCurrentUserServer } from "@/controllers/authController";
+import { fetchMasterOptions } from "@/controllers/masterController";
 import { fetchProjects } from "@/controllers/projectController";
 import {
   fetchProjectVendorBoard,
@@ -44,9 +45,10 @@ export default async function VendorsPage({
     );
   }
 
-  const [projects, suppliers] = await Promise.all([
+  const [projects, suppliers, masterOptions] = await Promise.all([
     fetchProjects(token),
     fetchSuppliers(token),
+    fetchMasterOptions({ category: "payment_mode" }, token),
   ]);
 
   const { projectId } = await searchParams;
@@ -65,6 +67,7 @@ export default async function VendorsPage({
       projects={projects}
       initialSuppliers={suppliers}
       initialBoard={initialBoard}
+      masterOptions={masterOptions}
       userRole={user.role}
     />
   );

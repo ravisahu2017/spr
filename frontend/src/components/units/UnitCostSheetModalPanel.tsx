@@ -11,6 +11,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
+import { optionsByCategory } from "@/controllers/masterController";
 import {
   assignUnitPaymentSchedule,
   createUnitCostSheet,
@@ -18,6 +19,7 @@ import {
   fetchUnitSalesDetail,
 } from "@/controllers/salesController";
 import {
+  MasterOption,
   PaymentPlanTemplateItem,
   UnitItem,
   UnitSalesDetail,
@@ -29,13 +31,26 @@ function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
+const FALLBACK_GST_PRESETS = [
+  { label: "5% Flat", value: "5" },
+  { label: "12% Shop", value: "12" },
+  { label: "0% Ready/OC", value: "0" },
+];
+
 export function UnitCostSheetModalPanel({
   unit,
   templates,
+  masterOptions = [],
 }: {
   unit: UnitItem;
   templates: PaymentPlanTemplateItem[];
+  masterOptions?: MasterOption[];
 }) {
+  const dbGstSlabs = optionsByCategory(masterOptions, "gst_slab");
+  const gstPresets =
+    dbGstSlabs.length > 0
+      ? dbGstSlabs.map((o) => ({ label: o.label, value: o.code }))
+      : FALLBACK_GST_PRESETS;
   const [salesDetail, setSalesDetail] = useState<UnitSalesDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingSheet, setSavingSheet] = useState(false);
@@ -340,13 +355,9 @@ export function UnitCostSheetModalPanel({
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="text-spr-text-muted">GST Presets:</span>
-          {[
-            { label: "5% Flat", value: "5" },
-            { label: "12% Shop", value: "12" },
-            { label: "0% Ready/OC", value: "0" },
-          ].map((preset) => (
+          {gstPresets.map((preset) => (
             <button
-              key={preset.label}
+              key={preset.value}
               type="button"
               onClick={() => setGstPercentage(preset.value)}
               className={`rounded-lg border px-2 py-0.5 font-medium ${

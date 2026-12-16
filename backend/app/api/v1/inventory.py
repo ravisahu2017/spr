@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -12,6 +12,7 @@ from app.models.inventory import (
     MaterialConsumptionResponse,
     MaterialCreateRequest,
     MaterialResponse,
+    MaterialUpdateRequest,
     ProjectInventoryBoardResponse,
     PurchaseOrderCreateRequest,
     PurchaseOrderResponse,
@@ -30,11 +31,14 @@ router = APIRouter(prefix="/inventory", tags=["inventory"])
 
 @router.get("/materials", response_model=list[MaterialResponse])
 def list_materials(
-    _: User = Depends(get_current_user),
+    include_inactive: bool = Query(default=False),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[MaterialResponse]:
     """List standardized construction materials catalog."""
-    materials = InventoryService(db).list_materials()
+    materials = InventoryService(db).list_materials(
+        include_inactive=include_inactive, user=current_user
+    )
     return [to_material_response(m) for m in materials]
 
 
@@ -47,6 +51,28 @@ def create_material(
     """Add a material to the standardized catalog (Owner / Accounts & Sales)."""
     material = InventoryService(db).create_material(payload, current_user)
     return to_material_response(material)
+
+
+@router.patch("/materials/{material_id}", response_model=MaterialResponse)
+def update_material(
+    material_id: int,
+    payload: MaterialUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MaterialResponse:
+    """Edit or deactivate a material in the standardized catalog (Owner only)."""
+    material = InventoryService(db).update_material(material_id, payload, current_user)
+    return to_material_response(material)
+
+
+@router.delete("/materials/{material_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_material(
+    material_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Safely delete an unreferenced material from the catalog (Owner only)."""
+    InventoryService(db).delete_material(material_id, current_user)
 
 
 @router.get("/projects/{project_id}", response_model=ProjectInventoryBoardResponse)

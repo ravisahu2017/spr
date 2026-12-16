@@ -259,15 +259,9 @@ export interface ProjectInventoryBoard {
   recent_consumptions: MaterialConsumptionItem[];
 }
 
-export type VendorType =
-  | "civil_contractor"
-  | "electrical_contractor"
-  | "plumbing_contractor"
-  | "flooring_contractor"
-  | "material_supplier"
-  | "other";
+export type VendorType = string;
 
-export type ContractorTradeType = Exclude<VendorType, "material_supplier">;
+export type ContractorTradeType = string;
 
 export type WorkOrderStatus = "active" | "completed" | "cancelled";
 
@@ -284,7 +278,7 @@ export type ContractorBillStatus =
   | "paid"
   | "rejected";
 
-export type ContractorPaymentMode = "neft_rtgs" | "cheque" | "upi" | "cash";
+export type ContractorPaymentMode = string;
 
 export interface VendorContractor {
   id: number;
@@ -665,13 +659,7 @@ export interface ApiErrorPayload {
   message?: string;
 }
 
-export type UnitType =
-  | "1_bhk"
-  | "2_bhk"
-  | "3_bhk"
-  | "4_bhk"
-  | "5_bhk"
-  | "shop";
+export type UnitType = string;
 
 export type UnitStatus = "available" | "on_hold" | "booked" | "sold";
 
@@ -1174,4 +1162,79 @@ export interface ProjectDocumentCenter {
   project_code: string;
   units: UnitDocumentReadinessItem[];
   documents: GeneratedDocumentItem[];
+}
+
+export type MasterCategory =
+  | "contractor_trade"
+  | "unit_type"
+  | "unit_facing"
+  | "payment_mode"
+  | "hold_duration"
+  | "gst_slab"
+  | "material_category"
+  | "material_unit";
+
+export interface MasterOption {
+  id: number;
+  category: MasterCategory;
+  code: string;
+  label: string;
+  description: string | null;
+  sort_order: number;
+  is_default: boolean;
+  is_active: boolean;
+  updated_at: string;
+}
+
+export interface MasterOptionCreatePayload {
+  category: MasterCategory;
+  code: string;
+  label: string;
+  description?: string | null;
+  sort_order?: number;
+}
+
+export interface MasterOptionUpdatePayload {
+  label?: string;
+  description?: string | null;
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface MaterialCreatePayload {
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  default_reorder_level: number;
+}
+
+export interface MaterialUpdatePayload {
+  name?: string;
+  category?: string;
+  unit?: string;
+  default_reorder_level?: number;
+  is_active?: boolean;
+}
+
+export interface ConstructionStageItem {
+  id: number;
+  name: string;
+  scope: StageScope;
+  sequence_order: number;
+  is_default: boolean;
+  is_active: boolean;
+}
+
+export interface ConstructionStageCreatePayload {
+  name: string;
+  scope: StageScope;
+  sequence_order: number;
+}
+
+export interface ConstructionStageUpdatePayload {
+  name?: string;
+  scope?: StageScope;
+  sequence_order?: number;
+  is_active?: boolean;
 }

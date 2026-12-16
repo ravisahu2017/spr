@@ -14,6 +14,7 @@ from app.db.models.demand_letter import DemandLetter, DemandLetterStatus
 from app.db.models.faq_item import FaqItem, FaqModule
 from app.db.models.generated_document import GeneratedDocument, LegalDocumentType
 from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
+from app.db.models.master_option import MasterCategory, MasterOption
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.payment_plan_milestone import PaymentPlanMilestone
@@ -63,6 +64,8 @@ __all__ = [
     "GeneratedDocument",
     "GoodsReceiptNote",
     "LegalDocumentType",
+    "MasterCategory",
+    "MasterOption",
     "Material",
     "MaterialConsumption",
     "MilestoneStatus",

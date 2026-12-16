@@ -1,4 +1,7 @@
 import {
+  ConstructionStageCreatePayload,
+  ConstructionStageItem,
+  ConstructionStageUpdatePayload,
   ProjectConstructionBoard,
   ProjectMilestone,
   SitePhoto,
@@ -13,6 +16,43 @@ function serverHeaders(sessionToken?: string): HeadersInit | undefined {
     Authorization: `Bearer ${sessionToken}`,
     "X-Session-Token": sessionToken,
   };
+}
+
+export async function fetchConstructionStages(
+  includeInactive = false,
+  sessionToken?: string
+): Promise<ConstructionStageItem[]> {
+  const qs = includeInactive ? "?include_inactive=true" : "";
+  return backendApi.get<ConstructionStageItem[]>(
+    `/api/v1/construction/stages${qs}`,
+    {
+      headers: serverHeaders(sessionToken),
+      cache: "no-store",
+    }
+  );
+}
+
+export async function createConstructionStage(
+  payload: ConstructionStageCreatePayload
+): Promise<ConstructionStageItem> {
+  return backendApi.post<ConstructionStageItem>(
+    "/api/v1/construction/stages",
+    payload
+  );
+}
+
+export async function updateConstructionStage(
+  stageId: number,
+  payload: ConstructionStageUpdatePayload
+): Promise<ConstructionStageItem> {
+  return backendApi.patch<ConstructionStageItem>(
+    `/api/v1/construction/stages/${stageId}`,
+    payload
+  );
+}
+
+export async function deleteConstructionStage(stageId: number): Promise<void> {
+  await backendApi.delete<void>(`/api/v1/construction/stages/${stageId}`);
 }
 
 export async function fetchProjectConstructionBoard(

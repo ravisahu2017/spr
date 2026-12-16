@@ -1,7 +1,6 @@
 from datetime import date, datetime
 from pydantic import BaseModel, Field
 
-from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.vendor_bill import VendorBillStatus, VendorBillType
 from app.models.inventory import PurchaseOrderResponse
@@ -117,7 +116,7 @@ class VendorPaymentCreateRequest(BaseModel):
     bill_id: int
     payment_date: date
     amount_paid: float = Field(gt=0)
-    payment_mode: ContractorPaymentMode
+    payment_mode: str = Field(min_length=2, max_length=32)
     reference_number: str | None = Field(default=None, max_length=80)
     notes: str | None = Field(default=None, max_length=1000)
 
@@ -135,7 +134,7 @@ class VendorPaymentResponse(BaseModel):
     vendor_invoice_number: str
     payment_date: date
     amount_paid: float
-    payment_mode: ContractorPaymentMode
+    payment_mode: str
     reference_number: str | None = None
     recorded_by_name: str
     notes: str | None = None

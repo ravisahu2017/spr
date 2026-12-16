@@ -15,6 +15,7 @@ import {
   LogOut,
   Menu,
   Package,
+  SlidersHorizontal,
   Truck,
   Users,
   X,
@@ -97,6 +98,12 @@ const PROJECT_NAV_ITEMS: NavItem[] = [
 ];
 
 const UTILITY_NAV_ITEMS: NavItem[] = [
+  {
+    label: "Master Data",
+    href: "/masters",
+    icon: SlidersHorizontal,
+    roles: ["owner"],
+  },
   {
     label: "Staff & Roles",
     href: "/users",

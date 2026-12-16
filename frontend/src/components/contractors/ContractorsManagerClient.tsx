@@ -30,12 +30,13 @@ import {
   rejectContractorBill,
   updateVendor,
 } from "@/controllers/contractorController";
+import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
   ContractorBill,
   ContractorBillStatus,
   ContractorBillType,
   ContractorPaymentMode,
-  ContractorTradeType,
+  MasterOption,
   ProjectContractorBoard,
   ProjectMilestone,
   ProjectSummary,
@@ -45,16 +46,12 @@ import {
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
 
-const CONTRACTOR_TRADE_LABELS: Record<ContractorTradeType, string> = {
+const FALLBACK_TRADE_LABELS: Record<string, string> = {
   civil_contractor: "Civil Contractor",
   electrical_contractor: "Electrical Contractor",
   plumbing_contractor: "Plumbing Contractor",
   flooring_contractor: "Flooring Contractor",
   other: "Other",
-};
-
-const VENDOR_TYPE_LABELS: Record<VendorType, string> = {
-  ...CONTRACTOR_TRADE_LABELS,
   material_supplier: "Material Supplier",
 };
 
@@ -85,7 +82,7 @@ const BILL_TYPE_LABELS: Record<ContractorBillType, string> = {
   retention_release: "Retention Release",
 };
 
-const MODE_LABELS: Record<ContractorPaymentMode, string> = {
+const FALLBACK_MODE_LABELS: Record<string, string> = {
   neft_rtgs: "NEFT / RTGS",
   cheque: "Cheque",
   upi: "UPI",
@@ -103,14 +100,37 @@ export function ContractorsManagerClient({
   initialVendors,
   initialBoard,
   initialMilestones,
+  masterOptions = [],
   userRole,
 }: {
   projects: ProjectSummary[];
   initialVendors: VendorContractor[];
   initialBoard: ProjectContractorBoard | null;
   initialMilestones: ProjectMilestone[];
+  masterOptions?: MasterOption[];
   userRole: UserRole;
 }) {
+  const tradeOptions = optionsByCategory(masterOptions, "contractor_trade");
+  const effectiveTradeOptions =
+    tradeOptions.length > 0
+      ? tradeOptions.map((o) => ({ code: o.code, label: o.label }))
+      : Object.entries(FALLBACK_TRADE_LABELS)
+          .filter(([code]) => code !== "material_supplier")
+          .map(([code, label]) => ({ code, label }));
+
+  const paymentModeOptions = optionsByCategory(masterOptions, "payment_mode");
+  const effectivePaymentModes =
+    paymentModeOptions.length > 0
+      ? paymentModeOptions.map((o) => ({ code: o.code, label: o.label }))
+      : Object.entries(FALLBACK_MODE_LABELS).map(([code, label]) => ({
+          code,
+          label,
+        }));
+
+  const tradeLabel = (code: string) =>
+    optionLabel(masterOptions, "contractor_trade", code, FALLBACK_TRADE_LABELS);
+  const modeLabel = (code: string) =>
+    optionLabel(masterOptions, "payment_mode", code, FALLBACK_MODE_LABELS);
   const { activeProjectId } = useActiveProject();
   const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [vendors, setVendors] = useState<VendorContractor[]>(initialVendors);
@@ -135,7 +155,9 @@ export function ContractorsManagerClient({
 
   // Vendor form
   const [vName, setVName] = useState("");
-  const [vType, setVType] = useState<VendorType>("civil_contractor");
+  const [vType, setVType] = useState<VendorType>(
+    effectiveTradeOptions[0]?.code ?? "civil_contractor"
+  );
   const [vContact, setVContact] = useState("");
   const [vPhone, setVPhone] = useState("");
   const [vEmail, setVEmail] = useState("");
@@ -171,7 +193,9 @@ export function ContractorsManagerClient({
     new Date().toISOString().slice(0, 10)
   );
   const [pAmount, setPAmount] = useState("");
-  const [pMode, setPMode] = useState<ContractorPaymentMode>("neft_rtgs");
+  const [pMode, setPMode] = useState<ContractorPaymentMode>(
+    effectivePaymentModes[0]?.code ?? "neft_rtgs"
+  );
   const [pRef, setPRef] = useState("");
 
   const isOwner = userRole === "owner";
@@ -603,7 +627,7 @@ export function ContractorsManagerClient({
                       <td className="py-3 pr-4">
                         <p className="font-medium">{row.vendor_name}</p>
                         <p className="text-xs text-spr-text-muted">
-                          {VENDOR_TYPE_LABELS[row.vendor_type]}
+                          {tradeLabel(row.vendor_type)}
                         </p>
                       </td>
                       <td className="py-3 pr-4 font-mono text-xs">
@@ -816,7 +840,7 @@ export function ContractorsManagerClient({
                         {p.bill_number}
                       </td>
                       <td className="py-3 pr-4 text-xs text-spr-text-secondary">
-                        {MODE_LABELS[p.payment_mode]}
+                        {modeLabel(p.payment_mode)}
                         {p.reference_number ? ` · ${p.reference_number}` : ""}
                       </td>
                       <td className="py-3 font-mono text-xs font-semibold text-spr-success">
@@ -857,7 +881,7 @@ export function ContractorsManagerClient({
                       </span>
                     </div>
                     <p className="text-xs text-spr-text-muted">
-                      {VENDOR_TYPE_LABELS[v.vendor_type]} · {v.city}
+                      {tradeLabel(v.vendor_type)} · {v.city}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -959,9 +983,9 @@ export function ContractorsManagerClient({
                     onChange={(e) => setVType(e.target.value as VendorType)}
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
                   >
-                    {Object.entries(CONTRACTOR_TRADE_LABELS).map(([val, label]) => (
-                      <option key={val} value={val}>
-                        {label}
+                    {effectiveTradeOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
                       </option>
                     ))}
                   </select>
@@ -1068,7 +1092,7 @@ export function ContractorsManagerClient({
                     .filter((v) => v.is_active)
                     .map((v) => (
                       <option key={v.id} value={String(v.id)}>
-                        {v.name} ({VENDOR_TYPE_LABELS[v.vendor_type]})
+                        {v.name} ({tradeLabel(v.vendor_type)})
                       </option>
                     ))}
                 </select>
@@ -1283,9 +1307,9 @@ export function ContractorsManagerClient({
                     }
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
-                    {Object.entries(MODE_LABELS).map(([val, label]) => (
-                      <option key={val} value={val}>
-                        {label}
+                    {effectivePaymentModes.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
                       </option>
                     ))}
                   </select>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
+import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
   approveVendorBill,
   createSupplier,
@@ -31,6 +32,7 @@ import {
 import {
   ContractorPaymentMode,
   GRNVerificationStatus,
+  MasterOption,
   ProjectSummary,
   ProjectVendorBoard,
   UserRole,
@@ -40,6 +42,13 @@ import {
   VendorContractor,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+
+const FALLBACK_MODE_LABELS: Record<string, string> = {
+  neft_rtgs: "NEFT / RTGS",
+  cheque: "Cheque",
+  upi: "UPI",
+  cash: "Cash",
+};
 
 const BILL_STATUS_BADGE: Record<
   VendorBillStatus,
@@ -87,13 +96,25 @@ export function VendorsManagerClient({
   projects,
   initialSuppliers,
   initialBoard,
+  masterOptions = [],
   userRole,
 }: {
   projects: ProjectSummary[];
   initialSuppliers: VendorContractor[];
   initialBoard: ProjectVendorBoard | null;
+  masterOptions?: MasterOption[];
   userRole: UserRole;
 }) {
+  const paymentModeOptions = optionsByCategory(masterOptions, "payment_mode");
+  const effectivePaymentModes =
+    paymentModeOptions.length > 0
+      ? paymentModeOptions.map((o) => ({ code: o.code, label: o.label }))
+      : Object.entries(FALLBACK_MODE_LABELS).map(([code, label]) => ({
+          code,
+          label,
+        }));
+  const modeLabel = (code: string) =>
+    optionLabel(masterOptions, "payment_mode", code, FALLBACK_MODE_LABELS);
   const { activeProjectId } = useActiveProject();
   const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [suppliers, setSuppliers] =
@@ -151,7 +172,9 @@ export function VendorsManagerClient({
     new Date().toISOString().slice(0, 10)
   );
   const [pAmount, setPAmount] = useState("");
-  const [pMode, setPMode] = useState<ContractorPaymentMode>("neft_rtgs");
+  const [pMode, setPMode] = useState<ContractorPaymentMode>(
+    effectivePaymentModes[0]?.code ?? "neft_rtgs"
+  );
   const [pRef, setPRef] = useState("");
   const [pNotes, setPNotes] = useState("");
 
@@ -864,8 +887,8 @@ export function VendorsManagerClient({
                       <td className="py-3 pr-4 font-mono text-xs">
                         {p.bill_number} ({p.vendor_invoice_number})
                       </td>
-                      <td className="py-3 pr-4 text-xs uppercase">
-                        {p.payment_mode.replace("_", "/")}
+                      <td className="py-3 pr-4 text-xs">
+                        {modeLabel(p.payment_mode)}
                         {p.reference_number ? ` · ${p.reference_number}` : ""}
                       </td>
                       <td className="py-3 text-right font-mono font-semibold text-spr-success">
@@ -1403,10 +1426,11 @@ export function VendorsManagerClient({
                     }
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
-                    <option value="neft_rtgs">NEFT / RTGS</option>
-                    <option value="cheque">Cheque</option>
-                    <option value="upi">UPI</option>
-                    <option value="cash">Cash</option>
+                    {effectivePaymentModes.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                   <input
                     type="text"

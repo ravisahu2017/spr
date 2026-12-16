@@ -6,10 +6,11 @@ from app.db.models.buyer import Buyer
 from app.db.models.buyer_payment import BuyerPayment
 from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.demand_letter import DemandLetter, DemandLetterStatus
+from app.db.models.master_option import MasterCategory
 from app.db.models.payment_plan_template import PaymentPlanType
 from app.db.models.project import Project
 from app.db.models.project_milestone import ProjectMilestone
-from app.db.models.unit import Unit, UnitStatus, UnitType
+from app.db.models.unit import Unit, UnitStatus
 from app.db.models.unit_cost_sheet import UnitCostSheet
 from app.db.models.unit_payment_schedule import (
     ScheduleItemStatus,
@@ -38,6 +39,7 @@ from app.models.collection import (
     ProjectCollectionBoardResponse,
     UnitCollectionLedgerRowResponse,
 )
+from app.services.master_service import MasterService
 from app.services.pdf_service import (
     build_demand_letter_pdf,
     build_payment_receipt_pdf,
@@ -153,7 +155,7 @@ def to_buyer_payment_response(payment: BuyerPayment) -> BuyerPaymentResponse:
         else None,
         payment_date=payment.payment_date,
         amount_received=payment.amount_received,
-        payment_mode=ContractorPaymentMode(payment.payment_mode),
+        payment_mode=payment.payment_mode,
         reference_number=payment.reference_number,
         bank_name=payment.bank_name,
         recorded_by_name=payment.recorded_by.full_name if payment.recorded_by else "Staff",
@@ -429,6 +431,11 @@ class CollectionService:
                     detail="Demand letter not found for this unit.",
                 )
 
+        payment_mode = MasterService(self.db).validate_active_code(
+            MasterCategory.PAYMENT_MODE,
+            payload.payment_mode,
+            fallback_codes={m.value for m in ContractorPaymentMode},
+        )
         buyer = self.buyers.get_by_unit_id(unit.id)
         seq = self.payments.count_for_project(project_id) + 1
         receipt_number = f"RCPT-{project.code}-{seq:04d}"
@@ -442,7 +449,7 @@ class CollectionService:
                 demand_letter_id=demand.id if demand else None,
                 payment_date=payload.payment_date,
                 amount_received=round(payload.amount_received, 2),
-                payment_mode=payload.payment_mode.value,
+                payment_mode=payment_mode,
                 reference_number=payload.reference_number.strip()
                 if payload.reference_number
                 else None,
@@ -579,7 +586,7 @@ class CollectionService:
                     unit_id=unit.id,
                     unit_number=unit.unit_number,
                     floor_name=unit.floor.name if unit.floor else "",
-                    unit_type=UnitType(unit.unit_type),
+                    unit_type=unit.unit_type,
                     unit_status=UnitStatus(unit.status),
                     buyer_id=buyer.id if buyer else None,
                     buyer_name=buyer.full_name

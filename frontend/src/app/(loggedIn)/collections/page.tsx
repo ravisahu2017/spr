@@ -5,6 +5,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CollectionsManagerClient } from "@/components/collections/CollectionsManagerClient";
 import { fetchCurrentUserServer } from "@/controllers/authController";
 import { fetchProjectCollectionsBoard } from "@/controllers/collectionController";
+import { fetchMasterOptions } from "@/controllers/masterController";
 import { fetchProjects } from "@/controllers/projectController";
 import {
   ACTIVE_PROJECT_COOKIE,
@@ -42,7 +43,10 @@ export default async function CollectionsPage({
     );
   }
 
-  const projects = await fetchProjects(token);
+  const [projects, masterOptions] = await Promise.all([
+    fetchProjects(token),
+    fetchMasterOptions({ category: "payment_mode" }, token),
+  ]);
   const { projectId } = await searchParams;
   const selected = resolveActiveProject(
     projects,
@@ -59,6 +63,7 @@ export default async function CollectionsPage({
       <CollectionsManagerClient
         projects={projects}
         initialBoard={initialBoard}
+        masterOptions={masterOptions}
       />
     </ErrorBoundary>
   );

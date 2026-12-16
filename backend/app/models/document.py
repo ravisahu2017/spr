@@ -2,7 +2,7 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 from app.db.models.generated_document import LegalDocumentType
-from app.db.models.unit import UnitStatus, UnitType
+from app.db.models.unit import UnitStatus
 
 
 class LegalDocumentGenerateRequest(BaseModel):
@@ -56,7 +56,7 @@ class UnitDocumentReadinessResponse(BaseModel):
     unit_id: int
     unit_number: str
     floor_name: str
-    unit_type: UnitType
+    unit_type: str
     unit_status: UnitStatus
     has_buyer_kyc: bool
     buyer_name: str | None = None

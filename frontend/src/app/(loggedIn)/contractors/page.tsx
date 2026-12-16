@@ -7,6 +7,7 @@ import {
   fetchProjectContractorBoard,
   fetchVendors,
 } from "@/controllers/contractorController";
+import { fetchMasterOptions } from "@/controllers/masterController";
 import { fetchProjects } from "@/controllers/projectController";
 import { ContractorsManagerClient } from "@/components/contractors/ContractorsManagerClient";
 import {
@@ -45,9 +46,10 @@ export default async function ContractorsPage({
     );
   }
 
-  const [projects, vendors] = await Promise.all([
+  const [projects, vendors, masterOptions] = await Promise.all([
     fetchProjects(token),
     fetchVendors(token),
+    fetchMasterOptions(undefined, token),
   ]);
 
   const { projectId } = await searchParams;
@@ -70,6 +72,7 @@ export default async function ContractorsPage({
       initialVendors={vendors}
       initialBoard={initialBoard}
       initialMilestones={constructionBoard?.milestones ?? []}
+      masterOptions={masterOptions}
       userRole={user.role}
     />
   );

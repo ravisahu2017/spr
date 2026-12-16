@@ -2,7 +2,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.vendor_contractor import (
-    CONTRACTOR_VENDOR_TYPES,
     SUPPLIER_VENDOR_TYPES,
     VendorContractor,
 )
@@ -28,7 +27,7 @@ class VendorContractorRepository(BaseRepository[VendorContractor]):
     def list_contractors(self, active_only: bool = False) -> list[VendorContractor]:
         stmt = (
             select(VendorContractor)
-            .where(VendorContractor.vendor_type.in_(CONTRACTOR_VENDOR_TYPES))
+            .where(VendorContractor.vendor_type.notin_(SUPPLIER_VENDOR_TYPES))
             .order_by(VendorContractor.name.asc())
         )
         if active_only:

@@ -32,6 +32,7 @@ from app.services.inventory_service import (
     to_material_response,
     to_po_response,
 )
+from app.services.master_service import MasterService, to_master_option_response
 from app.services.project_service import (
     ProjectService,
     build_standard_floors,
@@ -65,6 +66,7 @@ __all__ = [
     "HealthService",
     "InventoryService",
     "LocalStorageService",
+    "MasterService",
     "ProjectService",
     "RBACService",
     "SalesService",
@@ -84,6 +86,7 @@ __all__ = [
     "to_floor_response",
     "to_generated_document_response",
     "to_grn_response",
+    "to_master_option_response",
     "to_material_response",
     "to_milestone_response",
     "to_payment_plan_template_response",

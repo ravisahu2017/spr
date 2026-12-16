@@ -22,6 +22,7 @@ import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { PaymentPlanTemplatesModal } from "@/components/units/PaymentPlanTemplatesModal";
 import { UnitCostSheetModalPanel } from "@/components/units/UnitCostSheetModalPanel";
+import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
   batchCreateUnits,
   createUnit,
@@ -33,7 +34,9 @@ import {
   updateUnit,
 } from "@/controllers/unitController";
 import {
+  ConstructionStageItem,
   FloorUnitGroup,
+  MasterOption,
   PaymentPlanTemplateItem,
   ProjectSummary,
   ProjectUnitMatrix,
@@ -44,7 +47,7 @@ import {
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
 
-const UNIT_TYPE_LABELS: Record<UnitType, string> = {
+const FALLBACK_UNIT_TYPE_LABELS: Record<string, string> = {
   "1_bhk": "1 BHK",
   "2_bhk": "2 BHK",
   "3_bhk": "3 BHK",
@@ -52,6 +55,24 @@ const UNIT_TYPE_LABELS: Record<UnitType, string> = {
   "5_bhk": "5 BHK",
   shop: "Commercial Shop",
 };
+
+const FALLBACK_FACINGS = [
+  "North-East",
+  "East",
+  "North",
+  "West",
+  "South",
+  "Corner",
+  "Park Facing",
+  "Road Facing",
+];
+
+const FALLBACK_HOLD_DURATIONS = [
+  { code: "24", label: "24 Hours" },
+  { code: "48", label: "48 Hours (Default)" },
+  { code: "72", label: "72 Hours" },
+  { code: "168", label: "7 Days" },
+];
 
 const STATUS_META: Record<
   UnitStatus,
@@ -109,13 +130,46 @@ export function UnitSalesMatrixClient({
   projects,
   initialMatrix,
   initialTemplates = [],
+  masterOptions = [],
+  activeStages = [],
   userRole,
 }: {
   projects: ProjectSummary[];
   initialMatrix: ProjectUnitMatrix | null;
   initialTemplates?: PaymentPlanTemplateItem[];
+  masterOptions?: MasterOption[];
+  activeStages?: ConstructionStageItem[];
   userRole: UserRole;
 }) {
+  const unitTypeOptions = useMemo(() => {
+    const dbOpts = optionsByCategory(masterOptions, "unit_type");
+    return dbOpts.length > 0
+      ? dbOpts.map((o) => ({ code: o.code, label: o.label }))
+      : Object.entries(FALLBACK_UNIT_TYPE_LABELS).map(([code, label]) => ({
+          code,
+          label,
+        }));
+  }, [masterOptions]);
+
+  const facingOptions = useMemo(() => {
+    const dbOpts = optionsByCategory(masterOptions, "unit_facing");
+    return dbOpts.length > 0
+      ? dbOpts.map((o) => ({ code: o.code, label: o.label }))
+      : FALLBACK_FACINGS.map((f) => ({ code: f, label: f }));
+  }, [masterOptions]);
+
+  const holdDurationOptions = useMemo(() => {
+    const dbOpts = optionsByCategory(masterOptions, "hold_duration");
+    return dbOpts.length > 0
+      ? dbOpts.map((o) => ({ code: o.code, label: o.label }))
+      : FALLBACK_HOLD_DURATIONS;
+  }, [masterOptions]);
+
+  const unitTypeLabel = useCallback(
+    (code: string) =>
+      optionLabel(masterOptions, "unit_type", code, FALLBACK_UNIT_TYPE_LABELS),
+    [masterOptions]
+  );
   const { activeProjectId } = useActiveProject();
   const lastProjectIdRef = useRef<number>(initialMatrix?.project_id ?? 0);
   const [matrix, setMatrix] = useState<ProjectUnitMatrix | null>(initialMatrix);
@@ -166,7 +220,9 @@ export function UnitSalesMatrixClient({
   // Hold / Book action state
   const [hProspectName, setHProspectName] = useState("");
   const [hProspectPhone, setHProspectPhone] = useState("");
-  const [hHoldHours, setHHoldHours] = useState("48");
+  const [hHoldHours, setHHoldHours] = useState(
+    holdDurationOptions[1]?.code ?? holdDurationOptions[0]?.code ?? "48"
+  );
   const [hHoldNotes, setHHoldNotes] = useState("");
   const [bookBuyerName, setBookBuyerName] = useState("");
   const [bookNotes, setBookNotes] = useState("");
@@ -230,14 +286,14 @@ export function UnitSalesMatrixClient({
   }, [activeProjectId, reloadMatrix]);
 
   const distinctFacings = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(facingOptions.map((f) => f.code));
     for (const floor of matrix?.floors ?? []) {
       for (const u of floor.units) {
         if (u.facing) set.add(u.facing);
       }
     }
     return Array.from(set).sort();
-  }, [matrix]);
+  }, [matrix, facingOptions]);
 
   const filteredFloors = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -255,7 +311,7 @@ export function UnitSalesMatrixClient({
             u.hold_prospect_name ?? "",
             u.buyer_name_ref ?? "",
             u.facing ?? "",
-            UNIT_TYPE_LABELS[u.unit_type],
+            unitTypeLabel(u.unit_type),
           ]
             .join(" ")
             .toLowerCase();
@@ -264,7 +320,7 @@ export function UnitSalesMatrixClient({
         return true;
       }),
     }));
-  }, [matrix, statusFilter, typeFilter, facingFilter, searchQuery]);
+  }, [matrix, statusFilter, typeFilter, facingFilter, searchQuery, unitTypeLabel]);
 
   const openCreateModal = (mode: "create_unit" | "batch_units") => {
     const defaultFloor = sellableFloors[0];
@@ -285,7 +341,7 @@ export function UnitSalesMatrixClient({
       setFParking("250000");
       setBPrefix(String(defaultFloor?.floor_number || 1));
     }
-    setFFacing("North-East");
+    setFFacing(facingOptions[0]?.code ?? "North-East");
     setFPlc("0");
     setFNotes("");
     setBStart("1");
@@ -299,7 +355,11 @@ export function UnitSalesMatrixClient({
     setActionPanel("overview");
     setHProspectName("");
     setHProspectPhone("");
-    setHHoldHours("48");
+    setHHoldHours(
+      holdDurationOptions.find((o) => o.code === "48")?.code ??
+        holdDurationOptions[0]?.code ??
+        "48"
+    );
     setHHoldNotes("");
     setBookBuyerName(unit.hold_prospect_name ?? "");
     setBookNotes("");
@@ -666,9 +726,9 @@ export function UnitSalesMatrixClient({
             className="rounded-xl border border-spr-border bg-spr-page px-3 py-1.5 text-sm text-spr-text-primary focus:border-spr-accent focus:outline-none"
           >
             <option value="all">All Types</option>
-            {Object.entries(UNIT_TYPE_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
+            {unitTypeOptions.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
               </option>
             ))}
           </select>
@@ -756,7 +816,7 @@ export function UnitSalesMatrixClient({
                                 {unit.unit_number}
                               </span>
                               <span className="ml-2 rounded-md bg-spr-surface px-1.5 py-0.5 text-[11px] font-semibold text-spr-text-secondary">
-                                {UNIT_TYPE_LABELS[unit.unit_type]}
+                                {unitTypeLabel(unit.unit_type)}
                               </span>
                             </div>
                             <span
@@ -930,9 +990,9 @@ export function UnitSalesMatrixClient({
                     onChange={(e) => setFUnitType(e.target.value as UnitType)}
                     className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   >
-                    {Object.entries(UNIT_TYPE_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
+                    {unitTypeOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
                       </option>
                     ))}
                   </select>
@@ -941,13 +1001,18 @@ export function UnitSalesMatrixClient({
                   <label className="block text-xs font-semibold text-spr-text-secondary">
                     Facing
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={fFacing}
                     onChange={(e) => setFFacing(e.target.value)}
-                    placeholder="North-East, Park Facing..."
                     className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
-                  />
+                  >
+                    <option value="">Standard / Unspecified</option>
+                    {facingOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -1085,7 +1150,7 @@ export function UnitSalesMatrixClient({
                 </div>
                 <p className="mt-0.5 text-xs text-spr-text-secondary">
                   {selectedUnit.floor_name} ·{" "}
-                  {UNIT_TYPE_LABELS[selectedUnit.unit_type]}
+                  {unitTypeLabel(selectedUnit.unit_type)}
                   {selectedUnit.facing ? ` · ${selectedUnit.facing}` : ""}
                 </p>
               </div>
@@ -1134,6 +1199,7 @@ export function UnitSalesMatrixClient({
               <UnitCostSheetModalPanel
                 unit={selectedUnit}
                 templates={templates}
+                masterOptions={masterOptions}
               />
             ) : (
               <>
@@ -1266,10 +1332,11 @@ export function UnitSalesMatrixClient({
                     onChange={(e) => setHHoldHours(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   >
-                    <option value="24">24 Hours</option>
-                    <option value="48">48 Hours (Default)</option>
-                    <option value="72">72 Hours</option>
-                    <option value="168">7 Days</option>
+                    {holdDurationOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <textarea
@@ -1455,6 +1522,7 @@ export function UnitSalesMatrixClient({
       {modalMode === "payment_plans" && (
         <PaymentPlanTemplatesModal
           templates={templates}
+          activeStages={activeStages}
           onTemplatesChange={setTemplates}
           onClose={() => setModalMode(null)}
         />

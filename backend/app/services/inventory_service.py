@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.models.boq_budget import BOQBudget
 from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
+from app.db.models.master_option import MasterCategory
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.purchase_order import POStatus, PurchaseOrder
@@ -28,10 +29,12 @@ from app.models.inventory import (
     MaterialConsumptionResponse,
     MaterialCreateRequest,
     MaterialResponse,
+    MaterialUpdateRequest,
     ProjectInventoryBoardResponse,
     PurchaseOrderCreateRequest,
     PurchaseOrderResponse,
 )
+from app.services.master_service import MasterService
 from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 from app.services.storage_service import StorageService
@@ -146,8 +149,20 @@ class InventoryService:
                 )
         return self.materials.list_active()
 
-    def list_materials(self) -> list[Material]:
-        return self.ensure_default_materials()
+    def list_materials(
+        self, include_inactive: bool = False, user: User | None = None
+    ) -> list[Material]:
+        if include_inactive:
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Only Owner can view inactive materials.",
+                )
+            RBACService.require_roles(user, (UserRole.OWNER,))
+        materials = self.ensure_default_materials()
+        if include_inactive:
+            return self.materials.list_all()
+        return materials
 
     def create_material(self, payload: MaterialCreateRequest, user: User) -> Material:
         RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
@@ -157,16 +172,75 @@ class InventoryService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Material code '{code}' already exists.",
             )
+        masters = MasterService(self.db)
+        category = masters.validate_active_code(
+            MasterCategory.MATERIAL_CATEGORY, payload.category
+        )
+        unit = masters.validate_active_code(
+            MasterCategory.MATERIAL_UNIT, payload.unit
+        )
         return self.materials.create(
             Material(
                 code=code,
                 name=payload.name.strip(),
-                category=payload.category.strip(),
-                unit=payload.unit.strip(),
+                category=category,
+                unit=unit,
                 default_reorder_level=payload.default_reorder_level,
                 is_active=True,
             )
         )
+
+    def update_material(
+        self, material_id: int, payload: MaterialUpdateRequest, user: User
+    ) -> Material:
+        RBACService.require_roles(user, (UserRole.OWNER,))
+        material = self.materials.get(material_id)
+        if not material:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Material not found."
+            )
+        updates: dict[str, object] = {}
+        if payload.name is not None:
+            cleaned_name = payload.name.strip()
+            existing = self.materials.get_by_name(cleaned_name)
+            if existing and existing.id != material.id:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Material '{cleaned_name}' already exists.",
+                )
+            updates["name"] = cleaned_name
+        masters = MasterService(self.db)
+        if payload.category is not None:
+            updates["category"] = masters.validate_active_code(
+                MasterCategory.MATERIAL_CATEGORY, payload.category
+            )
+        if payload.unit is not None:
+            updates["unit"] = masters.validate_active_code(
+                MasterCategory.MATERIAL_UNIT, payload.unit
+            )
+        if payload.default_reorder_level is not None:
+            updates["default_reorder_level"] = payload.default_reorder_level
+        if payload.is_active is not None:
+            updates["is_active"] = payload.is_active
+        return self.materials.update(material, updates)
+
+    def delete_material(self, material_id: int, user: User) -> None:
+        RBACService.require_roles(user, (UserRole.OWNER,))
+        material = self.materials.get(material_id)
+        if not material:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Material not found."
+            )
+        refs = self.materials.count_references(material.id)
+        if refs > 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"Material '{material.name}' is referenced by {refs} BOQ, PO, GRN, or "
+                    "consumption record(s). Deactivate it instead of deleting."
+                ),
+            )
+        self.materials.delete(material)
 
     def upsert_boq_budget(
         self, project_id: int, payload: BOQBudgetUpsertRequest, user: User

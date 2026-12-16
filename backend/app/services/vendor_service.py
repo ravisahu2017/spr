@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
+from app.db.models.master_option import MasterCategory
 from app.db.models.purchase_order import POStatus
 from app.db.models.user import User, UserRole
 from app.db.models.vendor_bill import VendorBill, VendorBillStatus, VendorBillType
@@ -33,6 +34,7 @@ from app.services.contractor_service import (
     apply_directory_updates,
     build_directory_party,
 )
+from app.services.master_service import MasterService
 from app.services.inventory_service import to_po_response
 from app.services.rbac_service import RBACService
 
@@ -113,7 +115,7 @@ def to_vendor_payment_response(payment: VendorPayment) -> VendorPaymentResponse:
         vendor_invoice_number=payment.bill.vendor_invoice_number if payment.bill else "",
         payment_date=payment.payment_date,
         amount_paid=payment.amount_paid,
-        payment_mode=ContractorPaymentMode(payment.payment_mode),
+        payment_mode=payment.payment_mode,
         reference_number=payment.reference_number,
         recorded_by_name=payment.recorded_by.full_name if payment.recorded_by else "Staff",
         notes=payment.notes,
@@ -411,6 +413,11 @@ class VendorService:
                 detail=f"Payment ₹{payload.amount_paid:,.2f} exceeds remaining bill balance ₹{remaining:,.2f}.",
             )
 
+        payment_mode = MasterService(self.db).validate_active_code(
+            MasterCategory.PAYMENT_MODE,
+            payload.payment_mode,
+            fallback_codes={m.value for m in ContractorPaymentMode},
+        )
         seq = self.payments.count_for_project(project_id) + 1
         payment_number = f"VPAY-{project.code}-{seq:04d}"
         created = self.payments.create(
@@ -421,7 +428,7 @@ class VendorService:
                 bill_id=bill.id,
                 payment_date=payload.payment_date,
                 amount_paid=payload.amount_paid,
-                payment_mode=payload.payment_mode.value,
+                payment_mode=payment_mode,
                 reference_number=payload.reference_number.strip()
                 if payload.reference_number
                 else None,

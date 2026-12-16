@@ -5,6 +5,23 @@ from app.db.models.construction_stage import StageScope
 from app.db.models.project_milestone import MilestoneStatus
 
 
+class ConstructionStageCreateRequest(BaseModel):
+    """Owner payload to add a standardized construction stage."""
+
+    name: str = Field(min_length=2, max_length=120)
+    scope: StageScope
+    sequence_order: int = Field(default=100, ge=1, le=1000)
+
+
+class ConstructionStageUpdateRequest(BaseModel):
+    """Owner payload to edit, reorder, or deactivate a construction stage."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    scope: StageScope | None = None
+    sequence_order: int | None = Field(default=None, ge=1, le=1000)
+    is_active: bool | None = None
+
+
 class ConstructionStageResponse(BaseModel):
     """Standardized construction stage definition."""
 
@@ -13,6 +30,7 @@ class ConstructionStageResponse(BaseModel):
     scope: StageScope
     sequence_order: int
     is_default: bool
+    is_active: bool = True
 
 
 class ProjectMilestoneResponse(BaseModel):

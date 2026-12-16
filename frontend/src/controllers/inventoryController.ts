@@ -2,7 +2,9 @@ import {
   GoodsReceiptNoteItem,
   GRNVerificationStatus,
   MaterialConsumptionItem,
+  MaterialCreatePayload,
   MaterialItem,
+  MaterialUpdatePayload,
   ProjectInventoryBoard,
   PurchaseOrderItem,
 } from "@/models/models";
@@ -17,12 +19,34 @@ function serverHeaders(sessionToken?: string): HeadersInit | undefined {
 }
 
 export async function fetchMaterials(
-  sessionToken?: string
+  sessionToken?: string,
+  includeInactive = false
 ): Promise<MaterialItem[]> {
-  return backendApi.get<MaterialItem[]>("/api/v1/inventory/materials", {
+  const qs = includeInactive ? "?include_inactive=true" : "";
+  return backendApi.get<MaterialItem[]>(`/api/v1/inventory/materials${qs}`, {
     headers: serverHeaders(sessionToken),
     cache: "no-store",
   });
+}
+
+export async function createMaterial(
+  payload: MaterialCreatePayload
+): Promise<MaterialItem> {
+  return backendApi.post<MaterialItem>("/api/v1/inventory/materials", payload);
+}
+
+export async function updateMaterial(
+  materialId: number,
+  payload: MaterialUpdatePayload
+): Promise<MaterialItem> {
+  return backendApi.patch<MaterialItem>(
+    `/api/v1/inventory/materials/${materialId}`,
+    payload
+  );
+}
+
+export async function deleteMaterial(materialId: number): Promise<void> {
+  await backendApi.delete<void>(`/api/v1/inventory/materials/${materialId}`);
 }
 
 export async function fetchProjectInventoryBoard(

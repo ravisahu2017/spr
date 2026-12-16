@@ -9,10 +9,11 @@ from app.db.models.contractor_bill import (
 )
 from app.db.models.contractor_payment import ContractorPayment, ContractorPaymentMode
 from app.db.models.contractor_work_order import ContractorWorkOrder, WorkOrderStatus
+from app.db.models.master_option import MasterCategory
 from app.db.models.project_milestone import ProjectMilestone
 from app.db.models.user import User, UserRole
 from app.db.models.vendor_contractor import (
-    CONTRACTOR_VENDOR_TYPES,
+    SUPPLIER_VENDOR_TYPES,
     VendorContractor,
     VendorType,
 )
@@ -38,6 +39,7 @@ from app.models.contractor import (
     VendorContractorUpdateRequest,
     VendorLedgerSummaryResponse,
 )
+from app.services.master_service import MasterService
 from app.services.rbac_service import RBACService
 
 
@@ -45,7 +47,7 @@ def to_vendor_response(vendor: VendorContractor) -> VendorContractorResponse:
     return VendorContractorResponse(
         id=vendor.id,
         name=vendor.name,
-        vendor_type=VendorType(vendor.vendor_type),
+        vendor_type=vendor.vendor_type,
         contact_person=vendor.contact_person,
         phone=vendor.phone,
         email=vendor.email,
@@ -71,7 +73,7 @@ def to_work_order_response(wo: ContractorWorkOrder) -> ContractorWorkOrderRespon
         project_id=wo.project_id,
         vendor_id=wo.vendor_id,
         vendor_name=vendor.name if vendor else "",
-        vendor_type=VendorType(vendor.vendor_type) if vendor else VendorType.OTHER,
+        vendor_type=vendor.vendor_type if vendor else VendorType.OTHER.value,
         scope_description=wo.scope_description,
         contract_amount=wo.contract_amount,
         retention_percentage=wo.retention_percentage,
@@ -139,7 +141,7 @@ def to_payment_response(payment: ContractorPayment) -> ContractorPaymentResponse
         bill_number=payment.bill.bill_number if payment.bill else "",
         payment_date=payment.payment_date,
         amount_paid=payment.amount_paid,
-        payment_mode=ContractorPaymentMode(payment.payment_mode),
+        payment_mode=payment.payment_mode,
         reference_number=payment.reference_number,
         recorded_by_name=payment.recorded_by.full_name if payment.recorded_by else "Staff",
         notes=payment.notes,
@@ -148,7 +150,7 @@ def to_payment_response(payment: ContractorPayment) -> ContractorPaymentResponse
 
 def build_directory_party(
     name: str,
-    vendor_type: VendorType,
+    vendor_type: VendorType | str,
     contact_person: str | None,
     phone: str,
     email: str | None,
@@ -166,7 +168,7 @@ def build_directory_party(
     """Construct a normalized VendorContractor ORM entity."""
     return VendorContractor(
         name=name.strip(),
-        vendor_type=vendor_type.value,
+        vendor_type=vendor_type.value if isinstance(vendor_type, VendorType) else str(vendor_type),
         contact_person=contact_person.strip() if contact_person else None,
         phone=phone.strip(),
         email=email.strip() if email else None,
@@ -264,18 +266,25 @@ class ContractorService:
         return [
             v
             for v in self.ensure_default_vendors()
-            if v.vendor_type in CONTRACTOR_VENDOR_TYPES
+            if v.vendor_type not in SUPPLIER_VENDOR_TYPES
         ]
 
     def create_vendor(
         self, payload: VendorContractorCreateRequest, user: User
     ) -> VendorContractor:
         self._require_finance_access(user)
-        if payload.vendor_type == VendorType.MATERIAL_SUPPLIER:
+        if payload.vendor_type.strip() == VendorType.MATERIAL_SUPPLIER.value:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Material suppliers must be registered in the dedicated Vendors directory.",
             )
+        trade_code = MasterService(self.db).validate_active_code(
+            MasterCategory.CONTRACTOR_TRADE,
+            payload.vendor_type,
+            fallback_codes={
+                v.value for v in VendorType if v != VendorType.MATERIAL_SUPPLIER
+            },
+        )
         name = payload.name.strip()
         if self.vendors.get_by_name(name):
             raise HTTPException(
@@ -285,7 +294,7 @@ class ContractorService:
         return self.vendors.create(
             build_directory_party(
                 name=name,
-                vendor_type=payload.vendor_type,
+                vendor_type=trade_code,
                 contact_person=payload.contact_person,
                 phone=payload.phone,
                 email=payload.email,
@@ -307,7 +316,7 @@ class ContractorService:
     ) -> VendorContractor:
         self._require_finance_access(user)
         vendor = self.vendors.get(vendor_id)
-        if not vendor or vendor.vendor_type not in CONTRACTOR_VENDOR_TYPES:
+        if not vendor or vendor.vendor_type in SUPPLIER_VENDOR_TYPES:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Contractor not found."
             )
@@ -504,6 +513,11 @@ class ContractorService:
                 detail=f"Payment ₹{payload.amount_paid:,.2f} exceeds remaining bill balance ₹{remaining:,.2f}.",
             )
 
+        payment_mode = MasterService(self.db).validate_active_code(
+            MasterCategory.PAYMENT_MODE,
+            payload.payment_mode,
+            fallback_codes={m.value for m in ContractorPaymentMode},
+        )
         seq = self.payments.count_for_project(project_id) + 1
         payment_number = f"PAY-{project.code}-{seq:04d}"
         created = self.payments.create(
@@ -514,7 +528,7 @@ class ContractorService:
                 bill_id=bill.id,
                 payment_date=payload.payment_date,
                 amount_paid=payload.amount_paid,
-                payment_mode=payload.payment_mode.value,
+                payment_mode=payment_mode,
                 reference_number=payload.reference_number.strip()
                 if payload.reference_number
                 else None,
@@ -545,22 +559,22 @@ class ContractorService:
         work_orders = [
             wo
             for wo in self.work_orders.list_for_project(project_id)
-            if not wo.vendor or wo.vendor.vendor_type in CONTRACTOR_VENDOR_TYPES
+            if not wo.vendor or wo.vendor.vendor_type not in SUPPLIER_VENDOR_TYPES
         ]
         bills = [
             b
             for b in self.bills.list_for_project(project_id)
-            if not b.vendor or b.vendor.vendor_type in CONTRACTOR_VENDOR_TYPES
+            if not b.vendor or b.vendor.vendor_type not in SUPPLIER_VENDOR_TYPES
         ]
         payments = [
             p
             for p in self.payments.list_for_project(project_id)
-            if not p.vendor or p.vendor.vendor_type in CONTRACTOR_VENDOR_TYPES
+            if not p.vendor or p.vendor.vendor_type not in SUPPLIER_VENDOR_TYPES
         ]
 
         ledger_map: dict[int, dict[str, object]] = {}
 
-        def ensure_vendor_entry(vendor_id: int, vendor_name: str, vendor_type: VendorType) -> dict[str, object]:
+        def ensure_vendor_entry(vendor_id: int, vendor_name: str, vendor_type: str) -> dict[str, object]:
             if vendor_id not in ledger_map:
                 ledger_map[vendor_id] = {
                     "vendor_id": vendor_id,
@@ -579,9 +593,7 @@ class ContractorService:
         for wo in work_orders:
             if wo.status == WorkOrderStatus.CANCELLED.value:
                 continue
-            v_type = (
-                VendorType(wo.vendor.vendor_type) if wo.vendor else VendorType.OTHER
-            )
+            v_type = wo.vendor.vendor_type if wo.vendor else VendorType.OTHER.value
             entry = ensure_vendor_entry(
                 wo.vendor_id, wo.vendor.name if wo.vendor else "", v_type
             )
@@ -592,9 +604,7 @@ class ContractorService:
         for bill in bills:
             if bill.status == ContractorBillStatus.REJECTED.value:
                 continue
-            v_type = (
-                VendorType(bill.vendor.vendor_type) if bill.vendor else VendorType.OTHER
-            )
+            v_type = bill.vendor.vendor_type if bill.vendor else VendorType.OTHER.value
             entry = ensure_vendor_entry(
                 bill.vendor_id, bill.vendor.name if bill.vendor else "", v_type
             )

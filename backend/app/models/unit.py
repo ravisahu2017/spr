@@ -2,7 +2,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, model_validator
 
 from app.db.models.building_floor import FloorType
-from app.db.models.unit import UnitStatus, UnitType
+from app.db.models.unit import UnitStatus
 
 
 class UnitCreateRequest(BaseModel):
@@ -10,7 +10,7 @@ class UnitCreateRequest(BaseModel):
 
     floor_id: int = Field(gt=0)
     unit_number: str = Field(min_length=1, max_length=40)
-    unit_type: UnitType
+    unit_type: str = Field(min_length=1, max_length=24)
     carpet_area_sqft: float = Field(gt=0)
     super_built_up_area_sqft: float = Field(gt=0)
     facing: str | None = Field(default=None, max_length=40)
@@ -36,7 +36,7 @@ class UnitFloorBatchCreateRequest(BaseModel):
     start_number: int = Field(default=1, ge=1, le=999)
     count: int = Field(ge=1, le=30)
     pad_width: int = Field(default=2, ge=1, le=4)
-    unit_type: UnitType
+    unit_type: str = Field(min_length=1, max_length=24)
     carpet_area_sqft: float = Field(gt=0)
     super_built_up_area_sqft: float = Field(gt=0)
     facing: str | None = Field(default=None, max_length=40)
@@ -58,7 +58,7 @@ class UnitUpdateRequest(BaseModel):
     """Request payload to edit unit dimensions, facing, or pricing."""
 
     unit_number: str | None = Field(default=None, min_length=1, max_length=40)
-    unit_type: UnitType | None = None
+    unit_type: str | None = Field(default=None, min_length=1, max_length=24)
     carpet_area_sqft: float | None = Field(default=None, gt=0)
     super_built_up_area_sqft: float | None = Field(default=None, gt=0)
     facing: str | None = Field(default=None, max_length=40)
@@ -100,7 +100,7 @@ class UnitResponse(BaseModel):
     floor_number: int
     floor_sort_order: int
     unit_number: str
-    unit_type: UnitType
+    unit_type: str
     carpet_area_sqft: float
     super_built_up_area_sqft: float
     facing: str | None

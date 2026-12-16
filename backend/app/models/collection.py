@@ -1,9 +1,8 @@
 from datetime import date
 from pydantic import BaseModel, Field
 
-from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.demand_letter import DemandLetterStatus
-from app.db.models.unit import UnitStatus, UnitType
+from app.db.models.unit import UnitStatus
 
 
 class BuyerKycUpsertRequest(BaseModel):
@@ -77,7 +76,7 @@ class BuyerPaymentCreateRequest(BaseModel):
     demand_letter_id: int | None = None
     payment_date: date
     amount_received: float = Field(gt=0)
-    payment_mode: ContractorPaymentMode
+    payment_mode: str = Field(min_length=2, max_length=32)
     reference_number: str | None = Field(default=None, max_length=80)
     bank_name: str | None = Field(default=None, max_length=120)
     override_balance_cap: bool = False
@@ -104,7 +103,7 @@ class BuyerPaymentResponse(BaseModel):
     demand_number: str | None = None
     payment_date: date
     amount_received: float
-    payment_mode: ContractorPaymentMode
+    payment_mode: str
     reference_number: str | None = None
     bank_name: str | None = None
     recorded_by_name: str
@@ -117,7 +116,7 @@ class UnitCollectionLedgerRowResponse(BaseModel):
     unit_id: int
     unit_number: str
     floor_name: str
-    unit_type: UnitType
+    unit_type: str
     unit_status: UnitStatus
     buyer_id: int | None = None
     buyer_name: str

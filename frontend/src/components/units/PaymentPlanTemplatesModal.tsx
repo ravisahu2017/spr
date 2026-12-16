@@ -14,11 +14,15 @@ import {
   deletePaymentPlanTemplate,
   fetchPaymentPlanTemplates,
 } from "@/controllers/salesController";
-import { PaymentPlanTemplateItem, PaymentPlanType } from "@/models/models";
+import {
+  ConstructionStageItem,
+  PaymentPlanTemplateItem,
+  PaymentPlanType,
+} from "@/models/models";
 import { ApiError } from "@/utils/api";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 
-const STANDARD_STAGE_OPTIONS = [
+const FALLBACK_STAGE_OPTIONS = [
   "Excavation",
   "Foundation / Footing",
   "Plinth Beam",
@@ -45,13 +49,22 @@ interface DraftRow {
 
 export function PaymentPlanTemplatesModal({
   templates,
+  activeStages = [],
   onTemplatesChange,
   onClose,
 }: {
   templates: PaymentPlanTemplateItem[];
+  activeStages?: ConstructionStageItem[];
   onTemplatesChange: (next: PaymentPlanTemplateItem[]) => void;
   onClose: () => void;
 }) {
+  const stageOptions = useMemo(() => {
+    const activeNames = activeStages
+      .filter((s) => s.is_active)
+      .sort((a, b) => a.sequence_order - b.sequence_order || a.id - b.id)
+      .map((s) => s.name);
+    return activeNames.length > 0 ? activeNames : FALLBACK_STAGE_OPTIONS;
+  }, [activeStages]);
   const [name, setName] = useState("");
   const [planType, setPlanType] = useState<PaymentPlanType>("clp");
   const [description, setDescription] = useState("");
@@ -334,7 +347,7 @@ export function PaymentPlanTemplatesModal({
                     className="rounded-lg border border-spr-border bg-spr-surface px-2 py-1.5 text-xs"
                   >
                     <option value="">At Booking (Day 0)</option>
-                    {STANDARD_STAGE_OPTIONS.map((st) => (
+                    {stageOptions.map((st) => (
                       <option key={st} value={st}>
                         {st}
                       </option>

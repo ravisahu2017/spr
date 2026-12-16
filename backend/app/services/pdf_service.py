@@ -316,7 +316,7 @@ def build_cost_sheet_pdf(
     pdf.text(
         MARGIN_X + 12,
         y_top - 47,
-        f"Unit: {cost_sheet.unit_number} ({cost_sheet.unit_type.value.upper().replace('_', ' ')})",
+        f"Unit: {cost_sheet.unit_number} ({str(cost_sheet.unit_type).upper().replace('_', ' ')})",
         size=9.0,
         rgb=dark,
     )
@@ -571,7 +571,7 @@ def build_payment_receipt_pdf(
     y_curr -= 10.0
 
     row_h = 22.0
-    mode_label = payment.payment_mode.value.upper().replace("_", " / ")
+    mode_label = str(payment.payment_mode).upper().replace("_", " / ")
     rows = [
         ("Payment Mode", mode_label),
         ("Instrument / UTR Reference", payment.reference_number or "Direct Settlement"),

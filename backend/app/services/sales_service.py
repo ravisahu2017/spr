@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db.models.payment_plan_milestone import PaymentPlanMilestone
 from app.db.models.payment_plan_template import PaymentPlanTemplate, PaymentPlanType
 from app.db.models.project_milestone import ProjectMilestone
-from app.db.models.unit import Unit, UnitStatus, UnitType
+from app.db.models.unit import Unit, UnitStatus
 from app.db.models.unit_cost_sheet import UnitCostSheet
 from app.db.models.unit_payment_schedule import (
     ScheduleItemStatus,
@@ -83,7 +83,7 @@ def to_cost_sheet_response(sheet: UnitCostSheet) -> CostSheetResponse:
         project_code=project.code if project else "",
         unit_id=sheet.unit_id,
         unit_number=unit.unit_number if unit else "",
-        unit_type=UnitType(unit.unit_type) if unit else UnitType.TWO_BHK,
+        unit_type=unit.unit_type if unit else "2_bhk",
         floor_name=floor.name if floor else "",
         facing=unit.facing if unit else None,
         carpet_area_sqft=unit.carpet_area_sqft if unit else 0.0,
@@ -331,7 +331,7 @@ class SalesService:
         return UnitSalesDetailResponse(
             unit_id=unit.id,
             unit_number=unit.unit_number,
-            unit_type=UnitType(unit.unit_type),
+            unit_type=unit.unit_type,
             unit_status=UnitStatus(unit.status),
             project_id=unit.project_id,
             floor_name=unit.floor.name if unit.floor else "",

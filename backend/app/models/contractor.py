@@ -2,16 +2,14 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 from app.db.models.contractor_bill import ContractorBillStatus, ContractorBillType
-from app.db.models.contractor_payment import ContractorPaymentMode
 from app.db.models.contractor_work_order import WorkOrderStatus
-from app.db.models.vendor_contractor import VendorType
 
 
 class VendorContractorCreateRequest(BaseModel):
     """Create a contractor or material supplier entry."""
 
     name: str = Field(min_length=2, max_length=150)
-    vendor_type: VendorType
+    vendor_type: str = Field(min_length=2, max_length=40)
     contact_person: str | None = Field(default=None, max_length=120)
     phone: str = Field(min_length=8, max_length=20)
     email: str | None = Field(default=None, max_length=255)
@@ -50,7 +48,7 @@ class VendorContractorResponse(BaseModel):
 
     id: int
     name: str
-    vendor_type: VendorType
+    vendor_type: str
     contact_person: str | None = None
     phone: str
     email: str | None = None
@@ -85,7 +83,7 @@ class ContractorWorkOrderResponse(BaseModel):
     project_id: int
     vendor_id: int
     vendor_name: str
-    vendor_type: VendorType
+    vendor_type: str
     scope_description: str
     contract_amount: float
     retention_percentage: float
@@ -141,7 +139,7 @@ class ContractorPaymentCreateRequest(BaseModel):
     bill_id: int
     payment_date: date
     amount_paid: float = Field(gt=0)
-    payment_mode: ContractorPaymentMode
+    payment_mode: str = Field(min_length=2, max_length=32)
     reference_number: str | None = Field(default=None, max_length=100)
     notes: str | None = Field(default=None, max_length=1000)
 
@@ -158,7 +156,7 @@ class ContractorPaymentResponse(BaseModel):
     bill_number: str
     payment_date: date
     amount_paid: float
-    payment_mode: ContractorPaymentMode
+    payment_mode: str
     reference_number: str | None = None
     recorded_by_name: str
     notes: str | None = None
@@ -169,7 +167,7 @@ class VendorLedgerSummaryResponse(BaseModel):
 
     vendor_id: int
     vendor_name: str
-    vendor_type: VendorType
+    vendor_type: str
     total_contract_value: float
     total_gross_billed: float
     advances_paid: float

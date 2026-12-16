@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.models.building_floor import BuildingFloor, FloorType
+from app.db.models.master_option import MasterCategory
 from app.db.models.unit import Unit, UnitStatus, UnitType
 from app.db.models.user import User, UserRole
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
@@ -19,6 +20,7 @@ from app.models.unit import (
     UnitTransitionRequest,
     UnitUpdateRequest,
 )
+from app.services.master_service import MasterService
 from app.services.rbac_service import RBACService
 
 NON_SELLABLE_FLOOR_TYPES = {FloorType.STILT_BASEMENT.value, FloorType.TERRACE.value}
@@ -59,7 +61,7 @@ def to_unit_response(unit: Unit, now: datetime | None = None) -> UnitResponse:
         floor_number=floor.floor_number if floor else 0,
         floor_sort_order=floor.sort_order if floor else 0,
         unit_number=unit.unit_number,
-        unit_type=UnitType(unit.unit_type),
+        unit_type=unit.unit_type,
         carpet_area_sqft=unit.carpet_area_sqft,
         super_built_up_area_sqft=unit.super_built_up_area_sqft,
         facing=unit.facing,
@@ -159,14 +161,26 @@ class UnitService:
                 detail=f"Unit '{unit_number}' already exists in this project.",
             )
 
+        masters = MasterService(self.db)
+        unit_type_code = masters.validate_active_code(
+            MasterCategory.UNIT_TYPE,
+            payload.unit_type,
+            fallback_codes={u.value for u in UnitType},
+        )
+        facing_code = (
+            masters.validate_active_code(MasterCategory.UNIT_FACING, payload.facing)
+            if payload.facing and payload.facing.strip()
+            else None
+        )
+
         unit = Unit(
             project_id=project_id,
             floor_id=payload.floor_id,
             unit_number=unit_number,
-            unit_type=payload.unit_type.value,
+            unit_type=unit_type_code,
             carpet_area_sqft=round(payload.carpet_area_sqft, 2),
             super_built_up_area_sqft=round(payload.super_built_up_area_sqft, 2),
-            facing=payload.facing.strip() if payload.facing else None,
+            facing=facing_code,
             rate_per_sqft=round(payload.rate_per_sqft, 2),
             plc_amount=round(payload.plc_amount, 2),
             parking_charges=round(payload.parking_charges, 2),
@@ -195,15 +209,27 @@ class UnitService:
                     detail=f"Unit '{unit_num}' already exists in this project.",
                 )
 
+        masters = MasterService(self.db)
+        unit_type_code = masters.validate_active_code(
+            MasterCategory.UNIT_TYPE,
+            payload.unit_type,
+            fallback_codes={u.value for u in UnitType},
+        )
+        facing_code = (
+            masters.validate_active_code(MasterCategory.UNIT_FACING, payload.facing)
+            if payload.facing and payload.facing.strip()
+            else None
+        )
+
         units = [
             Unit(
                 project_id=project_id,
                 floor_id=payload.floor_id,
                 unit_number=unit_num,
-                unit_type=payload.unit_type.value,
+                unit_type=unit_type_code,
                 carpet_area_sqft=round(payload.carpet_area_sqft, 2),
                 super_built_up_area_sqft=round(payload.super_built_up_area_sqft, 2),
-                facing=payload.facing.strip() if payload.facing else None,
+                facing=facing_code,
                 rate_per_sqft=round(payload.rate_per_sqft, 2),
                 plc_amount=round(payload.plc_amount, 2),
                 parking_charges=round(payload.parking_charges, 2),
@@ -277,12 +303,21 @@ class UnitService:
                 )
             unit.unit_number = cleaned_number
 
+        masters = MasterService(self.db)
         if payload.unit_type is not None:
-            unit.unit_type = payload.unit_type.value
+            unit.unit_type = masters.validate_active_code(
+                MasterCategory.UNIT_TYPE,
+                payload.unit_type,
+                fallback_codes={u.value for u in UnitType},
+            )
         unit.carpet_area_sqft = new_carpet
         unit.super_built_up_area_sqft = new_sba
         if payload.facing is not None:
-            unit.facing = payload.facing.strip() or None
+            unit.facing = (
+                masters.validate_active_code(MasterCategory.UNIT_FACING, payload.facing)
+                if payload.facing.strip()
+                else None
+            )
         if payload.rate_per_sqft is not None:
             unit.rate_per_sqft = round(payload.rate_per_sqft, 2)
         if payload.plc_amount is not None:

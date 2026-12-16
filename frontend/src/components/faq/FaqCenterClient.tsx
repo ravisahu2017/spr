@@ -48,6 +48,7 @@ const ACTION_ROUTE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "/inventory-sales", label: "Unit Sales Matrix (/inventory-sales)" },
   { value: "/collections", label: "Buyer Collections (/collections)" },
   { value: "/documents", label: "Legal Documents (/documents)" },
+  { value: "/masters", label: "Master Data (/masters)" },
   { value: "/users", label: "Staff & Roles (/users)" },
 ];
 

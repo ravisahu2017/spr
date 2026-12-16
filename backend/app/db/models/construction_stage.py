@@ -22,3 +22,4 @@ class ConstructionStage(TimestampMixin, Base):
     scope: Mapped[str] = mapped_column(String(20), index=True, nullable=False)
     sequence_order: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
     is_default: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

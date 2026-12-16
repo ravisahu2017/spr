@@ -104,3 +104,16 @@ This document tracks completed milestones and delivered business capabilities fo
 - Integrated **Material Vendor Bills & Payouts** directly into the **Owner Executive Overview** (`Pending Contractor & Vendor Bills` and overall project spend vs. budget) and aligned **Vendors** Purchase Order KPI totals with the supplier payables ledger.
 - Added **Edit** and **Activate / Deactivate** controls for both **Execution Contractors** and **Material Suppliers**, plus supplier names in the Gate GRN Purchase Order selector for faster verification at the site gate.
 - Improved day-to-day usability across the portal: validation errors now display clearly inside pop-up forms, desktop navigation stays pinned while scrolling, numeric form inputs show explicit field labels, **Projects** supports instant search and status filtering, **Construction Logs** displays full-size site photo previews and clear milestone verification confirmations, and all internal technical terminology was replaced with clear business language.
+
+
+---
+
+## Sprint 3: Client Feedback & UX Enhancements
+
+### `[T3.1]` Plain-English Industry Glossary & Interactive Tooltips (`2026-12-16 19:01 IST`)
+- Added **26 plain-English interactive glossary definitions** explaining construction, procurement, sales, and legal terms (`BOQ`, `PO`, `GRN`, `Challan`, `3-Way Match`, `TDS`, `GST`, `Debit Note`, `Advance Adj.`, `Credit Terms`, `Retention`, `Milestone Gate`, `RA Bill`, `UTR`, `SBA`, `Carpet Area`, `PLC`, `Token Hold`, `CLP`, `KYC`, `Bayana Patra`, `Allotment Letter`, `BBA`, `Bank NOC`, `Possession Letter`).
+- Placed clickable/hoverable help icons across **Overview**, **Material & GRN**, **Vendors**, **Contractors**, **Unit Sales Matrix** (and Cost Sheet / Payment Plan modals), **Buyer Collections**, and **Legal Documents** so field engineers, sales staff, and management can check term meanings on desktop or mobile tap without leaving the screen.
+
+### `[T3.2]` Unified Active Project Switcher in Sidebar & Mobile Header (`2026-12-16 19:01 IST`)
+- Moved project selection into a single persistent **Active Project** switcher inside the left navigation sidebar (on desktop) and top header (on mobile), remembering the chosen project seamlessly as team members move between **Construction Logs**, **Material & GRN**, **Contractors**, **Vendors**, **Unit Sales Matrix**, **Buyer Collections**, and **Legal Documents**.
+- Organized the left sidebar cleanly into portfolio views (**Overview**, **Projects**), a unified project workspace container (**Active Project** + project-dependent workflows), and bottom admin/support links (**Staff & Roles**, **Help & FAQ**) right above the signed-in user's name.

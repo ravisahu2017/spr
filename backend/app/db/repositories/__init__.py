@@ -14,6 +14,7 @@ from app.db.repositories.generated_document_repository import (
     GeneratedDocumentRepository,
 )
 from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRepository
+from app.db.repositories.master_option_repository import MasterOptionRepository
 from app.db.repositories.material_consumption_repository import MaterialConsumptionRepository
 from app.db.repositories.material_repository import MaterialRepository
 from app.db.repositories.payment_plan_template_repository import (
@@ -47,6 +48,7 @@ __all__ = [
     "DemandLetterRepository",
     "GeneratedDocumentRepository",
     "GoodsReceiptNoteRepository",
+    "MasterOptionRepository",
     "MaterialConsumptionRepository",
     "MaterialRepository",
     "PaymentPlanTemplateRepository",

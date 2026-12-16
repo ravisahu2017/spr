@@ -2,7 +2,7 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 from app.db.models.payment_plan_template import PaymentPlanType
-from app.db.models.unit import UnitStatus, UnitType
+from app.db.models.unit import UnitStatus
 from app.db.models.unit_payment_schedule import ScheduleItemStatus
 
 
@@ -31,7 +31,7 @@ class CostSheetResponse(BaseModel):
     project_code: str
     unit_id: int
     unit_number: str
-    unit_type: UnitType
+    unit_type: str
     floor_name: str
     facing: str | None = None
     carpet_area_sqft: float
@@ -137,7 +137,7 @@ class UnitSalesDetailResponse(BaseModel):
 
     unit_id: int
     unit_number: str
-    unit_type: UnitType
+    unit_type: str
     unit_status: UnitStatus
     project_id: int
     floor_name: str
