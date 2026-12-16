@@ -66,25 +66,67 @@ class FaqService:
         self.faqs = FaqItemRepository(db)
 
     def ensure_default_faqs(self) -> int:
-        """Idempotently insert default action guides that do not yet exist."""
-        new_items = [
-            FaqItem(
-                question=str(spec["question"]),
-                answer_summary=str(spec["answer_summary"]),
-                steps=list(spec["steps"]),
-                module=str(spec["module"]),
-                target_roles=list(spec["target_roles"]),
-                action_label=spec.get("action_label"),
-                action_route=spec.get("action_route"),
-                keywords=spec.get("keywords"),
-                sort_order=int(spec.get("sort_order", 100)),
-                is_active=True,
-            )
-            for spec in DEFAULT_FAQ_ITEMS
-            if not self.faqs.get_by_question(str(spec["question"]))
-        ]
+        """Idempotently insert missing defaults and sync system-seeded rows."""
+        new_items: list[FaqItem] = []
+        synced_count = 0
+
+        for spec in DEFAULT_FAQ_ITEMS:
+            question = str(spec["question"])
+            answer_summary = str(spec["answer_summary"])
+            steps = list(spec["steps"])
+            module = str(spec["module"])
+            target_roles = sorted({str(r) for r in spec["target_roles"]})
+            action_label = spec.get("action_label")
+            action_route = spec.get("action_route")
+            keywords = spec.get("keywords")
+            sort_order = int(spec.get("sort_order", 100))
+
+            existing = self.faqs.get_by_question(question)
+            if not existing:
+                new_items.append(
+                    FaqItem(
+                        question=question,
+                        answer_summary=answer_summary,
+                        steps=steps,
+                        module=module,
+                        target_roles=target_roles,
+                        action_label=action_label,
+                        action_route=action_route,
+                        keywords=keywords,
+                        sort_order=sort_order,
+                        is_active=True,
+                    )
+                )
+                continue
+
+            # Never overwrite Owner-authored custom SOPs.
+            if existing.created_by_user_id is not None:
+                continue
+
+            updates: dict[str, object] = {}
+            if existing.answer_summary != answer_summary:
+                updates["answer_summary"] = answer_summary
+            if list(existing.steps or []) != steps:
+                updates["steps"] = steps
+            if existing.module != module:
+                updates["module"] = module
+            if sorted({str(r) for r in (existing.target_roles or [])}) != target_roles:
+                updates["target_roles"] = target_roles
+            if existing.action_label != action_label:
+                updates["action_label"] = action_label
+            if existing.action_route != action_route:
+                updates["action_route"] = action_route
+            if existing.keywords != keywords:
+                updates["keywords"] = keywords
+            if existing.sort_order != sort_order:
+                updates["sort_order"] = sort_order
+
+            if updates:
+                self.faqs.update(existing, updates)
+                synced_count += 1
+
         self.faqs.create_many(new_items)
-        return len(new_items)
+        return len(new_items) + synced_count
 
     def list_for_user(
         self,

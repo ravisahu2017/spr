@@ -86,15 +86,154 @@ def test_default_seed_never_links_roles_to_restricted_routes() -> None:
             assert is_route_allowed(UserRole(role), item.get("action_route")), item["question"]
 
 
+def _spec_to_item(faq_id: int, spec: dict[str, object], created_by_user_id: int | None = None) -> FaqItem:
+    return FaqItem(
+        id=faq_id,
+        question=str(spec["question"]),
+        answer_summary=str(spec["answer_summary"]),
+        steps=list(spec["steps"]),
+        module=str(spec["module"]),
+        target_roles=sorted({str(r) for r in spec["target_roles"]}),
+        action_label=spec.get("action_label"),
+        action_route=spec.get("action_route"),
+        keywords=spec.get("keywords"),
+        sort_order=int(spec.get("sort_order", 100)),
+        is_active=True,
+        created_by_user_id=created_by_user_id,
+        updated_at=datetime.now(timezone.utc),
+    )
+
+
 def test_ensure_default_faqs_is_idempotent() -> None:
     db = MagicMock()
     service = FaqService(db)
     service.faqs.get_by_question = MagicMock(return_value=None)
     service.faqs.create_many = MagicMock(side_effect=lambda items: items)
+    service.faqs.update = MagicMock()
     assert service.ensure_default_faqs() == len(DEFAULT_FAQ_ITEMS)
+    service.faqs.update.assert_not_called()
 
-    service.faqs.get_by_question = MagicMock(return_value=_catalog()[0])
+    by_question = {
+        str(spec["question"]): _spec_to_item(idx + 1, spec)
+        for idx, spec in enumerate(DEFAULT_FAQ_ITEMS)
+    }
+    service.faqs.get_by_question = MagicMock(side_effect=lambda q: by_question.get(q))
     assert service.ensure_default_faqs() == 0
+    service.faqs.update.assert_not_called()
+
+
+def test_ensure_default_faqs_syncs_stale_system_rows_and_preserves_owner_sops() -> None:
+    db = MagicMock()
+    service = FaqService(db)
+    stale_spec = DEFAULT_FAQ_ITEMS[0]
+    owner_spec = DEFAULT_FAQ_ITEMS[1]
+
+    by_question = {
+        str(spec["question"]): _spec_to_item(idx + 1, spec)
+        for idx, spec in enumerate(DEFAULT_FAQ_ITEMS)
+    }
+    by_question[str(stale_spec["question"])].answer_summary = "Outdated summary text."
+    by_question[str(owner_spec["question"])] = _spec_to_item(
+        99, owner_spec, created_by_user_id=1
+    )
+    by_question[str(owner_spec["question"])].answer_summary = "Custom Owner SOP text."
+
+    service.faqs.get_by_question = MagicMock(side_effect=lambda q: by_question.get(q))
+    service.faqs.create_many = MagicMock(side_effect=lambda items: items)
+    service.faqs.update = MagicMock(side_effect=lambda item, updates: item)
+
+    assert service.ensure_default_faqs() == 1
+    service.faqs.update.assert_called_once()
+    updated_item, updates = service.faqs.update.call_args[0]
+    assert updated_item.question == str(stale_spec["question"])
+    assert updates["answer_summary"] == str(stale_spec["answer_summary"])
+
+
+def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
+    by_module: dict[str, list[dict[str, object]]] = {}
+    for item in DEFAULT_FAQ_ITEMS:
+        by_module.setdefault(str(item["module"]), []).append(item)
+
+    assert len(by_module.get(FaqModule.COLLECTIONS.value, [])) >= 4
+    assert len(by_module.get(FaqModule.DOCUMENTS.value, [])) >= 3
+    assert any(
+        "cost sheet" in str(i["question"]).lower()
+        for i in by_module.get(FaqModule.UNIT_SALES.value, [])
+    )
+    assert any(
+        "payment plan" in str(i["question"]).lower()
+        for i in by_module.get(FaqModule.UNIT_SALES.value, [])
+    )
+    assert any(
+        UserRole.ACCOUNTS_SALES.value in list(i["target_roles"])
+        for i in by_module.get(FaqModule.CONSTRUCTION.value, [])
+    )
+    dashboard_items = [
+        i for i in by_module.get(FaqModule.ACCOUNT.value, []) if i.get("action_route") == "/dashboard"
+    ]
+    assert len(dashboard_items) >= 3  # Owner overview, role overview, sign-in guide
+
+    all_text = " ".join(
+        f"{i['question']} {i['answer_summary']} {' '.join(i['steps'])}"
+        for i in DEFAULT_FAQ_ITEMS
+    )
+    for expected_label in (
+        "Add Staff Member",
+        "Deactivate",
+        "Gate GRNs",
+        "Pending Verify",
+        "Verify",
+        "Flag",
+        "Raise PO",
+        "Work Orders & Bills",
+        "Record Payout",
+        "Supplier Directory",
+        "Vendor Bills (3-Way Match)",
+        "Log Vendor Invoice / Advance",
+    ):
+        assert expected_label in all_text, f"Missing live UI label: {expected_label}"
+
+    for stale_text in (
+        "Click Add Staff.",
+        "Pending Verification",
+        "choose Record Payment",
+        "Assign projects for Site Engineers",
+    ):
+        assert stale_text not in all_text, f"Stale UI label still present: {stale_text}"
+
+    # Verify full catalog filtering via FaqService for all 3 roles
+    seeded_rows = [
+        _spec_to_item(idx + 1, spec) for idx, spec in enumerate(DEFAULT_FAQ_ITEMS)
+    ]
+    service = FaqService(MagicMock())
+    service.faqs.count_all = MagicMock(return_value=len(seeded_rows))
+    service.faqs.list_all = MagicMock(return_value=seeded_rows)
+
+    engineer_visible = service.list_for_user(_user(UserRole.SITE_ENGINEER))
+    assert all(
+        (item.action_route or "").split("?", 1)[0] not in RESTRICTED_FOR_ENGINEER
+        for item in engineer_visible
+    )
+    assert not any(
+        item.module in {FaqModule.COLLECTIONS, FaqModule.DOCUMENTS, FaqModule.UNIT_SALES, FaqModule.CONTRACTORS, FaqModule.VENDORS, FaqModule.STAFF}
+        for item in engineer_visible
+    )
+
+    sales_visible = service.list_for_user(_user(UserRole.ACCOUNTS_SALES))
+    sales_modules = {item.module for item in sales_visible}
+    assert {
+        FaqModule.CONSTRUCTION,
+        FaqModule.UNIT_SALES,
+        FaqModule.COLLECTIONS,
+        FaqModule.DOCUMENTS,
+    }.issubset(sales_modules)
+    assert FaqModule.STAFF not in sales_modules
+
+    owner_visible = service.list_for_user(_user(UserRole.OWNER))
+    assert service.list_for_user(_user(UserRole.OWNER), query="demand letter")
+    assert service.list_for_user(_user(UserRole.OWNER), query="cost sheet")
+    assert service.list_for_user(_user(UserRole.OWNER), query="legal")
+    assert {FaqModule.COLLECTIONS, FaqModule.DOCUMENTS}.issubset({i.module for i in owner_visible})
 
 
 def test_list_filters_by_role_search_and_module() -> None:

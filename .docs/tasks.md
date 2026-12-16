@@ -13,7 +13,7 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **Sprint 1 — Construction & Procurement** | 8 | 20 | 8 / 20 | `completed` (`T1.0`–`T1.7` done) |
 | **Sprint 1.1 — Contractors & Vendors Split (CR)** | 1 | 3 | 1 / 3 | `completed` (`T1.9` done) |
 | **Operations — Production & Staging Deployment** | 1 | 2 | 1 / 2 | `completed` (`T1.10` done) |
-| **Sprint 2 — Inventory, Sales & Docs** | 5 | 11 | 5 / 11 | `completed` (`T2.1`–`T2.5` done · Sprint 2 Complete) |
+| **Sprint 2 — Inventory, Sales & Docs** | 6 | 14 | 5 / 11 | `in progress` (`T2.1`–`T2.5` done · `T2.6` pending) |
 | **Deferred — OTP, WhatsApp/SMS & Public Website** | 2 | 4 | 0 / 0 | Deferred per developer |
 
 ---
@@ -80,7 +80,7 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 
 ## Sprint 2 (Priority 2): Inventory, Sales & Document Automation
 
-> **Specs:** [`prd_unit_inventory_matrix.md`](./prd_unit_inventory_matrix.md) · [`unit_inventory_story.md`](./unit_inventory_story.md) · [`prd_cost_sheet_payment_plan.md`](./prd_cost_sheet_payment_plan.md) · [`cost_sheet_payment_plan_story.md`](./cost_sheet_payment_plan_story.md) · [`prd_buyer_collections.md`](./prd_buyer_collections.md) · [`buyer_collections_story.md`](./buyer_collections_story.md) · [`prd_legal_documents.md`](./prd_legal_documents.md) · [`legal_documents_story.md`](./legal_documents_story.md) · [`prd_action_faq.md`](./prd_action_faq.md) · [`faq_story.md`](./faq_story.md)
+> **Specs:** [`prd_unit_inventory_matrix.md`](./prd_unit_inventory_matrix.md) · [`unit_inventory_story.md`](./unit_inventory_story.md) · [`prd_cost_sheet_payment_plan.md`](./prd_cost_sheet_payment_plan.md) · [`cost_sheet_payment_plan_story.md`](./cost_sheet_payment_plan_story.md) · [`prd_buyer_collections.md`](./prd_buyer_collections.md) · [`buyer_collections_story.md`](./buyer_collections_story.md) · [`prd_legal_documents.md`](./prd_legal_documents.md) · [`legal_documents_story.md`](./legal_documents_story.md) · [`prd_action_faq.md`](./prd_action_faq.md) · [`faq_story.md`](./faq_story.md) · [`missing_in_faq.md`](./missing_in_faq.md) · [`e2e_test_workflows.md`](./e2e_test_workflows.md)
 
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
@@ -101,6 +101,10 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **`[T2.5]`** | `completed` | **Action-Oriented In-App FAQ & How-To Guide** | `[T2.5] Action-Oriented In-App FAQ & How-To Guide` | Role-aware `/faq` action center with seeded SOP guides, search/module filters, Owner FAQ CRUD & deep-links to target workflows | `2026-12-16 07:46 IST` |
 | ↳ `[T2.5.1]` | `completed` | Role-Aware FAQ Content Model, Seed Guides & Searchable APIs | `[T2.5.1] Role-Aware FAQ Content Model, Seed Guides & Searchable APIs` | `FaqItem` model, repo, Alembic migration, idempotent Sprint 1+2 action guide seed, role-filtered `GET /api/v1/faqs` (search/module filters) + Owner-only CRUD + unit tests | `2026-12-16 07:46 IST` |
 | ↳ `[T2.5.2]` | `completed` | Frontend Action-Oriented FAQ Center UI (`/faq`) | `[T2.5.2] Frontend Action-Oriented FAQ Center UI (/faq)` | `Help & FAQ` sidebar item in `loggedInShell.tsx`, `(loggedIn)/faq/` searchable accordion cards, module filter chips, deep-link action buttons & Owner edit modal | `2026-12-16 07:46 IST` |
+| **`[T2.6]`** | `in progress` | **Sprint 2 FAQ Coverage Expansion & Live UI Label Sync** | `[T2.6] Sprint 2 FAQ Coverage Expansion & Live UI Label Sync` | Backfill missing Sprint 2/dashboard/sales-construction FAQ guides, fix 7 stale UI labels with idempotent seed sync & verify across all 3 roles (per `missing_in_faq.md`) | `-` |
+| ↳ `[T2.6.1]` | `in progress` | Add Missing Sprint 2, `accounts_sales` Construction & Dashboard FAQ Guides | `[T2.6.1] Add Missing Sprint 2, accounts_sales Construction & Dashboard FAQ Guides` | Add seeded guides in `backend/app/db/faq_seed_data.py` for `Buyer Collections` (4), `Legal Documents` (3), `Unit Sales` Cost Sheet & Payment Plans (2), `Construction Logs` read-only for `accounts_sales` (1), and `Overview / Dashboard` (2) | `-` |
+| ↳ `[T2.6.2]` | `in progress` | Fix 7 Stale UI Instructions & Idempotent Default FAQ Sync | `[T2.6.2] Fix 7 Stale UI Instructions & Idempotent Default FAQ Sync` | Align 7 existing FAQ texts with live UI controls (`Add Staff Member`, `Deactivate`, `Gate GRNs`/`Pending Verify`/`Verify`/`Flag`, `Raise PO`, `Work Orders & Bills`/`Record Payout`, `Supplier Directory`, `Vendor Bills (3-Way Match)`/`Log Vendor Invoice / Advance`) and update `FaqService.ensure_default_faqs()` to sync system-seeded rows (`created_by_user_id IS NULL`) without overwriting Owner SOPs | `-` |
+| ↳ `[T2.6.3]` | `in progress` | FAQ Coverage, RBAC & Seed Sync Tests + Live DB Reseed | `[T2.6.3] FAQ Coverage, RBAC & Seed Sync Tests + Live DB Reseed` | Expand `backend/tests/test_faq_service.py` verifying all Sprint 2 modules, `accounts_sales` construction guide, `site_engineer` route isolation, and idempotent seed updates; re-run `python -m app.db.seed` and verify `/faq` chips & search across roles | `-` |
 
 ---
 

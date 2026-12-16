@@ -302,7 +302,7 @@ export function FaqCenterClient({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search an action (e.g. challan, GRN, hold expiry, milestone lock, work order)..."
+            placeholder="Search an action (e.g. challan, GRN, cost sheet, demand letter, BBA, hold expiry)..."
             className="w-full rounded-xl border border-spr-border bg-spr-page py-2.5 pl-10 pr-10 text-sm text-spr-text-primary placeholder:text-spr-text-muted focus:border-spr-accent focus:outline-none"
           />
           {searchQuery && (
