@@ -81,3 +81,13 @@ This document tracks completed milestones and delivered business capabilities fo
 - Built an interactive unit **Cost Sheet Calculator** directly inside the **Unit Sales Matrix** computing Base Price from Super Built-Up Area, negotiated rate or special discount, PLC, parking charges, Maintenance Deposit, and configurable GST (`5%` residential, `12%` commercial shops, or `0%` ready-to-move).
 - Enabled saving versioned buyer Cost Sheet quotations and generating branded **SPR Infra Homes** PDF Cost Sheets in one click for instant sharing on WhatsApp or at the site office.
 - Added reusable **Construction-Linked (CLP)** and **Time-Linked** payment plan templates (pre-loaded with 3 SPR Infra Homes plans and supporting custom 100%-validated plans), automatically binding CLP unit installments to Sprint 1 site and floor construction milestones while keeping all pricing strictly confidential from **Site Engineers**.
+
+### `[T2.3]` Automated Demand Letters & Buyer Collection Ledger (`2026-12-16 08:14 IST`)
+- Connected Sprint 1 site progress directly to collections: whenever a construction milestone reaches 100% and is verified by the Owner (or synced via **Buyer Collections**), the ERP automatically flags booked CLP units and generates unique **Payment Demand Letters** with 1-click branded **SPR Infra Homes** PDF download.
+- Launched the **Buyer Collections** portal (`/collections`) with full **Buyer & Co-Applicant KYC** management (PAN, Aadhaar last-4, address, contact details) linked directly to booked units.
+- Enabled split-mode payment recording (`NEFT/RTGS`, `Cheque`, `UPI`, `Cash`) with overpayment protection, automatic overdue highlights, and sequential numbered **Payment Receipt PDFs** (including Indian Rupees in words), while keeping all collections data strictly restricted from **Site Engineers**.
+
+### `[T2.4]` Standard Legal Document Generation — 5 Core Templates (`2026-12-16 08:23 IST`)
+- Launched the **Legal Document Center** (`/documents`) generating both editable Word (`.docx`) and print-ready `.pdf` versions of all 5 core SPR Infra Homes legal templates—**Booking Form & Token Receipt (Bayana Patra)**, **Allotment Letter**, **Builder-Buyer Agreement (BBA)**, **Bank Home Loan NOC**, and **Possession Letter**.
+- Connected live Project, Unit, Buyer/Co-Applicant KYC, Cost Sheet, Payment Schedule, and Payment Receipt data into every document so paperwork fills automatically without manual copy-pasting.
+- Enforced built-in readiness checks (requiring Buyer KYC, booked unit status for post-token agreements, Lending Bank details for Bank NOCs, and full settlement or Owner override for Possession Letters) alongside a versioned `GeneratedDocument` audit archive, strictly hidden from **Site Engineers**.

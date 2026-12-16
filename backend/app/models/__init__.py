@@ -37,6 +37,12 @@ from app.models.dashboard import (
     PendingBillSummary,
     ProjectProgressSummary,
 )
+from app.models.document import (
+    GeneratedDocumentResponse,
+    LegalDocumentGenerateRequest,
+    ProjectDocumentCenterResponse,
+    UnitDocumentReadinessResponse,
+)
 from app.models.health import HealthResponse
 from app.models.inventory import (
     BOQBudgetUpsertRequest,
@@ -116,9 +122,11 @@ __all__ = [
     "DemandTriggerSummaryResponse",
     "EligibleGrnForBillingResponse",
     "GRNVerifyRequest",
+    "GeneratedDocumentResponse",
     "GoodsReceiptNoteResponse",
     "HealthResponse",
     "KeyStockAlertSummary",
+    "LegalDocumentGenerateRequest",
     "LiveStockItemResponse",
     "LoginRequest",
     "LogoutResponse",
@@ -136,6 +144,7 @@ __all__ = [
     "ProjectContractorBoardResponse",
     "ProjectCreateRequest",
     "ProjectDetailResponse",
+    "ProjectDocumentCenterResponse",
     "ProjectInventoryBoardResponse",
     "ProjectMilestoneResponse",
     "ProjectProgressSummary",
@@ -152,6 +161,7 @@ __all__ = [
     "SupplierCreateRequest",
     "SupplierUpdateRequest",
     "UnitCollectionLedgerRowResponse",
+    "UnitDocumentReadinessResponse",
     "UnitPaymentScheduleItemResponse",
     "UnitSalesDetailResponse",
     "UserCreateRequest",

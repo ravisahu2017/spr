@@ -2,6 +2,7 @@
 
 from app.models.collection import BuyerPaymentResponse, DemandLetterResponse
 from app.models.sales import CostSheetResponse, UnitPaymentScheduleItemResponse
+from app.services.docx_service import LegalDocContent
 
 PAGE_WIDTH = 595.0
 PAGE_HEIGHT = 842.0
@@ -595,4 +596,116 @@ def build_payment_receipt_pdf(
     pdf.text(MARGIN_X, y_curr - 14, "Note: Cheque/draft payments subject to realization.", size=8.2, rgb=_MUTED)
     pdf.line(PAGE_WIDTH - MARGIN_X - 180, y_curr, PAGE_WIDTH - MARGIN_X, y_curr, rgb=_DARK, width=0.8)
     pdf.text(PAGE_WIDTH - MARGIN_X, y_curr - 14, "Authorized Signatory (Accounts, SPR Infra Homes)", size=8.5, bold=True, rgb=_NAVY, align_right=True)
+    return pdf.finalize_bytes()
+
+
+def _wrap_text(text: str, max_chars: int = 88) -> list[str]:
+    words = text.split()
+    if not words:
+        return [""]
+    lines: list[str] = []
+    curr = words[0]
+    for w in words[1:]:
+        if len(curr) + 1 + len(w) <= max_chars:
+            curr = f"{curr} {w}"
+        else:
+            lines.append(curr)
+            curr = w
+    lines.append(curr)
+    return lines
+
+
+def build_legal_document_pdf(content: LegalDocContent) -> bytes:
+    """Render any of the 5 core legal documents into a multi-page branded PDF 1.4."""
+    pdf = _PdfCanvas()
+    y_curr = _draw_spr_banner(
+        pdf,
+        content.doc_subtitle,
+        f"Ref: {content.document_number} (v{content.version})",
+        f"Date: {content.issue_date_str}",
+        f"Project: {content.project_code}",
+    )
+
+    def ensure_space(needed: float) -> None:
+        nonlocal y_curr
+        if y_curr - needed < 64.0:
+            pdf.new_page()
+            y_curr = pdf.y
+
+    pdf.text(MARGIN_X, y_curr - 6, content.doc_title.upper(), size=12.0, bold=True, rgb=_AMBER)
+    y_curr -= 22.0
+
+    # Recipient box
+    rec_h = max(48.0, 22.0 + len(content.recipient_lines) * 13.0)
+    ensure_space(rec_h + 12.0)
+    pdf.rect(MARGIN_X, y_curr - rec_h, CONTENT_WIDTH, rec_h, fill_rgb=_SUBTLE_BG, stroke_rgb=_BORDER)
+    pdf.text(MARGIN_X + 12, y_curr - 15, content.recipient_heading, size=8.5, bold=True, rgb=_AMBER)
+    ry = y_curr - 29.0
+    for rline in content.recipient_lines:
+        pdf.text(MARGIN_X + 12, ry, _truncate(rline, 92), size=8.8, rgb=_DARK)
+        ry -= 13.0
+    y_curr -= rec_h + 14.0
+
+    if content.subject_line:
+        ensure_space(22.0)
+        for sline in _wrap_text(f"Subject: {content.subject_line}", 86):
+            pdf.text(MARGIN_X, y_curr, sline, size=9.4, bold=True, rgb=_NAVY)
+            y_curr -= 13.0
+        y_curr -= 6.0
+
+    if content.particulars:
+        ensure_space(40.0)
+        pdf.text(MARGIN_X, y_curr, "KEY UNIT & TRANSACTION PARTICULARS", size=9.0, bold=True, rgb=_NAVY)
+        y_curr -= 8.0
+        row_h = 18.0
+        for idx, (k, v) in enumerate(content.particulars):
+            ensure_space(row_h + 4.0)
+            bg = _SUBTLE_BG if idx % 2 == 1 else _WHITE
+            pdf.rect(MARGIN_X, y_curr - row_h, CONTENT_WIDTH, row_h, fill_rgb=bg, stroke_rgb=_BORDER)
+            pdf.text(MARGIN_X + 10, y_curr - 12.5, _truncate(k, 36), size=8.4, bold=True, rgb=_DARK)
+            pdf.text(MARGIN_X + 205, y_curr - 12.5, _truncate(v, 60), size=8.4, rgb=_DARK)
+            y_curr -= row_h
+        y_curr -= 14.0
+
+    if content.clauses:
+        ensure_space(28.0)
+        pdf.text(MARGIN_X, y_curr, "TERMS, COVENANTS & ACKNOWLEDGEMENTS", size=9.0, bold=True, rgb=_NAVY)
+        y_curr -= 14.0
+        for idx, clause in enumerate(content.clauses, start=1):
+            wrapped = _wrap_text(f"{idx}. {clause}", 94)
+            ensure_space(len(wrapped) * 12.5 + 6.0)
+            for wline in wrapped:
+                pdf.text(MARGIN_X + 4, y_curr, wline, size=8.5, rgb=_DARK)
+                y_curr -= 12.5
+            y_curr -= 3.0
+        y_curr -= 8.0
+
+    for sec_table in content.tables:
+        if not sec_table.rows:
+            continue
+        ensure_space(48.0)
+        pdf.text(MARGIN_X, y_curr, sec_table.title.upper(), size=9.0, bold=True, rgb=_NAVY)
+        y_curr -= 8.0
+        col_w = CONTENT_WIDTH / max(1, len(sec_table.headers))
+        hdr_h = 19.0
+        pdf.rect(MARGIN_X, y_curr - hdr_h, CONTENT_WIDTH, hdr_h, fill_rgb=_NAVY)
+        for c_idx, h in enumerate(sec_table.headers):
+            pdf.text(MARGIN_X + c_idx * col_w + 8, y_curr - 12.5, _truncate(h, 24), size=8.0, bold=True, rgb=_WHITE)
+        y_curr -= hdr_h
+
+        for r_idx, row in enumerate(sec_table.rows):
+            ensure_space(20.0)
+            bg = _SUBTLE_BG if r_idx % 2 == 1 else _WHITE
+            pdf.rect(MARGIN_X, y_curr - 18.0, CONTENT_WIDTH, 18.0, fill_rgb=bg, stroke_rgb=_BORDER)
+            for c_idx, val in enumerate(row):
+                pdf.text(MARGIN_X + c_idx * col_w + 8, y_curr - 12.0, _truncate(val, 26), size=8.0, rgb=_DARK)
+            y_curr -= 18.0
+        y_curr -= 14.0
+
+    ensure_space(64.0)
+    y_curr -= 28.0
+    pdf.line(MARGIN_X, y_curr, MARGIN_X + 185, y_curr, rgb=_DARK, width=0.8)
+    pdf.line(PAGE_WIDTH - MARGIN_X - 205, y_curr, PAGE_WIDTH - MARGIN_X, y_curr, rgb=_DARK, width=0.8)
+    pdf.text(MARGIN_X, y_curr - 13, _truncate(content.buyer_signatory, 36), size=8.3, bold=True, rgb=_NAVY)
+    pdf.text(PAGE_WIDTH - MARGIN_X, y_curr - 13, _truncate(content.builder_signatory, 40), size=8.3, bold=True, rgb=_NAVY, align_right=True)
     return pdf.finalize_bytes()

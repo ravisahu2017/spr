@@ -1101,3 +1101,74 @@ export interface ProjectCollectionBoard {
   payments: BuyerPaymentItem[];
   buyers: BuyerKycItem[];
 }
+
+export type LegalDocumentType =
+  | "bayana_patra"
+  | "allotment_letter"
+  | "bba"
+  | "bank_noc"
+  | "possession_letter";
+
+export interface LegalDocumentGeneratePayload {
+  unit_id: number;
+  document_type: LegalDocumentType;
+  issue_date?: string | null;
+  possession_date?: string | null;
+  bank_name?: string | null;
+  bank_branch?: string | null;
+  loan_reference?: string | null;
+  override_balance_warning?: boolean;
+  notes?: string | null;
+}
+
+export interface GeneratedDocumentItem {
+  id: number;
+  document_number: string;
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  unit_id: number;
+  unit_number: string;
+  floor_name: string;
+  buyer_id: number;
+  buyer_name: string;
+  buyer_phone: string;
+  document_type: LegalDocumentType;
+  document_title: string;
+  version: number;
+  bank_name: string | null;
+  bank_branch: string | null;
+  loan_reference: string | null;
+  issue_date: string;
+  possession_date: string | null;
+  override_balance_warning: boolean;
+  outstanding_balance_snapshot: number;
+  generated_by_name: string;
+  generated_at: string;
+  docx_download_url: string;
+  pdf_download_url: string;
+  notes: string | null;
+}
+
+export interface UnitDocumentReadinessItem {
+  unit_id: number;
+  unit_number: string;
+  floor_name: string;
+  unit_type: UnitType;
+  unit_status: UnitStatus;
+  has_buyer_kyc: boolean;
+  buyer_name: string | null;
+  has_cost_sheet: boolean;
+  has_payment_schedule: boolean;
+  total_unit_cost: number;
+  total_collected: number;
+  outstanding_balance: number;
+}
+
+export interface ProjectDocumentCenter {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  units: UnitDocumentReadinessItem[];
+  documents: GeneratedDocumentItem[];
+}
