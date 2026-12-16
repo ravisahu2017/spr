@@ -10,6 +10,9 @@ from app.db.repositories.contractor_work_order_repository import (
     ContractorWorkOrderRepository,
 )
 from app.db.repositories.demand_letter_repository import DemandLetterRepository
+from app.db.repositories.generated_document_repository import (
+    GeneratedDocumentRepository,
+)
 from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRepository
 from app.db.repositories.material_consumption_repository import MaterialConsumptionRepository
 from app.db.repositories.material_repository import MaterialRepository
@@ -42,6 +45,7 @@ __all__ = [
     "ContractorPaymentRepository",
     "ContractorWorkOrderRepository",
     "DemandLetterRepository",
+    "GeneratedDocumentRepository",
     "GoodsReceiptNoteRepository",
     "MaterialConsumptionRepository",
     "MaterialRepository",

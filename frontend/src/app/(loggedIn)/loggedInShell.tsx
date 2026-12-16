@@ -86,7 +86,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/documents",
     icon: FileText,
     roles: ["owner", "accounts_sales"],
-    comingSoon: true,
   },
   {
     label: "Staff & RBAC",

@@ -12,6 +12,7 @@ from app.db.models.contractor_payment import ContractorPayment, ContractorPaymen
 from app.db.models.contractor_work_order import ContractorWorkOrder, WorkOrderStatus
 from app.db.models.demand_letter import DemandLetter, DemandLetterStatus
 from app.db.models.faq_item import FaqItem, FaqModule
+from app.db.models.generated_document import GeneratedDocument, LegalDocumentType
 from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
@@ -59,7 +60,9 @@ __all__ = [
     "FaqModule",
     "FloorType",
     "GRNVerificationStatus",
+    "GeneratedDocument",
     "GoodsReceiptNote",
+    "LegalDocumentType",
     "Material",
     "MaterialConsumption",
     "MilestoneStatus",

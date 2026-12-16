@@ -20,6 +20,10 @@ from app.services.contractor_service import (
     to_work_order_response,
 )
 from app.services.dashboard_service import DashboardService
+from app.services.document_service import (
+    DocumentService,
+    to_generated_document_response,
+)
 from app.services.health_service import HealthService
 from app.services.inventory_service import (
     InventoryService,
@@ -57,6 +61,7 @@ __all__ = [
     "ConstructionService",
     "ContractorService",
     "DashboardService",
+    "DocumentService",
     "HealthService",
     "InventoryService",
     "LocalStorageService",
@@ -77,6 +82,7 @@ __all__ = [
     "to_cost_sheet_response",
     "to_demand_response",
     "to_floor_response",
+    "to_generated_document_response",
     "to_grn_response",
     "to_material_response",
     "to_milestone_response",
