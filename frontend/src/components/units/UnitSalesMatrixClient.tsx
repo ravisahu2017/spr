@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Building2,
@@ -19,7 +18,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { PaymentPlanTemplatesModal } from "@/components/units/PaymentPlanTemplatesModal";
 import { UnitCostSheetModalPanel } from "@/components/units/UnitCostSheetModalPanel";
@@ -117,7 +116,8 @@ export function UnitSalesMatrixClient({
   initialTemplates?: PaymentPlanTemplateItem[];
   userRole: UserRole;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialMatrix?.project_id ?? 0);
   const [matrix, setMatrix] = useState<ProjectUnitMatrix | null>(initialMatrix);
   const [templates, setTemplates] =
     useState<PaymentPlanTemplateItem[]>(initialTemplates);
@@ -223,10 +223,11 @@ export function UnitSalesMatrixClient({
     return () => window.clearInterval(timer);
   }, [matrix, loading, reloadMatrix]);
 
-  const handleSelectProject = async (projectId: number) => {
-    router.push(`/inventory-sales?projectId=${projectId}`);
-    await reloadMatrix(projectId);
-  };
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void reloadMatrix(activeProjectId);
+  }, [activeProjectId, reloadMatrix]);
 
   const distinctFacings = useMemo(() => {
     const set = new Set<string>();
@@ -493,11 +494,6 @@ export function UnitSalesMatrixClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <ProjectSelector
-            projects={projects}
-            selectedProjectId={matrix?.project_id ?? projects[0].id}
-            onSelect={handleSelectProject}
-          />
           <button
             type="button"
             onClick={() => matrix && reloadMatrix(matrix.project_id)}

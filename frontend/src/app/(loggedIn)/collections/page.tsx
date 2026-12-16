@@ -6,6 +6,10 @@ import { CollectionsManagerClient } from "@/components/collections/CollectionsMa
 import { fetchCurrentUserServer } from "@/controllers/authController";
 import { fetchProjectCollectionsBoard } from "@/controllers/collectionController";
 import { fetchProjects } from "@/controllers/projectController";
+import {
+  ACTIVE_PROJECT_COOKIE,
+  resolveActiveProject,
+} from "@/utils/activeProjectServer";
 
 export const dynamic = "force-dynamic";
 
@@ -40,9 +44,11 @@ export default async function CollectionsPage({
 
   const projects = await fetchProjects(token);
   const { projectId } = await searchParams;
-  const requestedId = Number(projectId);
-  const selected =
-    projects.find((p) => p.id === requestedId) ?? projects[0] ?? null;
+  const selected = resolveActiveProject(
+    projects,
+    projectId,
+    cookieStore.get(ACTIVE_PROJECT_COOKIE)?.value
+  );
 
   const initialBoard = selected
     ? await fetchProjectCollectionsBoard(selected.id, token)

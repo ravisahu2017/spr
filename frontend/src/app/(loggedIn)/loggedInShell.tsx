@@ -21,7 +21,12 @@ import {
 } from "lucide-react";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { StaffUser, UserRole } from "@/models/models";
+import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import {
+  ActiveProjectProvider,
+  useActiveProject,
+} from "@/context/ActiveProjectContext";
+import { ProjectSummary, StaffUser, UserRole } from "@/models/models";
 import { logoutStaff } from "@/controllers/authController";
 
 interface NavItem {
@@ -29,10 +34,9 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   roles: UserRole[];
-  comingSoon?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
+const PORTFOLIO_NAV_ITEMS: NavItem[] = [
   {
     label: "Overview",
     href: "/dashboard",
@@ -45,6 +49,9 @@ const NAV_ITEMS: NavItem[] = [
     icon: FolderKanban,
     roles: ["owner", "site_engineer", "accounts_sales"],
   },
+];
+
+const PROJECT_NAV_ITEMS: NavItem[] = [
   {
     label: "Construction Logs",
     href: "/construction",
@@ -87,6 +94,9 @@ const NAV_ITEMS: NavItem[] = [
     icon: FileText,
     roles: ["owner", "accounts_sales"],
   },
+];
+
+const UTILITY_NAV_ITEMS: NavItem[] = [
   {
     label: "Staff & Roles",
     href: "/users",
@@ -109,6 +119,27 @@ const ROLE_LABELS: Record<UserRole, string> = {
 
 export function LoggedInShell({
   user,
+  projects,
+  initialActiveProjectId,
+  children,
+}: {
+  user: StaffUser;
+  projects: ProjectSummary[];
+  initialActiveProjectId: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <ActiveProjectProvider
+      initialProjects={projects}
+      initialActiveProjectId={initialActiveProjectId}
+    >
+      <LoggedInShellInner user={user}>{children}</LoggedInShellInner>
+    </ActiveProjectProvider>
+  );
+}
+
+function LoggedInShellInner({
+  user,
   children,
 }: {
   user: StaffUser;
@@ -117,8 +148,26 @@ export function LoggedInShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const {
+    projects: activeProjects,
+    activeProject,
+    activeProjectId,
+    setActiveProjectId,
+  } = useActiveProject();
 
-  const visibleNav = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const visiblePortfolioNav = PORTFOLIO_NAV_ITEMS.filter((item) =>
+    item.roles.includes(user.role)
+  );
+  const visibleProjectNav = PROJECT_NAV_ITEMS.filter((item) =>
+    item.roles.includes(user.role)
+  );
+  const visibleUtilityNav = UTILITY_NAV_ITEMS.filter((item) =>
+    item.roles.includes(user.role)
+  );
+
+  const isActiveHref = (href: string) =>
+    pathname === href ||
+    (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 
   const handleLogout = async () => {
     await logoutStaff();
@@ -130,45 +179,75 @@ export function LoggedInShell({
     router.refresh();
   };
 
-  const renderNavLinks = (onNavigate?: () => void) => (
+  const renderNavItem = (
+    item: NavItem,
+    onNavigate?: () => void,
+    compact = false
+  ) => {
+    const Icon = item.icon;
+    const active = isActiveHref(item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onNavigate}
+        className={`flex items-center gap-2.5 rounded-xl px-2.5 font-medium transition ${
+          compact ? "py-1.5 text-[13px]" : "py-2 text-sm"
+        } ${
+          active
+            ? "bg-spr-inverse text-spr-text-inverse"
+            : "text-spr-text-secondary hover:bg-spr-subtle hover:text-spr-text-primary"
+        }`}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="truncate">{item.label}</span>
+      </Link>
+    );
+  };
+
+  const renderPrimaryNavigation = (
+    onNavigate?: () => void,
+    includeProjectPicker = true
+  ) => (
+    <div className="space-y-3">
+      <nav className="space-y-1">
+        {visiblePortfolioNav.map((item) => renderNavItem(item, onNavigate))}
+      </nav>
+
+      {/* Project-Scoped Workspace Container */}
+      <div className="space-y-2 rounded-2xl border border-spr-border bg-spr-page/70 p-2.5">
+        {activeProjects.length > 0 && includeProjectPicker && (
+          <div className="space-y-1">
+            <span className="block px-1 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+              Active Project
+            </span>
+            <ProjectSelector
+              projects={activeProjects}
+              selectedProjectId={activeProjectId}
+              onSelect={setActiveProjectId}
+              align="left"
+              compact
+            />
+          </div>
+        )}
+        {activeProject && !includeProjectPicker && (
+          <p className="truncate px-1 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+            Project · {activeProject.code}
+          </p>
+        )}
+
+        <nav className="space-y-0.5 pt-0.5">
+          {visibleProjectNav.map((item) =>
+            renderNavItem(item, onNavigate, true)
+          )}
+        </nav>
+      </div>
+    </div>
+  );
+
+  const renderBottomUtilityNav = (onNavigate?: () => void) => (
     <nav className="space-y-1">
-      {visibleNav.map((item) => {
-        const Icon = item.icon;
-        const active =
-          pathname === item.href ||
-          (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
-        if (item.comingSoon) {
-          return (
-            <div
-              key={item.href}
-              className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-spr-text-muted"
-            >
-              <span className="flex items-center gap-2.5">
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </span>
-              <span className="rounded bg-spr-subtle px-1.5 py-0.5 text-[10px] font-medium">
-                Soon
-              </span>
-            </div>
-          );
-        }
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
-              active
-                ? "bg-spr-inverse text-spr-text-inverse"
-                : "text-spr-text-secondary hover:bg-spr-subtle hover:text-spr-text-primary"
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-            {item.label}
-          </Link>
-        );
-      })}
+      {visibleUtilityNav.map((item) => renderNavItem(item, onNavigate, true))}
     </nav>
   );
 
@@ -176,9 +255,9 @@ export function LoggedInShell({
     <ThemeProvider theme="spr-employees">
       <div className="min-h-screen bg-spr-page text-spr-text-primary lg:flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-spr-border bg-spr-surface p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
-          <div className="space-y-6">
-            <Link href="/dashboard" className="flex items-center gap-2.5 px-2">
+        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-spr-border bg-spr-surface p-3.5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
+          <div className="space-y-4">
+            <Link href="/dashboard" className="flex items-center gap-2.5 px-1.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-spr-inverse text-spr-text-inverse">
                 <Building2 className="h-4 w-4 text-spr-accent" />
               </div>
@@ -187,11 +266,12 @@ export function LoggedInShell({
                 <p className="text-[11px] text-spr-text-muted">ERP Workspace</p>
               </div>
             </Link>
-            {renderNavLinks()}
+            {renderPrimaryNavigation()}
           </div>
 
-          <div className="space-y-3 border-t border-spr-border pt-4">
-            <div className="rounded-xl bg-spr-subtle p-3">
+          <div className="mt-4 space-y-2.5 border-t border-spr-border pt-3">
+            {renderBottomUtilityNav()}
+            <div className="rounded-xl bg-spr-subtle p-2.5">
               <p className="truncate text-xs font-semibold text-spr-text-primary">
                 {user.full_name}
               </p>
@@ -212,13 +292,25 @@ export function LoggedInShell({
 
         {/* Mobile Header & Drawer */}
         <div className="flex flex-1 flex-col">
-          <header className="flex items-center justify-between border-b border-spr-border bg-spr-surface px-4 py-3 lg:hidden">
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-spr-accent" />
-              <span className="text-sm font-semibold">SPR Infra Homes</span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-spr-subtle px-2.5 py-1 text-[11px] font-medium text-spr-text-secondary">
+          <header className="flex items-center justify-between gap-2 border-b border-spr-border bg-spr-surface px-3 py-2.5 lg:hidden">
+            {activeProjects.length > 0 ? (
+              <div className="min-w-0 flex-1 sm:max-w-xs">
+                <ProjectSelector
+                  projects={activeProjects}
+                  selectedProjectId={activeProjectId}
+                  onSelect={setActiveProjectId}
+                  align="left"
+                  compact
+                />
+              </div>
+            ) : (
+              <Link href="/dashboard" className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-spr-accent" />
+                <span className="text-sm font-semibold">SPR Infra Homes</span>
+              </Link>
+            )}
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden rounded-full bg-spr-subtle px-2.5 py-1 text-[11px] font-medium text-spr-text-secondary sm:inline-flex">
                 {ROLE_LABELS[user.role]}
               </span>
               <button
@@ -237,12 +329,23 @@ export function LoggedInShell({
           </header>
 
           {mobileMenuOpen && (
-            <div className="border-b border-spr-border bg-spr-surface p-4 lg:hidden">
-              {renderNavLinks(() => setMobileMenuOpen(false))}
+            <div className="space-y-3 border-b border-spr-border bg-spr-surface p-4 lg:hidden">
+              {renderPrimaryNavigation(() => setMobileMenuOpen(false), false)}
+              <div className="space-y-2.5 border-t border-spr-border pt-3">
+                {renderBottomUtilityNav(() => setMobileMenuOpen(false))}
+                <div className="rounded-xl bg-spr-subtle px-3 py-2">
+                  <p className="truncate text-xs font-semibold text-spr-text-primary">
+                    {user.full_name}
+                  </p>
+                  <p className="text-[11px] text-spr-text-muted">
+                    {ROLE_LABELS[user.role]}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs font-medium text-spr-text-primary"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs font-medium text-spr-text-primary"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out ({user.full_name})

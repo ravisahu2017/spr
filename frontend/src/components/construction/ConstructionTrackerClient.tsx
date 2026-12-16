@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Camera,
@@ -19,7 +18,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import {
   fetchProjectConstructionBoard,
   logSiteProgress,
@@ -75,7 +74,8 @@ export function ConstructionTrackerClient({
   initialBoard: ProjectConstructionBoard | null;
   userRole: UserRole;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [board, setBoard] = useState<ProjectConstructionBoard | null>(
     initialBoard
   );
@@ -263,13 +263,12 @@ export function ConstructionTrackerClient({
     setCollapsedOverrides(next);
   };
 
-  const handleSelectProject = async (projectId: number) => {
+  const handleSelectProject = useCallback(async (projectId: number) => {
     setLoadingBoard(true);
     setError(null);
     setSuccessMsg(null);
     setFloorFilter("all");
     setCollapsedOverrides({});
-    router.replace(`/construction?projectId=${projectId}`, { scroll: false });
     try {
       const next = await fetchProjectConstructionBoard(projectId);
       setBoard(next);
@@ -282,7 +281,13 @@ export function ConstructionTrackerClient({
     } finally {
       setLoadingBoard(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void handleSelectProject(activeProjectId);
+  }, [activeProjectId, handleSelectProject]);
 
   const openLogModal = (milestone: ProjectMilestone) => {
     setActiveMilestone(milestone);
@@ -381,13 +386,6 @@ export function ConstructionTrackerClient({
             site photos.
           </p>
         </div>
-
-        <ProjectSelector
-          projects={projects}
-          selectedProjectId={board.project_id}
-          disabled={loadingBoard}
-          onSelect={(projectId) => void handleSelectProject(projectId)}
-        />
       </div>
 
       {successMsg && (

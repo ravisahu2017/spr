@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Banknote,
@@ -17,7 +16,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
@@ -112,7 +111,8 @@ export function ContractorsManagerClient({
   initialMilestones: ProjectMilestone[];
   userRole: UserRole;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [vendors, setVendors] = useState<VendorContractor[]>(initialVendors);
   const [board, setBoard] = useState<ProjectContractorBoard | null>(
     initialBoard
@@ -176,7 +176,7 @@ export function ContractorsManagerClient({
 
   const isOwner = userRole === "owner";
 
-  const reloadProject = async (projectId: number) => {
+  const reloadProject = useCallback(async (projectId: number) => {
     const [nextBoard, cBoard, nextVendors] = await Promise.all([
       fetchProjectContractorBoard(projectId),
       fetchProjectConstructionBoard(projectId),
@@ -185,24 +185,32 @@ export function ContractorsManagerClient({
     setBoard(nextBoard);
     setMilestones(cBoard.milestones);
     setVendors(nextVendors);
-  };
+  }, []);
 
-  const handleSelectProject = async (projectId: number) => {
-    setLoadingBoard(true);
-    setError(null);
-    router.replace(`/contractors?projectId=${projectId}`, { scroll: false });
-    try {
-      await reloadProject(projectId);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Unable to load contractor board."
-      );
-    } finally {
-      setLoadingBoard(false);
-    }
-  };
+  const handleSelectProject = useCallback(
+    async (projectId: number) => {
+      setLoadingBoard(true);
+      setError(null);
+      try {
+        await reloadProject(projectId);
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Unable to load contractor board."
+        );
+      } finally {
+        setLoadingBoard(false);
+      }
+    },
+    [reloadProject]
+  );
+
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void handleSelectProject(activeProjectId);
+  }, [activeProjectId, handleSelectProject]);
 
   const openCreateVendorModal = () => {
     setEditingVendor(null);
@@ -439,13 +447,6 @@ export function ContractorsManagerClient({
             and retention ledger.
           </p>
         </div>
-
-        <ProjectSelector
-          projects={projects}
-          selectedProjectId={board.project_id}
-          disabled={loadingBoard}
-          onSelect={(id) => void handleSelectProject(id)}
-        />
       </div>
 
       {error && (

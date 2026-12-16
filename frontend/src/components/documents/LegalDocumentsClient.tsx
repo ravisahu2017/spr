@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,7 +13,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadGeneratedDocx,
@@ -75,7 +74,8 @@ export function LegalDocumentsClient({
   initialCenter: ProjectDocumentCenter | null;
   userRole: UserRole;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialCenter?.project_id ?? 0);
   const [center, setCenter] = useState<ProjectDocumentCenter | null>(
     initialCenter
   );
@@ -111,11 +111,10 @@ export function LegalDocumentsClient({
     return center?.units.find((u) => u.unit_id === idNum) ?? null;
   }, [center, unitId]);
 
-  const selectProject = async (projectId: number) => {
+  const selectProject = useCallback(async (projectId: number) => {
     setLoading(true);
     setError(null);
     setBanner(null);
-    router.replace(`/documents?projectId=${projectId}`, { scroll: false });
     try {
       const next = await fetchProjectDocumentCenter(projectId);
       setCenter(next);
@@ -135,7 +134,13 @@ export function LegalDocumentsClient({
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void selectProject(activeProjectId);
+  }, [activeProjectId, selectProject]);
 
   const openGenerator = (type: LegalDocumentType) => {
     setDocType(type);
@@ -228,16 +233,20 @@ export function LegalDocumentsClient({
         </button>
       </div>
 
-      {/* Project Selector + 5 Core Templates */}
-      <div className="space-y-4 rounded-2xl border border-spr-border bg-spr-surface p-4">
-        <div className="max-w-md">
-          <ProjectSelector
-            projects={projects}
-            selectedProjectId={center?.project_id ?? projects[0]?.id ?? 0}
-            onSelect={selectProject}
-            disabled={loading}
-          />
+      {/* 5 Core Templates */}
+      {loading && (
+        <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface px-4 py-3 text-xs text-spr-text-muted">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Loading project legal documents...
         </div>
+      )}
+
+      {projects.length === 0 && !center ? (
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 text-sm text-spr-text-secondary">
+          Create a project first to generate buyer legal documents.
+        </div>
+      ) : (
+      <div className="space-y-4 rounded-2xl border border-spr-border bg-spr-surface p-4">
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {TEMPLATE_CARDS.map((card) => (
@@ -285,6 +294,7 @@ export function LegalDocumentsClient({
           />
         </div>
       </div>
+      )}
 
       {banner && (
         <div className="flex items-start gap-2 rounded-xl border border-spr-success/40 bg-spr-success/10 p-3 text-sm text-spr-success">

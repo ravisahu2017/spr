@@ -8,6 +8,10 @@ import {
 import { fetchProjectDetail, fetchProjects } from "@/controllers/projectController";
 import { fetchSuppliers } from "@/controllers/vendorController";
 import { InventoryManagerClient } from "@/components/inventory/InventoryManagerClient";
+import {
+  ACTIVE_PROJECT_COOKIE,
+  resolveActiveProject,
+} from "@/utils/activeProjectServer";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +38,11 @@ export default async function InventoryPage({
   ]);
 
   const { projectId } = await searchParams;
-  const requestedId = Number(projectId);
-  const selected =
-    projects.find((p) => p.id === requestedId) ?? projects[0] ?? null;
+  const selected = resolveActiveProject(
+    projects,
+    projectId,
+    cookieStore.get(ACTIVE_PROJECT_COOKIE)?.value
+  );
 
   const [initialBoard, detail] = selected
     ? await Promise.all([

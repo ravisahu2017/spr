@@ -14,6 +14,7 @@ import {
   Search,
 } from "lucide-react";
 import { createProject } from "@/controllers/projectController";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import {
   ProjectStatus,
   ProjectSummary,
@@ -46,6 +47,7 @@ export function ProjectsManagerClient({
   initialProjects: ProjectSummary[];
   userRole: UserRole;
 }) {
+  const { addProjectOption } = useActiveProject();
   const [projects, setProjects] = useState<ProjectSummary[]>(initialProjects);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
@@ -89,6 +91,7 @@ export function ProjectsManagerClient({
         default_units_per_floor: Number(unitsPerFloor),
       });
       setProjects((prev) => [...prev, created]);
+      addProjectOption(created);
       setName("");
       setCode("");
       setPlotAddress("");

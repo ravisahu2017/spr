@@ -4,6 +4,10 @@ import { fetchCurrentUserServer } from "@/controllers/authController";
 import { fetchProjects } from "@/controllers/projectController";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import { ConstructionTrackerClient } from "@/components/construction/ConstructionTrackerClient";
+import {
+  ACTIVE_PROJECT_COOKIE,
+  resolveActiveProject,
+} from "@/utils/activeProjectServer";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +29,11 @@ export default async function ConstructionPage({
 
   const projects = await fetchProjects(token);
   const { projectId } = await searchParams;
-  const requestedId = Number(projectId);
-  const selectedProject =
-    projects.find((p) => p.id === requestedId) ?? projects[0] ?? null;
+  const selectedProject = resolveActiveProject(
+    projects,
+    projectId,
+    cookieStore.get(ACTIVE_PROJECT_COOKIE)?.value
+  );
 
   const initialBoard = selectedProject
     ? await fetchProjectConstructionBoard(selectedProject.id, token)

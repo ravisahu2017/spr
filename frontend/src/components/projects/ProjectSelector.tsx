@@ -34,6 +34,14 @@ interface ProjectSelectorProps {
   selectedProjectId: number;
   onSelect: (projectId: number) => void;
   disabled?: boolean;
+  align?: "left" | "right";
+  compact?: boolean;
+}
+
+interface MenuCoords {
+  top: number;
+  left: number;
+  width: number;
 }
 
 export function ProjectSelector({
@@ -41,13 +49,17 @@ export function ProjectSelector({
   selectedProjectId,
   onSelect,
   disabled = false,
+  align = "left",
+  compact = false,
 }: ProjectSelectorProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>(
     "all"
   );
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [coords, setCoords] = useState<MenuCoords | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const selectedProject =
     projects.find((p) => p.id === selectedProjectId) ?? projects[0];
@@ -55,25 +67,50 @@ export function ProjectSelector({
   useEffect(() => {
     if (!open) return;
 
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
+    const updatePosition = () => {
+      const btn = triggerRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const desiredWidth = Math.min(360, window.innerWidth - 24);
+      const rawLeft =
+        align === "right" ? rect.right - desiredWidth : rect.left;
+      const left = Math.max(
+        12,
+        Math.min(rawLeft, window.innerWidth - desiredWidth - 12)
+      );
+      const maxTop = Math.max(12, window.innerHeight - 360);
+      const top = Math.min(rect.bottom + 6, maxTop);
+      setCoords({ top, left, width: desiredWidth });
     };
+
+    updatePosition();
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
 
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open]);
+  }, [open, align]);
 
   const filteredProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -93,31 +130,46 @@ export function ProjectSelector({
   const selectedStatus = STATUS_META[selectedProject.status];
 
   return (
-    <div ref={containerRef} className="relative w-full sm:w-auto sm:min-w-[340px]">
+    <div
+      className={
+        compact ? "relative w-full" : "relative w-full sm:w-auto sm:min-w-[340px]"
+      }
+    >
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-spr-border bg-spr-surface px-4 py-2.5 text-left transition hover:bg-spr-elevated disabled:opacity-60"
+        className={`flex w-full items-center justify-between gap-2 border border-spr-border bg-spr-surface text-left transition hover:bg-spr-elevated disabled:opacity-60 ${
+          compact ? "rounded-xl px-2.5 py-2" : "rounded-2xl px-4 py-2.5 gap-3"
+        }`}
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-spr-inverse text-spr-text-inverse">
-            <Building2 className="h-4 w-4 text-spr-accent" />
+        <div className={`flex min-w-0 items-center ${compact ? "gap-2" : "gap-3"}`}>
+          <div
+            className={`flex shrink-0 items-center justify-center bg-spr-inverse text-spr-text-inverse ${
+              compact ? "h-7 w-7 rounded-lg" : "h-9 w-9 rounded-xl"
+            }`}
+          >
+            <Building2 className={compact ? "h-3.5 w-3.5 text-spr-accent" : "h-4 w-4 text-spr-accent"} />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold text-spr-text-muted">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] font-semibold text-spr-text-muted">
                 {selectedProject.code}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${selectedStatus.badgeClass}`}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${selectedStatus.badgeClass}`}
               >
                 {selectedStatus.label}
               </span>
             </div>
-            <p className="truncate text-sm font-semibold text-spr-text-primary">
+            <p
+              className={`truncate font-semibold text-spr-text-primary ${
+                compact ? "text-xs" : "text-sm"
+              }`}
+            >
               {selectedProject.name}
             </p>
           </div>
@@ -129,10 +181,16 @@ export function ProjectSelector({
         />
       </button>
 
-      {open && (
+      {open && coords && (
         <div
+          ref={menuRef}
           role="listbox"
-          className="absolute right-0 z-40 mt-2 w-full min-w-[300px] overflow-hidden rounded-2xl border border-spr-border bg-spr-elevated shadow-[var(--theme-shadow-medium)] sm:w-[420px]"
+          style={{
+            top: coords.top,
+            left: coords.left,
+            width: coords.width,
+          }}
+          className="fixed z-[70] overflow-hidden rounded-2xl border border-spr-border bg-spr-elevated shadow-[var(--theme-shadow-medium)]"
         >
           <div className="space-y-2.5 border-b border-spr-border p-3">
             <div className="relative">
@@ -172,7 +230,7 @@ export function ProjectSelector({
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto p-1.5">
+          <div className="max-h-64 overflow-y-auto p-1.5">
             {filteredProjects.length === 0 ? (
               <p className="px-3 py-6 text-center text-xs text-spr-text-muted">
                 No matching projects found.
@@ -194,9 +252,7 @@ export function ProjectSelector({
                       }
                     }}
                     className={`flex w-full items-start justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
-                      isSelected
-                        ? "bg-spr-subtle"
-                        : "hover:bg-spr-subtle/70"
+                      isSelected ? "bg-spr-subtle" : "hover:bg-spr-subtle/70"
                     }`}
                   >
                     <div className="min-w-0 space-y-1">

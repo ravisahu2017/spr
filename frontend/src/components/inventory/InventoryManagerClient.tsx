@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
@@ -20,7 +19,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   createPurchaseOrder,
@@ -94,7 +93,8 @@ export function InventoryManagerClient({
   initialFloors: BuildingFloor[];
   userRole: UserRole;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [board, setBoard] = useState<ProjectInventoryBoard | null>(
     initialBoard
   );
@@ -157,31 +157,39 @@ export function InventoryManagerClient({
     );
   }, [board, searchQuery]);
 
-  const reloadProject = async (projectId: number) => {
+  const reloadProject = useCallback(async (projectId: number) => {
     const [nextBoard, detail] = await Promise.all([
       fetchProjectInventoryBoard(projectId),
       fetchProjectDetail(projectId),
     ]);
     setBoard(nextBoard);
     setFloors(detail.floors);
-  };
+  }, []);
 
-  const handleSelectProject = async (projectId: number) => {
-    setLoadingBoard(true);
-    setError(null);
-    router.replace(`/inventory?projectId=${projectId}`, { scroll: false });
-    try {
-      await reloadProject(projectId);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Unable to load project inventory."
-      );
-    } finally {
-      setLoadingBoard(false);
-    }
-  };
+  const handleSelectProject = useCallback(
+    async (projectId: number) => {
+      setLoadingBoard(true);
+      setError(null);
+      try {
+        await reloadProject(projectId);
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Unable to load project inventory."
+        );
+      } finally {
+        setLoadingBoard(false);
+      }
+    },
+    [reloadProject]
+  );
+
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void handleSelectProject(activeProjectId);
+  }, [activeProjectId, handleSelectProject]);
 
   const openModal = (mode: "boq" | "po" | "grn" | "consumption") => {
     setModalError(null);
@@ -329,13 +337,6 @@ export function InventoryManagerClient({
             Consumption).
           </p>
         </div>
-
-        <ProjectSelector
-          projects={projects}
-          selectedProjectId={board.project_id}
-          disabled={loadingBoard}
-          onSelect={(id) => void handleSelectProject(id)}
-        />
       </div>
 
       {error && (

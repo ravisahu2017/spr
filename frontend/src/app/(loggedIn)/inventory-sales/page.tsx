@@ -7,6 +7,10 @@ import { fetchPaymentPlanTemplates } from "@/controllers/salesController";
 import { fetchProjectUnitMatrix } from "@/controllers/unitController";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { UnitSalesMatrixClient } from "@/components/units/UnitSalesMatrixClient";
+import {
+  ACTIVE_PROJECT_COOKIE,
+  resolveActiveProject,
+} from "@/utils/activeProjectServer";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +48,11 @@ export default async function InventorySalesPage({
     fetchPaymentPlanTemplates(token),
   ]);
   const { projectId } = await searchParams;
-  const requestedId = Number(projectId);
-  const selected =
-    projects.find((p) => p.id === requestedId) ?? projects[0] ?? null;
+  const selected = resolveActiveProject(
+    projects,
+    projectId,
+    cookieStore.get(ACTIVE_PROJECT_COOKIE)?.value
+  );
 
   const initialMatrix = selected
     ? await fetchProjectUnitMatrix(selected.id, undefined, token)

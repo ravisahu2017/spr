@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -17,7 +16,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   approveVendorBill,
@@ -95,7 +94,8 @@ export function VendorsManagerClient({
   initialBoard: ProjectVendorBoard | null;
   userRole: UserRole;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [suppliers, setSuppliers] =
     useState<VendorContractor[]>(initialSuppliers);
   const [board, setBoard] = useState<ProjectVendorBoard | null>(initialBoard);
@@ -174,10 +174,9 @@ export function VendorsManagerClient({
     );
   }, [bBase, bGst, bTds, bDebit, bAdvance]);
 
-  const selectProject = async (projectId: number) => {
+  const selectProject = useCallback(async (projectId: number) => {
     setLoadingBoard(true);
     setError(null);
-    router.replace(`/vendors?projectId=${projectId}`, { scroll: false });
     try {
       const next = await fetchProjectVendorBoard(projectId);
       setBoard(next);
@@ -193,7 +192,13 @@ export function VendorsManagerClient({
     } finally {
       setLoadingBoard(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void selectProject(activeProjectId);
+  }, [activeProjectId, selectProject]);
 
   const refreshAll = async (projectId: number) => {
     const [nextBoard, nextSuppliers] = await Promise.all([
@@ -495,65 +500,68 @@ export function VendorsManagerClient({
         </div>
       </div>
 
-      {/* Project Selector & KPIs */}
-      <div className="grid gap-4 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-[1.2fr_2fr]">
-        <ProjectSelector
-          projects={projects}
-          selectedProjectId={board?.project_id ?? projects[0]?.id ?? 0}
-          onSelect={selectProject}
-          disabled={loadingBoard}
-        />
+      {/* KPIs */}
+      {loadingBoard && (
+        <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface px-4 py-3 text-xs text-spr-text-muted">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Loading vendor payables...
+        </div>
+      )}
 
-        {board && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                <TermTooltip
-                  term="po"
-                  label={`PO Value (${board.active_pos_count})`}
-                  align="left"
-                />
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold">
-                {formatINR(board.total_po_value)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                <TermTooltip
-                  term="grn"
-                  label="Verified GRN Value"
-                  align="left"
-                />
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold text-spr-success">
-                {formatINR(board.total_verified_grn_value)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Outstanding Payable
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
-                {formatINR(board.total_outstanding_payable)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Pending / Overdue
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold">
-                {board.pending_bills_count}
-                {board.overdue_bills_count > 0 && (
-                  <span className="ml-1.5 text-xs text-spr-error">
-                    ({board.overdue_bills_count} overdue)
-                  </span>
-                )}
-              </p>
-            </div>
+      {projects.length === 0 || !board ? (
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 text-sm text-spr-text-secondary">
+          Create a project first to track supplier purchase orders and 3-way
+          matched bills.
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-4">
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              <TermTooltip
+                term="po"
+                label={`PO Value (${board.active_pos_count})`}
+                align="left"
+              />
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold">
+              {formatINR(board.total_po_value)}
+            </p>
           </div>
-        )}
-      </div>
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              <TermTooltip
+                term="grn"
+                label="Verified GRN Value"
+                align="left"
+              />
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold text-spr-success">
+              {formatINR(board.total_verified_grn_value)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              Outstanding Payable
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
+              {formatINR(board.total_outstanding_payable)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              Pending / Overdue
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold">
+              {board.pending_bills_count}
+              {board.overdue_bills_count > 0 && (
+                <span className="ml-1.5 text-xs text-spr-error">
+                  ({board.overdue_bills_count} overdue)
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-start gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">

@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -17,7 +16,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { useActiveProject } from "@/context/ActiveProjectContext";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadDemandLetterPdf,
@@ -71,7 +70,8 @@ export function CollectionsManagerClient({
   projects: ProjectSummary[];
   initialBoard: ProjectCollectionBoard | null;
 }) {
-  const router = useRouter();
+  const { activeProjectId } = useActiveProject();
+  const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
   const [board, setBoard] = useState<ProjectCollectionBoard | null>(
     initialBoard
   );
@@ -126,11 +126,10 @@ export function CollectionsManagerClient({
     );
   }, [board, pUnitId]);
 
-  const selectProject = async (projectId: number) => {
+  const selectProject = useCallback(async (projectId: number) => {
     setLoading(true);
     setError(null);
     setBannerMsg(null);
-    router.replace(`/collections?projectId=${projectId}`, { scroll: false });
     try {
       const next = await fetchProjectCollectionsBoard(projectId);
       setBoard(next);
@@ -145,7 +144,13 @@ export function CollectionsManagerClient({
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!activeProjectId || activeProjectId === lastProjectIdRef.current) return;
+    lastProjectIdRef.current = activeProjectId;
+    void selectProject(activeProjectId);
+  }, [activeProjectId, selectProject]);
 
   const reloadBoard = async () => {
     if (!board) return;
@@ -351,57 +356,59 @@ export function CollectionsManagerClient({
         </div>
       </div>
 
-      {/* Project Selector + KPI Strip */}
-      <div className="grid gap-4 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-[1.2fr_2fr]">
-        <ProjectSelector
-          projects={projects}
-          selectedProjectId={board?.project_id ?? projects[0]?.id ?? 0}
-          onSelect={selectProject}
-          disabled={loading}
-        />
+      {/* KPI Strip */}
+      {loading && (
+        <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface px-4 py-3 text-xs text-spr-text-muted">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Loading buyer collections...
+        </div>
+      )}
 
-        {board && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Total Receivable ({board.booked_units_count})
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold">
-                {formatInr(board.total_receivable)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Total Collected
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold text-spr-success">
-                {formatInr(board.total_collected)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Pending Balance
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
-                {formatInr(board.pending_balance)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Overdue Demands
-              </p>
-              <p className="mt-1 font-mono text-base font-semibold text-spr-error">
-                {formatInr(board.overdue_amount)}
-                {board.overdue_demands_count > 0 && (
-                  <span className="ml-1 text-xs">
-                    ({board.overdue_demands_count})
-                  </span>
-                )}
-              </p>
-            </div>
+      {projects.length === 0 || !board ? (
+        <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 text-sm text-spr-text-secondary">
+          Create a project first to track demand letters and buyer collections.
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-4">
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              Total Receivable ({board.booked_units_count})
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold">
+              {formatInr(board.total_receivable)}
+            </p>
           </div>
-        )}
-      </div>
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              Total Collected
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold text-spr-success">
+              {formatInr(board.total_collected)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              Pending Balance
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
+              {formatInr(board.pending_balance)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+              Overdue Demands
+            </p>
+            <p className="mt-1 font-mono text-base font-semibold text-spr-error">
+              {formatInr(board.overdue_amount)}
+              {board.overdue_demands_count > 0 && (
+                <span className="ml-1 text-xs">
+                  ({board.overdue_demands_count})
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       {bannerMsg && (
         <div className="flex items-start gap-2 rounded-xl border border-spr-success/40 bg-spr-success/10 p-3 text-sm text-spr-success">
