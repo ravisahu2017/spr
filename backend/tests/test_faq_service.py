@@ -15,7 +15,7 @@ from app.main import app
 from app.models.faq import FaqItemCreateRequest, FaqItemUpdateRequest
 from app.services.faq_service import FaqService, is_route_allowed
 
-RESTRICTED_FOR_ENGINEER = ("/contractors", "/vendors", "/inventory-sales", "/collections", "/documents", "/users")
+RESTRICTED_FOR_ENGINEER = ("/contractors", "/vendors", "/inventory-sales", "/collections", "/documents", "/masters", "/users")
 
 
 def _user(role: UserRole) -> User:
@@ -75,6 +75,8 @@ def test_route_access_map() -> None:
     assert is_route_allowed(UserRole.SITE_ENGINEER, "/inventory?projectId=2")
     assert not is_route_allowed(UserRole.SITE_ENGINEER, "/inventory-sales")
     assert not is_route_allowed(UserRole.ACCOUNTS_SALES, "/users")
+    assert not is_route_allowed(UserRole.ACCOUNTS_SALES, "/masters")
+    assert is_route_allowed(UserRole.OWNER, "/masters")
     assert is_route_allowed(UserRole.ACCOUNTS_SALES, "/inventory-sales")
 
 
@@ -168,6 +170,18 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
         UserRole.ACCOUNTS_SALES.value in list(i["target_roles"])
         for i in by_module.get(FaqModule.CONSTRUCTION.value, [])
     )
+    assert any(
+        "active project" in str(i["question"]).lower()
+        for i in by_module.get(FaqModule.ACCOUNT.value, [])
+    )
+    assert any(
+        "boq, grn" in str(i["question"]).lower()
+        for i in by_module.get(FaqModule.ACCOUNT.value, [])
+    )
+    assert any(
+        i.get("action_route") == "/masters" and list(i["target_roles"]) == [UserRole.OWNER.value]
+        for i in by_module.get(FaqModule.ACCOUNT.value, [])
+    )
     dashboard_items = [
         i for i in by_module.get(FaqModule.ACCOUNT.value, []) if i.get("action_route") == "/dashboard"
     ]
@@ -180,6 +194,8 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
     for expected_label in (
         "Add Staff Member",
         "Staff & Roles",
+        "Master Data",
+        "Active Project",
         "Deactivate",
         "Gate GRNs",
         "Pending Verify",
@@ -199,9 +215,12 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
         "Pending Verification",
         "choose Record Payment",
         "Assign projects for Site Engineers",
+        "and select the project.",
+        "select the project,",
         "Staff & RBAC",
         "Sprint 1",
         "Sprint 2",
+        "Sprint 3",
     ):
         assert stale_text not in all_text, f"Stale UI label still present: {stale_text}"
 

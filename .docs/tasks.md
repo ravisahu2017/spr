@@ -14,7 +14,7 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **Sprint 1.1 — Contractors & Vendors Split (CR)** | 1 | 3 | 1 / 3 | `completed` (`T1.9` done) |
 | **Operations — Production & Staging Deployment** | 1 | 2 | 1 / 2 | `completed` (`T1.10` done) |
 | **Sprint 2 — Inventory, Sales & Docs** | 8 | 17 | 8 / 17 | `completed` (`T2.1`–`T2.8` done · Sprint 2 Complete) |
-| **Sprint 3 — Client Feedback & UX Enhancements** | 3 | 7 | 2 / 4 | `in progress` (`T3.1`–`T3.2` done · `T3.3` in progress) |
+| **Sprint 3 — Client Feedback & UX Enhancements** | 4 | 9 | 2 / 4 | `in progress` (`T3.1`–`T3.2` done · `T3.3` in progress · `T3.4` pending) |
 | **Deferred — OTP, WhatsApp/SMS & Public Website** | 2 | 4 | 0 / 0 | Deferred per developer |
 
 ---
@@ -128,6 +128,9 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | ↳ `[T3.3.1]` | `in progress` | Backend `MasterOption` Table, Material & Construction Stage CRUD APIs | `[T3.3.1] Backend MasterOption Table, Material & Construction Stage CRUD APIs` | `MasterOption` model/repo/Alembic migration + seed for 8 dropdown categories; `/api/v1/masters/options` (`GET` all staff, Owner-only `POST`/`PATCH`/`DELETE` with safe-delete); add Owner `PATCH`/`DELETE` for `Material` & `ConstructionStage`; validate dynamic values against active DB options + unit tests | `-` |
 | ↳ `[T3.3.2]` | `in progress` | Frontend Owner-Only Master Data & Dropdown Settings UI (`/masters`) | `[T3.3.2] Frontend Owner-Only Master Data & Dropdown Settings UI (/masters)` | Add `Master Data` (`/masters`, Owner-only) in `loggedInShell.tsx`; build tabbed admin UI to add, edit, reorder, and delete/deactivate Materials, Construction Stages, and all 8 configurable dropdown lists | `-` |
 | ↳ `[T3.3.3]` | `in progress` | Wire Live DB-Backed Dropdowns Across All ERP Screens | `[T3.3.3] Wire Live DB-Backed Dropdowns Across All ERP Screens` | Replace hardcoded dropdown lists across `/inventory`, `/contractors`, `/vendors`, `/inventory-sales`, `/collections`, and `/construction` with live DB options from `/api/v1/masters/options` & `/api/v1/inventory/materials` + ESLint & Next.js build verification | `-` |
+| **`[T3.4]`** | `in progress` | **Sprint 3 FAQ Content Update (Global Project Switcher, Tooltips & Master Data)** | `[T3.4] Sprint 3 FAQ Content Update (Global Project Switcher, Tooltips & Master Data)` | Update seeded Help & FAQ guides and `/faq` route options for Sprint 3 workflows (`[T3.1]`–`[T3.3]`) with RBAC & reseed verification | `-` |
+| ↳ `[T3.4.1]` | `in progress` | Add Sprint 3 FAQ Guides & Update Existing Steps for Global Project Switcher | `[T3.4.1] Add Sprint 3 FAQ Guides & Update Existing Steps for Global Project Switcher` | Add seeded guides in `backend/app/db/faq_seed_data.py` for Global Active Project Switcher (`all roles`), Domain Jargon Tooltips (`all roles`), and Owner Master Data & Dropdown Settings (`/masters`, `owner`-only); update existing guides referencing per-page project selectors; add `/masters` to `FaqCenterClient.tsx` route options (Owner-only) | `-` |
+| ↳ `[T3.4.2]` | `in progress` | Sprint 3 FAQ RBAC Tests, Reseed & Verification | `[T3.4.2] Sprint 3 FAQ RBAC Tests, Reseed & Verification` | Update `backend/tests/test_faq_service.py` verifying Sprint 3 guides and `/masters` Owner-only route isolation; re-run `python -m app.db.seed` and verify `/faq` search & chips across all 3 roles + lint/build | `-` |
 
 ---
 

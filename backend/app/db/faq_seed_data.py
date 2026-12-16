@@ -69,6 +69,52 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "keywords": "access permission role missing tab hidden",
         "sort_order": 20,
     },
+    {
+        "module": "account",
+        "question": "How does the Active Project switcher in the sidebar work?",
+        "answer_summary": "Select your active project once in the left sidebar (or mobile header) and every project-scoped screen stays synced to that site.",
+        "steps": [
+            "On desktop, use the Active Project selector at the top of the project links container in the left sidebar; on mobile, tap the Active Project selector in the top header.",
+            "Pick the project you want to manage (e.g. SPR Imperial Heights or SPR Green Residency).",
+            "Every project-scoped screen (Construction Logs, Material & GRN, Contractors, Vendors, Unit Sales Matrix, Buyer Collections, and Legal Documents) switches automatically and remembers your selection across pages.",
+        ],
+        "target_roles": ALL_ROLES,
+        "action_label": None,
+        "action_route": None,
+        "keywords": "active project switcher sidebar mobile header global change site",
+        "sort_order": 22,
+    },
+    {
+        "module": "account",
+        "question": "What do underlined acronyms like BOQ, GRN, PLC, SBA, CLP, and BBA mean?",
+        "answer_summary": "Dotted-underlined terms across tables, forms, and headers show plain-English glossary definitions on hover or tap.",
+        "steps": [
+            "Look for any label with a subtle dotted underline and info icon (such as BOQ, PO, GRN, 3-Way Match, Retention, SBA, PLC, CLP, TDS, KYC, or BBA).",
+            "On desktop, hover over the underlined term; on mobile or tablet, tap the term directly.",
+            "Read the glossary tooltip explaining the real-estate or procurement meaning and how it affects billing or stock.",
+        ],
+        "target_roles": ALL_ROLES,
+        "action_label": None,
+        "action_route": None,
+        "keywords": "tooltip glossary acronym boq grn plc sba clp bba tds retention meaning",
+        "sort_order": 24,
+    },
+    {
+        "module": "account",
+        "question": "How do I add or edit Materials, Construction Stages, and dropdown options?",
+        "answer_summary": "Owners can manage Materials Catalog, Construction Stages, and configurable dropdown options from Master Data.",
+        "steps": [
+            "Open Master Data from the utility links above Staff & Roles in the left sidebar (Owner only).",
+            "Choose a tab: Materials Catalog, Construction Stages, Contractor Trades, Unit Types, Unit Facings, Payment Modes, Hold Durations, GST Slabs (%), Material Categories, or Material Units.",
+            "Click Add New to create a new option, edit labels or sort order inline, or toggle Activate / Deactivate.",
+            "Unused entries can be deleted safely; options already used in existing records cannot be deleted and should be deactivated instead.",
+        ],
+        "target_roles": [OWNER],
+        "action_label": "Go to Master Data",
+        "action_route": "/masters",
+        "keywords": "master data settings dropdown materials stages contractor trades unit types facings payment modes hold gst",
+        "sort_order": 26,
+    },
     # Projects
     {
         "module": "projects",
@@ -107,7 +153,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I log today's floor progress with site photos?",
         "answer_summary": "Site Engineers log daily progress per floor and construction stage with completion %, labour headcount, and timestamped photos.",
         "steps": [
-            "Open Construction Logs and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Construction Logs.",
             "Pick the floor and the construction stage (e.g. Slab Casting, Brickwork).",
             "Set the completion % with the slider.",
             "Enter today's headcount for Masons, Helpers, Electricians, and Plumbers.",
@@ -138,7 +184,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I verify a completed milestone?",
         "answer_summary": "Owners verify milestones that reach 100%. Verification unlocks contractor milestone payouts linked to that stage.",
         "steps": [
-            "Open Construction Logs and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Construction Logs.",
             "Find the floor stage showing 100% completion.",
             "Review the latest logs and site photos.",
             "Click Verify to lock the milestone.",
@@ -154,7 +200,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do Accounts & Sales inspect construction milestones (read-only)?",
         "answer_summary": "Accounts & Sales staff can view floor-wise milestone completion, To Verify / Verified status, and daily site photos in read-only mode before billing contractors or syncing buyer demands.",
         "steps": [
-            "Open Construction Logs from the sidebar and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Construction Logs.",
             "Filter by Floor or Status (such as To Verify or Completed) to inspect floor-stage completion percentages.",
             "Expand recent site logs and photos to verify physical progress on site.",
             "Use verified 100% milestones to approve/pay contractor milestone tranches or run Sync Milestone Demands in Buyer Collections.",
@@ -171,7 +217,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I record a Gate GRN with a challan photo?",
         "answer_summary": "Every material delivery must be logged at the gate against its Purchase Order with a mandatory challan or weighbridge slip photo.",
         "steps": [
-            "Open Material & GRN and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Material & GRN.",
             "Go to the GRN section and start a new gate receipt.",
             "Select the Purchase Order and material, and enter the received quantity.",
             "Enter the challan number and vehicle number.",
@@ -188,7 +234,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I log daily material consumption?",
         "answer_summary": "Record material used on site each day so live stock stays accurate. You cannot consume more than the stock received.",
         "steps": [
-            "Open Material & GRN and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Material & GRN.",
             "Go to Daily Consumption.",
             "Pick the material, floor, and quantity used, and add the purpose.",
             "Submit. Live stock updates automatically.",
@@ -204,7 +250,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I verify or flag a Gate GRN?",
         "answer_summary": "Accounts & Sales or the Owner check each GRN against the challan photo. Only Verified GRNs can be billed by vendors.",
         "steps": [
-            "Open Material & GRN and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Material & GRN.",
             "Go to the Gate GRNs tab and find entries marked Pending Verify.",
             "Preview the challan / weighbridge photo and compare the received quantity.",
             "Click Verify to approve the delivery for 3-way billing, or click Flag to mark short or damaged supply.",
@@ -220,7 +266,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I raise a Purchase Order for materials?",
         "answer_summary": "Purchase Orders are raised against a registered supplier with quantity and agreed unit rate.",
         "steps": [
-            "Open Material & GRN and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Material & GRN.",
             "Click Raise PO from the top action bar.",
             "Select the material and a registered Supplier, then enter ordered quantity, unit rate, and expected delivery date.",
             "Click Issue Purchase Order to save it under Purchase Orders.",
@@ -252,7 +298,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I issue a Work Order to a contractor?",
         "answer_summary": "Work Orders define the contractor's scope, contract amount, and retention %. All bills are raised against a Work Order.",
         "steps": [
-            "Open Contractors and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Contractors.",
             "Make sure the contractor exists in the Directory (add if needed).",
             "Create a Work Order with scope, contract amount, and retention %.",
         ],
@@ -283,7 +329,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I record a payment to a contractor?",
         "answer_summary": "Payments are recorded against approved bills, and can be split across modes. Total paid can never exceed the bill's net payable.",
         "steps": [
-            "Open Contractors and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Contractors.",
             "Go to the Work Orders & Bills tab and locate an Approved bill.",
             "Click Record Payout on that bill.",
             "Enter payment date, amount, mode (NEFT/RTGS, Cheque, UPI, Cash), and UTR or cheque reference, then save.",
@@ -315,7 +361,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I record a vendor invoice against verified GRNs?",
         "answer_summary": "Vendor bills follow a 3-way match: Purchase Order + Verified GRN + Invoice. You cannot bill more than the verified received quantity.",
         "steps": [
-            "Open Vendors, select the project, and open the Vendor Bills (3-Way Match) tab.",
+            "Confirm your Active Project in the sidebar (or mobile header), open Vendors, and open the Vendor Bills (3-Way Match) tab.",
             "Click Log Vendor Invoice / Advance.",
             "Select the supplier and Purchase Order, then allocate quantities from Verified GRNs only.",
             "Enter invoice number, GST, TDS, and any debit note adjustments, then submit for Owner approval.",
@@ -347,7 +393,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I place a unit on token hold for a buyer?",
         "answer_summary": "A token hold reserves an Available unit for a prospect for a limited time (default 48 hours). It auto-releases to Available if not booked in time.",
         "steps": [
-            "Open Unit Sales Matrix and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Unit Sales Matrix.",
             "Click a green Available unit.",
             "Click Place Token Hold.",
             "Enter prospect name, mobile, hold duration, and notes, then Confirm Hold.",
@@ -392,7 +438,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I add units to a floor quickly?",
         "answer_summary": "Use Batch Floor to generate several sequentially numbered units on one floor with the same configuration and pricing.",
         "steps": [
-            "Open Unit Sales Matrix and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Unit Sales Matrix.",
             "Click Batch Floor.",
             "Pick the floor, set prefix, start number, and count.",
             "Enter configuration, areas, facing, rate, PLC, and parking, then Save.",
@@ -422,7 +468,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I build and download a 1-click Cost Sheet PDF for a unit?",
         "answer_summary": "Generate a buyer quote showing Base Price, negotiated rate or discount, PLC, Parking, Maintenance Deposit, configurable GST %, and Total Payable in one PDF.",
         "steps": [
-            "Open Unit Sales Matrix, select the project, and click any unit card.",
+            "Confirm your Active Project in the sidebar (or mobile header), open Unit Sales Matrix, and click any unit card.",
             "Switch to Cost Sheet & Payment Plan inside the unit drawer.",
             "Under Dynamic Cost Sheet Calculator, enter prospect name/phone, negotiated Rate / sq.ft, Discount, PLC, Parking, Maintenance Deposit, and GST %.",
             "Click Save Cost Sheet Quote, then click Download Cost Sheet PDF beside the saved quote.",
@@ -454,7 +500,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I record or update Buyer & Co-Applicant KYC?",
         "answer_summary": "Save complete Buyer and Co-Applicant KYC details (mobile, PAN, Aadhaar, email, address) per booked or sold unit before issuing Demand Letters or Legal Documents.",
         "steps": [
-            "Open Buyer Collections from the sidebar and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Buyer Collections from the sidebar.",
             "Click Buyer KYC in the top bar (or review existing profiles under the Buyer KYC Directory tab).",
             "Choose the unit and fill in primary buyer and optional co-applicant name, phone, PAN, Aadhaar, email, and postal address.",
             "Click Save Buyer KYC.",
@@ -518,7 +564,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "How do I generate the 5 core Legal Documents in .docx and .pdf?",
         "answer_summary": "Auto-populate and generate Bayana Patra, Allotment Letter, Builder-Buyer Agreement (BBA), Bank Home Loan NOC, and Possession Letter directly from Buyer KYC, Unit, Cost Sheet, and Payment records.",
         "steps": [
-            "Open Legal Documents from the sidebar and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Legal Documents from the sidebar.",
             "Click one of the 5 template cards (Bayana Patra, Allotment Letter, Builder-Buyer Agreement, Bank Home Loan NOC, or Possession Letter) or click Generate Legal Document.",
             "Select the unit and issue date (plus Bank Name, Branch, and Loan Ref # for Bank Home Loan NOC, or Possession Date for Possession Letter).",
             "Click Generate .docx & .pdf to save and unlock both editable Word and print-ready PDF downloads.",
@@ -549,7 +595,7 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "question": "Where do I find generated documents and re-download .docx or .pdf files?",
         "answer_summary": "All generated legal documents are stored in the versioned Generated Document Audit Register for anytime re-download.",
         "steps": [
-            "Open Legal Documents and select the project.",
+            "Confirm your Active Project in the sidebar (or mobile header) and open Legal Documents.",
             "Scroll to Generated Document Audit Register showing Doc #, incremental Version (v1, v2...), Template, Unit & Buyer, and Issue Date.",
             "Click .docx or .pdf in the Downloads column to download either format.",
         ],
