@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { fetchCurrentUserServer } from "@/controllers/authController";
 import { fetchProjects } from "@/controllers/projectController";
+import { fetchPaymentPlanTemplates } from "@/controllers/salesController";
 import { fetchProjectUnitMatrix } from "@/controllers/unitController";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { UnitSalesMatrixClient } from "@/components/units/UnitSalesMatrixClient";
@@ -38,7 +39,10 @@ export default async function InventorySalesPage({
     );
   }
 
-  const projects = await fetchProjects(token);
+  const [projects, paymentPlanTemplates] = await Promise.all([
+    fetchProjects(token),
+    fetchPaymentPlanTemplates(token),
+  ]);
   const { projectId } = await searchParams;
   const requestedId = Number(projectId);
   const selected =
@@ -53,6 +57,7 @@ export default async function InventorySalesPage({
       <UnitSalesMatrixClient
         projects={projects}
         initialMatrix={initialMatrix}
+        initialTemplates={paymentPlanTemplates}
         userRole={user.role}
       />
     </ErrorBoundary>

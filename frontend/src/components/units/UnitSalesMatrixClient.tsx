@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  FileSpreadsheet,
   Layers,
   Lock,
   Plus,
@@ -19,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { PaymentPlanTemplatesModal } from "@/components/units/PaymentPlanTemplatesModal";
+import { UnitCostSheetModalPanel } from "@/components/units/UnitCostSheetModalPanel";
 import {
   batchCreateUnits,
   createUnit,
@@ -31,6 +34,7 @@ import {
 } from "@/controllers/unitController";
 import {
   FloorUnitGroup,
+  PaymentPlanTemplateItem,
   ProjectSummary,
   ProjectUnitMatrix,
   UnitItem,
@@ -104,14 +108,18 @@ function formatCountdown(expiresAtIso: string | null, nowMs: number): string {
 export function UnitSalesMatrixClient({
   projects,
   initialMatrix,
+  initialTemplates = [],
   userRole,
 }: {
   projects: ProjectSummary[];
   initialMatrix: ProjectUnitMatrix | null;
+  initialTemplates?: PaymentPlanTemplateItem[];
   userRole: UserRole;
 }) {
   const router = useRouter();
   const [matrix, setMatrix] = useState<ProjectUnitMatrix | null>(initialMatrix);
+  const [templates, setTemplates] =
+    useState<PaymentPlanTemplateItem[]>(initialTemplates);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,12 +133,17 @@ export function UnitSalesMatrixClient({
 
   // Modals
   const [modalMode, setModalMode] = useState<
-    null | "create_unit" | "batch_units" | "edit_unit" | "unit_detail"
+    | null
+    | "create_unit"
+    | "batch_units"
+    | "edit_unit"
+    | "unit_detail"
+    | "payment_plans"
   >(null);
   const [selectedUnit, setSelectedUnit] = useState<UnitItem | null>(null);
-  const [actionPanel, setActionPanel] = useState<"overview" | "hold" | "book">(
-    "overview"
-  );
+  const [actionPanel, setActionPanel] = useState<
+    "overview" | "hold" | "book" | "cost_sheet"
+  >("overview");
 
   // Create / Edit Unit form state
   const [fFloorId, setFFloorId] = useState<number>(0);
@@ -492,6 +505,17 @@ export function UnitSalesMatrixClient({
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setModalMode("payment_plans");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3.5 py-2 text-sm font-medium text-spr-text-primary hover:bg-spr-subtle"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-spr-accent" />
+            <span>Payment Plans</span>
           </button>
           <button
             type="button"
@@ -1075,6 +1099,40 @@ export function UnitSalesMatrixClient({
               </div>
             )}
 
+            <div className="mt-3 flex gap-2 border-b border-spr-border pb-2.5">
+              <button
+                type="button"
+                onClick={() => setActionPanel("overview")}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  actionPanel !== "cost_sheet"
+                    ? "bg-spr-accent text-spr-text-inverse"
+                    : "border border-spr-border bg-spr-subtle text-spr-text-secondary"
+                }`}
+              >
+                Overview & Lifecycle
+              </button>
+              <button
+                type="button"
+                onClick={() => setActionPanel("cost_sheet")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  actionPanel === "cost_sheet"
+                    ? "bg-spr-accent text-spr-text-inverse"
+                    : "border border-spr-border bg-spr-subtle text-spr-text-secondary"
+                }`}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>Cost Sheet & Payment Plan</span>
+              </button>
+            </div>
+
+            {actionPanel === "cost_sheet" ? (
+              <UnitCostSheetModalPanel
+                unit={selectedUnit}
+                templates={templates}
+              />
+            ) : (
+              <>
+
             {/* Dimensions & Indicative Pricing */}
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-spr-border bg-spr-page p-4 text-sm">
               <div>
@@ -1370,8 +1428,18 @@ export function UnitSalesMatrixClient({
                 </div>
               </div>
             )}
+              </>
+            )}
           </div>
         </div>
+      )}
+
+      {modalMode === "payment_plans" && (
+        <PaymentPlanTemplatesModal
+          templates={templates}
+          onTemplatesChange={setTemplates}
+          onClose={() => setModalMode(null)}
+        />
       )}
     </div>
   );

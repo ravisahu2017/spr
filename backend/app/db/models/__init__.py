@@ -12,12 +12,19 @@ from app.db.models.faq_item import FaqItem, FaqModule
 from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationStatus
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
+from app.db.models.payment_plan_milestone import PaymentPlanMilestone
+from app.db.models.payment_plan_template import PaymentPlanTemplate, PaymentPlanType
 from app.db.models.project import Project, ProjectStatus
 from app.db.models.project_milestone import MilestoneStatus, ProjectMilestone
 from app.db.models.purchase_order import POStatus, PurchaseOrder
 from app.db.models.site_photo import SitePhoto
 from app.db.models.site_progress_log import SiteProgressLog
 from app.db.models.unit import Unit, UnitStatus, UnitType
+from app.db.models.unit_cost_sheet import UnitCostSheet
+from app.db.models.unit_payment_schedule import (
+    ScheduleItemStatus,
+    UnitPaymentSchedule,
+)
 from app.db.models.user import User, UserRole
 from app.db.models.user_session import UserSession
 from app.db.models.vendor_bill import VendorBill, VendorBillStatus, VendorBillType
@@ -50,15 +57,21 @@ __all__ = [
     "MaterialConsumption",
     "MilestoneStatus",
     "POStatus",
+    "PaymentPlanMilestone",
+    "PaymentPlanTemplate",
+    "PaymentPlanType",
     "Project",
     "ProjectMilestone",
     "ProjectStatus",
     "PurchaseOrder",
     "SUPPLIER_VENDOR_TYPES",
+    "ScheduleItemStatus",
     "SitePhoto",
     "SiteProgressLog",
     "StageScope",
     "Unit",
+    "UnitCostSheet",
+    "UnitPaymentSchedule",
     "UnitStatus",
     "UnitType",
     "User",

@@ -45,6 +45,7 @@ from app.services.contractor_service import ContractorService
 from app.services.faq_service import FaqService
 from app.services.inventory_service import InventoryService
 from app.services.project_service import build_standard_floors
+from app.services.sales_service import SalesService
 from app.services.storage_service import get_storage_service
 from app.services.unit_service import UnitService
 
@@ -524,6 +525,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
     """Idempotently seed staff users, Ghaziabad projects, floors, stages, inventory, and contractors."""
     AuthService(db).seed_default_dev_users()
     faqs_created = FaqService(db).ensure_default_faqs()
+    payment_templates = SalesService(db).ensure_default_templates()
 
     project_repo = ProjectRepository(db)
     floor_repo = BuildingFloorRepository(db)
@@ -619,6 +621,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
         "contractor_records_created": contractor_records_created,
         "units_created": units_created,
         "faqs_created": faqs_created,
+        "payment_templates_count": len(payment_templates),
         "stages_catalog_count": len(stages) or len(STANDARD_CONSTRUCTION_STAGES),
         "materials_catalog_count": len(materials) or len(STANDARD_MATERIALS_CATALOG),
         "vendors_catalog_count": len(vendors) or len(SAMPLE_VENDORS_CONTRACTORS),

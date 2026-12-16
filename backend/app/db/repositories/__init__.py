@@ -10,11 +10,18 @@ from app.db.repositories.contractor_work_order_repository import (
 from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRepository
 from app.db.repositories.material_consumption_repository import MaterialConsumptionRepository
 from app.db.repositories.material_repository import MaterialRepository
+from app.db.repositories.payment_plan_template_repository import (
+    PaymentPlanTemplateRepository,
+)
 from app.db.repositories.project_milestone_repository import ProjectMilestoneRepository
 from app.db.repositories.project_repository import ProjectRepository
 from app.db.repositories.purchase_order_repository import PurchaseOrderRepository
 from app.db.repositories.site_photo_repository import SitePhotoRepository
 from app.db.repositories.site_progress_log_repository import SiteProgressLogRepository
+from app.db.repositories.unit_cost_sheet_repository import UnitCostSheetRepository
+from app.db.repositories.unit_payment_schedule_repository import (
+    UnitPaymentScheduleRepository,
+)
 from app.db.repositories.user_repository import UserRepository
 from app.db.repositories.user_session_repository import UserSessionRepository
 from app.db.repositories.vendor_bill_repository import VendorBillRepository
@@ -32,11 +39,14 @@ __all__ = [
     "GoodsReceiptNoteRepository",
     "MaterialConsumptionRepository",
     "MaterialRepository",
+    "PaymentPlanTemplateRepository",
     "ProjectMilestoneRepository",
     "ProjectRepository",
     "PurchaseOrderRepository",
     "SitePhotoRepository",
     "SiteProgressLogRepository",
+    "UnitCostSheetRepository",
+    "UnitPaymentScheduleRepository",
     "UserRepository",
     "UserSessionRepository",
     "VendorBillRepository",
