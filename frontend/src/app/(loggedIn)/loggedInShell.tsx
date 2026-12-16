@@ -80,7 +80,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/collections",
     icon: IndianRupee,
     roles: ["owner", "accounts_sales"],
-    comingSoon: true,
   },
   {
     label: "Legal Documents",

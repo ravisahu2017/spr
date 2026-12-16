@@ -1,11 +1,93 @@
 """Zero-dependency PDF 1.4 builder for SPR Infra Homes branded Cost Sheets."""
 
+from app.models.collection import BuyerPaymentResponse, DemandLetterResponse
 from app.models.sales import CostSheetResponse, UnitPaymentScheduleItemResponse
 
 PAGE_WIDTH = 595.0
 PAGE_HEIGHT = 842.0
 MARGIN_X = 40.0
 CONTENT_WIDTH = PAGE_WIDTH - (2 * MARGIN_X)
+
+_NAVY = (0.09, 0.14, 0.24)
+_AMBER = (0.76, 0.38, 0.11)
+_SUBTLE_BG = (0.96, 0.97, 0.98)
+_BORDER = (0.83, 0.86, 0.90)
+_WHITE = (1.0, 1.0, 1.0)
+_DARK = (0.12, 0.16, 0.22)
+_MUTED = (0.42, 0.47, 0.54)
+
+_ONES = (
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
+)
+_TENS = (
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
+)
+
+
+def _two_digits_words(num: int) -> str:
+    if num < 20:
+        return _ONES[num]
+    tens, rem = divmod(num, 10)
+    return f"{_TENS[tens]} {_ONES[rem]}".strip()
+
+
+def _int_to_indian_words(num: int) -> str:
+    if num == 0:
+        return "Zero"
+    parts: list[str] = []
+    crore, num = divmod(num, 10_000_000)
+    if crore:
+        parts.append(f"{_int_to_indian_words(crore)} Crore")
+    lakh, num = divmod(num, 100_000)
+    if lakh:
+        parts.append(f"{_two_digits_words(lakh)} Lakh")
+    thousand, num = divmod(num, 1_000)
+    if thousand:
+        parts.append(f"{_two_digits_words(thousand)} Thousand")
+    hundred, rem = divmod(num, 100)
+    if hundred:
+        parts.append(f"{_ONES[hundred]} Hundred")
+    if rem:
+        parts.append(_two_digits_words(rem))
+    return " ".join(parts).strip()
+
+
+def amount_to_indian_words(amount: float) -> str:
+    """Convert numeric INR value to Indian Rupees words (Crores/Lakhs/Thousands)."""
+    whole = int(amount)
+    paise = int(round((amount - whole) * 100))
+    words = f"Indian Rupees {_int_to_indian_words(whole)}"
+    if paise > 0:
+        words += f" and {_two_digits_words(paise)} Paise"
+    return f"{words} Only"
 
 
 def _format_inr(amount: float) -> str:
@@ -176,25 +258,17 @@ class _PdfCanvas:
         return bytes(out)
 
 
-def build_cost_sheet_pdf(
-    cost_sheet: CostSheetResponse,
-    schedule: list[UnitPaymentScheduleItemResponse],
-) -> bytes:
-    """Render a branded SPR Infra Homes PDF quotation & optional payment schedule."""
-    pdf = _PdfCanvas()
-
-    navy = (0.09, 0.14, 0.24)
-    amber = (0.76, 0.38, 0.11)
-    subtle_bg = (0.96, 0.97, 0.98)
-    border = (0.83, 0.86, 0.90)
-    white = (1.0, 1.0, 1.0)
-    dark = (0.12, 0.16, 0.22)
-    muted = (0.42, 0.47, 0.54)
-
-    # Top Header Banner
+def _draw_spr_banner(
+    pdf: "_PdfCanvas",
+    doc_subtitle: str,
+    right_title: str,
+    right_line1: str,
+    right_line2: str,
+) -> float:
+    """Render shared SPR Infra Homes top PDF banner and return y below it."""
     banner_h = 66.0
-    pdf.rect(MARGIN_X, PAGE_HEIGHT - 36.0 - banner_h, CONTENT_WIDTH, banner_h, fill_rgb=navy)
-    pdf.text(MARGIN_X + 16, PAGE_HEIGHT - 60.0, "SPR INFRA HOMES", size=16.0, bold=True, rgb=white)
+    pdf.rect(MARGIN_X, PAGE_HEIGHT - 36.0 - banner_h, CONTENT_WIDTH, banner_h, fill_rgb=_NAVY)
+    pdf.text(MARGIN_X + 16, PAGE_HEIGHT - 60.0, "SPR INFRA HOMES", size=16.0, bold=True, rgb=_WHITE)
     pdf.text(
         MARGIN_X + 16,
         PAGE_HEIGHT - 77.0,
@@ -202,47 +276,34 @@ def build_cost_sheet_pdf(
         size=8.5,
         rgb=(0.82, 0.87, 0.94),
     )
-    pdf.text(
-        MARGIN_X + 16,
-        PAGE_HEIGHT - 91.0,
-        "OFFICIAL UNIT COST SHEET & PAYMENT QUOTE",
-        size=8.5,
-        bold=True,
-        rgb=(0.98, 0.78, 0.55),
-    )
-    pdf.text(
-        PAGE_WIDTH - MARGIN_X - 16,
-        PAGE_HEIGHT - 60.0,
-        f"Quote #: {cost_sheet.quote_number}",
-        size=10.5,
-        bold=True,
-        rgb=white,
-        align_right=True,
-    )
-    pdf.text(
-        PAGE_WIDTH - MARGIN_X - 16,
-        PAGE_HEIGHT - 76.0,
-        f"Date: {cost_sheet.created_at.strftime('%d-%b-%Y')}",
-        size=8.5,
-        rgb=(0.85, 0.89, 0.95),
-        align_right=True,
+    pdf.text(MARGIN_X + 16, PAGE_HEIGHT - 91.0, doc_subtitle, size=8.5, bold=True, rgb=(0.98, 0.78, 0.55))
+    pdf.text(PAGE_WIDTH - MARGIN_X - 16, PAGE_HEIGHT - 60.0, right_title, size=10.5, bold=True, rgb=_WHITE, align_right=True)
+    pdf.text(PAGE_WIDTH - MARGIN_X - 16, PAGE_HEIGHT - 76.0, right_line1, size=8.5, rgb=(0.85, 0.89, 0.95), align_right=True)
+    pdf.text(PAGE_WIDTH - MARGIN_X - 16, PAGE_HEIGHT - 90.0, right_line2, size=8.5, rgb=(0.85, 0.89, 0.95), align_right=True)
+    return PAGE_HEIGHT - 36.0 - banner_h - 14.0
+
+
+def build_cost_sheet_pdf(
+    cost_sheet: CostSheetResponse,
+    schedule: list[UnitPaymentScheduleItemResponse],
+) -> bytes:
+    """Render a branded SPR Infra Homes PDF quotation & optional payment schedule."""
+    pdf = _PdfCanvas()
+    navy, amber, subtle_bg, border, white, dark, muted = (
+        _NAVY, _AMBER, _SUBTLE_BG, _BORDER, _WHITE, _DARK, _MUTED
     )
     valid_text = (
         f"Valid Until: {cost_sheet.valid_until.strftime('%d-%b-%Y')}"
         if cost_sheet.valid_until
         else f"Prepared By: {cost_sheet.created_by_name}"
     )
-    pdf.text(
-        PAGE_WIDTH - MARGIN_X - 16,
-        PAGE_HEIGHT - 90.0,
+    y_top = _draw_spr_banner(
+        pdf,
+        "OFFICIAL UNIT COST SHEET & PAYMENT QUOTE",
+        f"Quote #: {cost_sheet.quote_number}",
+        f"Date: {cost_sheet.created_at.strftime('%d-%b-%Y')}",
         valid_text,
-        size=8.5,
-        rgb=(0.85, 0.89, 0.95),
-        align_right=True,
     )
-
-    # Project & Unit Metadata Box
-    y_top = PAGE_HEIGHT - 36.0 - banner_h - 14.0
     box_h = 84.0
     pdf.rect(MARGIN_X, y_top - box_h, CONTENT_WIDTH, box_h, fill_rgb=subtle_bg, stroke_rgb=border)
 
@@ -381,4 +442,157 @@ def build_cost_sheet_pdf(
             pdf.text(PAGE_WIDTH - MARGIN_X - 10, y_curr - 12.5, _format_inr(item.amount_due), size=8.3, bold=True, rgb=dark, align_right=True)
             y_curr -= s_row_h
 
+    return pdf.finalize_bytes()
+
+
+def build_demand_letter_pdf(
+    demand: DemandLetterResponse,
+    total_unit_cost: float,
+    cumulative_received: float,
+) -> bytes:
+    """Render a branded SPR Infra Homes Payment Demand Letter PDF."""
+    pdf = _PdfCanvas()
+    y_top = _draw_spr_banner(
+        pdf,
+        "CONSTRUCTION-LINKED PAYMENT DEMAND LETTER",
+        f"Demand #: {demand.demand_number}",
+        f"Issue Date: {demand.demand_date.strftime('%d-%b-%Y')}",
+        f"Due Date: {demand.due_date.strftime('%d-%b-%Y')}",
+    )
+
+    box_h = 84.0
+    pdf.rect(MARGIN_X, y_top - box_h, CONTENT_WIDTH, box_h, fill_rgb=_SUBTLE_BG, stroke_rgb=_BORDER)
+    col2_x = MARGIN_X + (CONTENT_WIDTH / 2.0) + 8.0
+    pdf.text(MARGIN_X + 12, y_top - 17, "ALLOTTEE / BUYER DETAILS", size=8.0, bold=True, rgb=_AMBER)
+    pdf.text(col2_x, y_top - 17, "PROJECT & UNIT ALLOCATION", size=8.0, bold=True, rgb=_AMBER)
+
+    pdf.text(MARGIN_X + 12, y_top - 33, f"Buyer: {_truncate(demand.buyer_name, 34)}", size=9.2, bold=True, rgb=_DARK)
+    pdf.text(MARGIN_X + 12, y_top - 47, f"Mobile: {demand.buyer_phone or 'On Record'}", size=8.8, rgb=_DARK)
+    pdf.text(MARGIN_X + 12, y_top - 62, f"Address: {_truncate(demand.buyer_address or 'Ghaziabad, UP', 38)}", size=8.4, rgb=_MUTED)
+
+    pdf.text(col2_x, y_top - 33, f"Project: {_truncate(demand.project_name, 34)}", size=9.2, bold=True, rgb=_DARK)
+    pdf.text(col2_x, y_top - 47, f"Unit: {demand.unit_number} ({demand.floor_name})", size=8.8, rgb=_DARK)
+    pdf.text(col2_x, y_top - 62, f"Project Code: {demand.project_code}", size=8.4, rgb=_MUTED)
+
+    y_curr = y_top - box_h - 20.0
+    pdf.text(
+        MARGIN_X,
+        y_curr,
+        "Subject: Intimation of Construction Milestone Completion & Installment Payment Demand",
+        size=10.0,
+        bold=True,
+        rgb=_NAVY,
+    )
+    y_curr -= 18.0
+    pdf.text(
+        MARGIN_X,
+        y_curr,
+        f"Milestone Reached: {_truncate(demand.milestone_label, 72)} (100% Completed & Verified)",
+        size=9.2,
+        bold=True,
+        rgb=(0.10, 0.45, 0.24),
+    )
+    y_curr -= 22.0
+
+    # Account Summary Table
+    row_h = 22.0
+    pdf.rect(MARGIN_X, y_curr - row_h, CONTENT_WIDTH, row_h, fill_rgb=_NAVY)
+    pdf.text(MARGIN_X + 12, y_curr - 14.5, "Account Statement Summary", size=8.5, bold=True, rgb=_WHITE)
+    pdf.text(PAGE_WIDTH - MARGIN_X - 12, y_curr - 14.5, "Amount (INR)", size=8.5, bold=True, rgb=_WHITE, align_right=True)
+    y_curr -= row_h
+
+    summary_rows = [
+        ("Total Agreed Unit Consideration (per Cost Sheet)", _format_inr(total_unit_cost), False),
+        ("Cumulative Payments Received to Date", _format_inr(cumulative_received), False),
+        ("Current Milestone Installment Demand", _format_inr(demand.demand_amount), True),
+        ("Already Settled Against This Demand", _format_inr(demand.amount_paid), False),
+    ]
+    for idx, (label, val, is_bold) in enumerate(summary_rows):
+        bg = _SUBTLE_BG if idx % 2 == 1 else _WHITE
+        pdf.rect(MARGIN_X, y_curr - row_h, CONTENT_WIDTH, row_h, fill_rgb=bg, stroke_rgb=_BORDER)
+        pdf.text(MARGIN_X + 12, y_curr - 14.5, label, size=8.8, bold=is_bold, rgb=_DARK)
+        pdf.text(PAGE_WIDTH - MARGIN_X - 12, y_curr - 14.5, val, size=8.8, bold=is_bold, rgb=_DARK, align_right=True)
+        y_curr -= row_h
+
+    due_h = 28.0
+    pdf.rect(MARGIN_X, y_curr - due_h, CONTENT_WIDTH, due_h, fill_rgb=(0.98, 0.94, 0.89), stroke_rgb=_AMBER, line_width=1.0)
+    pdf.text(MARGIN_X + 12, y_curr - 17.5, f"NET INSTALLMENT PAYABLE BY {demand.due_date.strftime('%d-%b-%Y')}", size=9.5, bold=True, rgb=_NAVY)
+    pdf.text(PAGE_WIDTH - MARGIN_X - 12, y_curr - 17.5, _format_inr(demand.balance_remaining), size=11.0, bold=True, rgb=_AMBER, align_right=True)
+    y_curr -= due_h + 20.0
+
+    # Payment instructions
+    inst_h = 72.0
+    pdf.rect(MARGIN_X, y_curr - inst_h, CONTENT_WIDTH, inst_h, fill_rgb=_SUBTLE_BG, stroke_rgb=_BORDER)
+    pdf.text(MARGIN_X + 12, y_curr - 16, "PAYMENT REMITTANCE INSTRUCTIONS", size=8.5, bold=True, rgb=_NAVY)
+    pdf.text(MARGIN_X + 12, y_curr - 31, "Beneficiary: SPR Infra Homes Pvt. Ltd. | Payment Modes: NEFT / RTGS / Cheque / UPI", size=8.5, rgb=_DARK)
+    pdf.text(MARGIN_X + 12, y_curr - 45, f"Please quote Unit {demand.unit_number} & Demand #{demand.demand_number} in remittance remarks.", size=8.5, rgb=_MUTED)
+    pdf.text(MARGIN_X + 12, y_curr - 59, "Accounts Desk, SPR Infra Homes, Ghaziabad (Uttar Pradesh)", size=8.3, rgb=_MUTED)
+
+    y_curr -= inst_h + 44.0
+    pdf.line(PAGE_WIDTH - MARGIN_X - 170, y_curr, PAGE_WIDTH - MARGIN_X, y_curr, rgb=_DARK, width=0.8)
+    pdf.text(PAGE_WIDTH - MARGIN_X, y_curr - 14, "Authorized Signatory (SPR Infra Homes)", size=8.5, bold=True, rgb=_NAVY, align_right=True)
+    return pdf.finalize_bytes()
+
+
+def build_payment_receipt_pdf(
+    payment: BuyerPaymentResponse,
+    total_unit_cost: float,
+    cumulative_received: float,
+) -> bytes:
+    """Render a sequential numbered SPR Infra Homes Payment Receipt PDF."""
+    pdf = _PdfCanvas()
+    y_top = _draw_spr_banner(
+        pdf,
+        "OFFICIAL ACKNOWLEDGEMENT & PAYMENT RECEIPT",
+        f"Receipt #: {payment.receipt_number}",
+        f"Date: {payment.payment_date.strftime('%d-%b-%Y')}",
+        f"Unit: {payment.unit_number} ({payment.project_code})",
+    )
+
+    box_h = 84.0
+    pdf.rect(MARGIN_X, y_top - box_h, CONTENT_WIDTH, box_h, fill_rgb=_SUBTLE_BG, stroke_rgb=_BORDER)
+    col2_x = MARGIN_X + (CONTENT_WIDTH / 2.0) + 8.0
+    pdf.text(MARGIN_X + 12, y_top - 17, "RECEIVED WITH THANKS FROM", size=8.0, bold=True, rgb=_AMBER)
+    pdf.text(col2_x, y_top - 17, "UNIT & PROJECT REFERENCE", size=8.0, bold=True, rgb=_AMBER)
+
+    pdf.text(MARGIN_X + 12, y_top - 33, f"Buyer: {_truncate(payment.buyer_name, 34)}", size=9.2, bold=True, rgb=_DARK)
+    pdf.text(MARGIN_X + 12, y_top - 47, f"Mobile: {payment.buyer_phone or 'On Record'}", size=8.8, rgb=_DARK)
+    pdf.text(MARGIN_X + 12, y_top - 62, f"PAN: {payment.buyer_pan or '-'}", size=8.5, rgb=_MUTED)
+    pdf.text(MARGIN_X + 12, y_top - 75, f"Address: {_truncate(payment.buyer_address or 'Ghaziabad, UP', 36)}", size=8.2, rgb=_MUTED)
+
+    pdf.text(col2_x, y_top - 33, f"Project: {_truncate(payment.project_name, 34)}", size=9.2, bold=True, rgb=_DARK)
+    pdf.text(col2_x, y_top - 47, f"Unit: {payment.unit_number} · {payment.floor_name}", size=8.8, rgb=_DARK)
+    pdf.text(col2_x, y_top - 62, f"Against Demand: {payment.demand_number or 'On-Account / General'}", size=8.5, rgb=_MUTED)
+    pdf.text(col2_x, y_top - 75, f"Recorded By: {payment.recorded_by_name}", size=8.2, rgb=_MUTED)
+
+    y_curr = y_top - box_h - 18.0
+    pdf.text(MARGIN_X, y_curr, "PAYMENT INSTRUMENT & RECEIPT DETAILS", size=9.5, bold=True, rgb=_NAVY)
+    y_curr -= 10.0
+
+    row_h = 22.0
+    mode_label = payment.payment_mode.value.upper().replace("_", " / ")
+    rows = [
+        ("Payment Mode", mode_label),
+        ("Instrument / UTR Reference", payment.reference_number or "Direct Settlement"),
+        ("Drawee / Remitting Bank", payment.bank_name or "-"),
+        ("Amount Received (Figures)", _format_inr(payment.amount_received)),
+        ("Amount in Words", _truncate(amount_to_indian_words(payment.amount_received), 74)),
+        ("Cumulative Received for Unit", _format_inr(cumulative_received)),
+        ("Remaining Unit Receivable", _format_inr(max(0.0, total_unit_cost - cumulative_received))),
+    ]
+    for idx, (label, val) in enumerate(rows):
+        bg = _SUBTLE_BG if idx % 2 == 1 else _WHITE
+        pdf.rect(MARGIN_X, y_curr - row_h, CONTENT_WIDTH, row_h, fill_rgb=bg, stroke_rgb=_BORDER)
+        pdf.text(MARGIN_X + 12, y_curr - 14.5, label, size=8.8, bold=(idx in {3, 4}), rgb=_DARK)
+        pdf.text(MARGIN_X + 195, y_curr - 14.5, val, size=8.6, bold=(idx == 3), rgb=(_AMBER if idx == 3 else _DARK))
+        y_curr -= row_h
+
+    if payment.notes:
+        y_curr -= 14.0
+        pdf.text(MARGIN_X, y_curr, f"Remarks: {_truncate(payment.notes, 88)}", size=8.3, rgb=_MUTED)
+
+    y_curr -= 48.0
+    pdf.text(MARGIN_X, y_curr - 14, "Note: Cheque/draft payments subject to realization.", size=8.2, rgb=_MUTED)
+    pdf.line(PAGE_WIDTH - MARGIN_X - 180, y_curr, PAGE_WIDTH - MARGIN_X, y_curr, rgb=_DARK, width=0.8)
+    pdf.text(PAGE_WIDTH - MARGIN_X, y_curr - 14, "Authorized Signatory (Accounts, SPR Infra Homes)", size=8.5, bold=True, rgb=_NAVY, align_right=True)
     return pdf.finalize_bytes()
