@@ -13,12 +13,14 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **Sprint 1 — Construction & Procurement** | 8 | 20 | 8 / 20 | `completed` (`T1.0`–`T1.7` done) |
 | **Sprint 1.1 — Contractors & Vendors Split (CR)** | 1 | 3 | 1 / 3 | `completed` (`T1.9` done) |
 | **Operations — Production & Staging Deployment** | 1 | 2 | 1 / 2 | `completed` (`T1.10` done) |
-| **Sprint 2 — Inventory, Sales & Docs** | 5 | 11 | 1 / 2 | `in progress` (`T2.1` done · `T2.5` in progress) |
+| **Sprint 2 — Inventory, Sales & Docs** | 5 | 11 | 2 / 4 | `in progress` (`T2.1`, `T2.5` done · `T2.2` in progress) |
 | **Deferred — OTP, WhatsApp/SMS & Public Website** | 2 | 4 | 0 / 0 | Deferred per developer |
 
 ---
 
 ## Sprint 1 (Priority 1): Construction & Procurement Management
+
+> **Stories:** [`auth_rbac_story.md`](./auth_rbac_story.md) · [`projects_floors_story.md`](./projects_floors_story.md) · [`construction_tracker_story.md`](./construction_tracker_story.md) · [`material_inventory_story.md`](./material_inventory_story.md) · [`contractor_story.md`](./contractor_story.md) · [`vendor_story.md`](./vendor_story.md) · [`owner_dashboard_story.md`](./owner_dashboard_story.md)
 
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
@@ -78,17 +80,17 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 
 ## Sprint 2 (Priority 2): Inventory, Sales & Document Automation
 
-> **Specs:** [`prd_unit_inventory_matrix.md`](./prd_unit_inventory_matrix.md) · [`unit_inventory_story.md`](./unit_inventory_story.md) · [`prd_action_faq.md`](./prd_action_faq.md) · [`faq_story.md`](./faq_story.md)
+> **Specs:** [`prd_unit_inventory_matrix.md`](./prd_unit_inventory_matrix.md) · [`unit_inventory_story.md`](./unit_inventory_story.md) · [`prd_cost_sheet_payment_plan.md`](./prd_cost_sheet_payment_plan.md) · [`cost_sheet_payment_plan_story.md`](./cost_sheet_payment_plan_story.md) · [`prd_buyer_collections.md`](./prd_buyer_collections.md) · [`buyer_collections_story.md`](./buyer_collections_story.md) · [`prd_legal_documents.md`](./prd_legal_documents.md) · [`legal_documents_story.md`](./legal_documents_story.md) · [`prd_action_faq.md`](./prd_action_faq.md) · [`faq_story.md`](./faq_story.md)
 
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
 | **`[T2.1]`** | `completed` | **Live Interactive Unit Inventory Matrix** | `[T2.1] Live Interactive Unit Inventory Matrix` | Unit master (1–5 BHK & Shops) + real-time color-coded floor grid with anti-double-booking | `2026-12-15 23:18 IST` |
 | ↳ `[T2.1.1]` | `completed` | Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic | `[T2.1.1] Unit Master Model, CRUD APIs & Hold Auto-Expiry Logic` | `Unit` model (carpet/super built-up area, facing, rate/sq.ft, PLC, parking, `Available`/`On Hold`/`Booked`/`Sold`, `hold_expires_at`), transactional lock + unit tests | `2026-12-15 23:18 IST` |
 | ↳ `[T2.1.2]` | `completed` | Frontend Real-Time Color-Coded Floor Grid UI | `[T2.1.2] Frontend Real-Time Color-Coded Floor Grid UI` | `(loggedIn)/inventory-sales/` floor matrix, hold countdown timer, unit modal, RBAC hiding pricing from `site_engineer` | `2026-12-15 23:18 IST` |
-| **`[T2.2]`** | `not picked` | **Dynamic Cost Sheet Generator & Payment Plan Engine** | `[T2.2] Dynamic Cost Sheet Generator & Payment Plan Engine` | 1-click Cost Sheet PDFs + Construction-Linked (CLP) & Time-Linked schedules | `-` |
-| ↳ `[T2.2.1]` | `not picked` | Cost Sheet Pricing Engine & 1-Click Branded PDF Generator | `[T2.2.1] Cost Sheet Pricing Engine & 1-Click Branded PDF Generator` | Base price, negotiated rate/discount, PLC, Parking, Maintenance Deposit, configurable GST, Total Payable + branded PDF endpoint + unit tests | `-` |
-| ↳ `[T2.2.2]` | `not picked` | Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked) | `[T2.2.2] Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked)` | `PaymentPlanTemplate` & `UnitPaymentSchedule` tied to Phase 1 `ProjectMilestone` or dates, APIs + unit tests | `-` |
-| ↳ `[T2.2.3]` | `not picked` | Frontend Cost Sheet Builder & Payment Plan Configurator UI | `[T2.2.3] Frontend Cost Sheet Builder & Payment Plan Configurator UI` | Interactive cost sheet calculator, 1-click PDF download, CLP/Time-Linked plan assignment UI | `-` |
+| **`[T2.2]`** | `in progress` | **Dynamic Cost Sheet Generator & Payment Plan Engine** | `[T2.2] Dynamic Cost Sheet Generator & Payment Plan Engine` | 1-click Cost Sheet PDFs + Construction-Linked (CLP) & Time-Linked schedules | `-` |
+| ↳ `[T2.2.1]` | `in progress` | Cost Sheet Pricing Engine & 1-Click Branded PDF Generator | `[T2.2.1] Cost Sheet Pricing Engine & 1-Click Branded PDF Generator` | Base price, negotiated rate/discount, PLC, Parking, Maintenance Deposit, configurable GST, Total Payable + branded PDF endpoint + unit tests | `-` |
+| ↳ `[T2.2.2]` | `in progress` | Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked) | `[T2.2.2] Flexible Payment Plans (CLP Tied to Phase 1 Milestones & Time-Linked)` | `PaymentPlanTemplate` & `UnitPaymentSchedule` tied to Phase 1 `ProjectMilestone` or dates, APIs + unit tests | `-` |
+| ↳ `[T2.2.3]` | `in progress` | Frontend Cost Sheet Builder & Payment Plan Configurator UI | `[T2.2.3] Frontend Cost Sheet Builder & Payment Plan Configurator UI` | Interactive cost sheet calculator, 1-click PDF download, CLP/Time-Linked plan assignment UI | `-` |
 | **`[T2.3]`** | `not picked` | **Automated Demand Letters & Buyer Collection Ledger** | `[T2.3] Automated Demand Letters & Buyer Collection Ledger` | Milestone-triggered demand letter PDFs + split-mode collection ledger & numbered receipts | `-` |
 | ↳ `[T2.3.1]` | `not picked` | Construction-to-Collection Trigger & Payment Demand Letter PDFs | `[T2.3.1] Construction-to-Collection Trigger & Payment Demand Letter PDFs` | Hook on Sprint 1 milestone `100%` completion flagging booked CLP buyers, creating `DemandLetter` records & PDFs + unit tests | `-` |
 | ↳ `[T2.3.2]` | `not picked` | Buyer KYC, Payment Collection Ledger & Numbered Receipt PDFs | `[T2.3.2] Buyer KYC, Payment Collection Ledger & Numbered Receipt PDFs` | `Buyer` (KYC) & `BuyerPayment` (Cheque, NEFT/RTGS, UPI, Cash splits, sequential receipt #), overdue balance ledger, Receipt PDF + unit tests | `-` |
@@ -96,9 +98,9 @@ Single source of truth for Sprint 1 → Sprint 2 execution, task approval, statu
 | **`[T2.4]`** | `not picked` | **Standard Legal Document Generation (5 Core `.docx` & `.pdf` Templates)** | `[T2.4] Standard Legal Document Generation (5 Core .docx & .pdf Templates)` | Auto-populated Bayana Patra, Allotment Letter, BBA, Bank NOC & Possession Letter | `-` |
 | ↳ `[T2.4.1]` | `not picked` | `.docx` & `.pdf` Template Engine for 5 Core Legal Documents | `[T2.4.1] .docx & .pdf Template Engine for 5 Core Legal Documents` | `python-docx` + PDF generator auto-filling Buyer KYC, Unit, Cost Sheet & Payments for all 5 legal templates + unit tests | `-` |
 | ↳ `[T2.4.2]` | `not picked` | Document Generation History APIs & Frontend Legal Document Center | `[T2.4.2] Document Generation History APIs & Frontend Legal Document Center` | `GeneratedDocument` audit table, `.docx`/`.pdf` download APIs, `(loggedIn)/documents/` UI | `-` |
-| **`[T2.5]`** | `in progress` | **Action-Oriented In-App FAQ & How-To Guide** | `[T2.5] Action-Oriented In-App FAQ & How-To Guide` | Role-aware `/faq` action center with seeded SOP guides, search/module filters, Owner FAQ CRUD & deep-links to target workflows | `-` |
-| ↳ `[T2.5.1]` | `in progress` | Role-Aware FAQ Content Model, Seed Guides & Searchable APIs | `[T2.5.1] Role-Aware FAQ Content Model, Seed Guides & Searchable APIs` | `FaqItem` model, repo, Alembic migration, idempotent Sprint 1+2 action guide seed, role-filtered `GET /api/v1/faqs` (search/module filters) + Owner-only CRUD + unit tests | `-` |
-| ↳ `[T2.5.2]` | `in progress` | Frontend Action-Oriented FAQ Center UI (`/faq`) | `[T2.5.2] Frontend Action-Oriented FAQ Center UI (/faq)` | `Help & FAQ` sidebar item in `loggedInShell.tsx`, `(loggedIn)/faq/` searchable accordion cards, module filter chips, deep-link action buttons & Owner edit modal | `-` |
+| **`[T2.5]`** | `completed` | **Action-Oriented In-App FAQ & How-To Guide** | `[T2.5] Action-Oriented In-App FAQ & How-To Guide` | Role-aware `/faq` action center with seeded SOP guides, search/module filters, Owner FAQ CRUD & deep-links to target workflows | `2026-12-16 07:46 IST` |
+| ↳ `[T2.5.1]` | `completed` | Role-Aware FAQ Content Model, Seed Guides & Searchable APIs | `[T2.5.1] Role-Aware FAQ Content Model, Seed Guides & Searchable APIs` | `FaqItem` model, repo, Alembic migration, idempotent Sprint 1+2 action guide seed, role-filtered `GET /api/v1/faqs` (search/module filters) + Owner-only CRUD + unit tests | `2026-12-16 07:46 IST` |
+| ↳ `[T2.5.2]` | `completed` | Frontend Action-Oriented FAQ Center UI (`/faq`) | `[T2.5.2] Frontend Action-Oriented FAQ Center UI (/faq)` | `Help & FAQ` sidebar item in `loggedInShell.tsx`, `(loggedIn)/faq/` searchable accordion cards, module filter chips, deep-link action buttons & Owner edit modal | `2026-12-16 07:46 IST` |
 
 ---
 

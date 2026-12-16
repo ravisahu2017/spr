@@ -71,3 +71,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Enabled fast unit setup (single unit and batch floor generation) tracking carpet area, super built-up area, facing, base rate per sq.ft, PLC, and parking charges, with instant search and filtering by status, configuration, and facing.
 - Added soft **Token Hold** reservations with live countdown timers and automatic expiry so expired holds return to `Available` automatically, alongside anti-double-booking locks preventing two sales staff from reserving or booking the same unit simultaneously.
 - Enforced strict role confidentiality so the **Unit Sales Matrix** and all unit pricing and buyer reservation data remain completely hidden from **Site Engineers**.
+
+### `[T2.5]` Action-Oriented In-App Help & FAQ Center (`2026-12-16 07:46 IST`)
+- Launched the **Help & FAQ** center inside the staff portal with 26 ready-to-use, step-by-step action guides covering daily construction logs, Gate GRN challan uploads, contractor milestone gates, vendor 3-way billing, unit token holds, and staff onboarding.
+- Added instant keyword search, module filter chips, and direct **Go to `<Page>`** buttons so team members can jump straight from an instruction to the screen where the action happens.
+- Enforced role-based visibility so **Site Engineers** only see site and material delivery guides—never sales pricing, contractor/vendor payouts, or buyer collection instructions—while allowing **Owners** to add, edit, or deactivate custom company SOP guides anytime.
