@@ -9,6 +9,7 @@ import {
   FileText,
   FolderKanban,
   HardHat,
+  HelpCircle,
   IndianRupee,
   LayoutDashboard,
   LogOut,
@@ -93,6 +94,12 @@ const NAV_ITEMS: NavItem[] = [
     href: "/users",
     icon: Users,
     roles: ["owner"],
+  },
+  {
+    label: "Help & FAQ",
+    href: "/faq",
+    icon: HelpCircle,
+    roles: ["owner", "site_engineer", "accounts_sales"],
   },
 ];
 

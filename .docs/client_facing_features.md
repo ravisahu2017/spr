@@ -61,3 +61,13 @@ This document tracks completed milestones and delivered business capabilities fo
 - Prepared the SPR Infra Homes ERP for live cloud hosting with hardened production services, encrypted HTTPS single-domain access for mobile site engineers and office staff, and support for large mobile site and GRN photo uploads.
 - Locked down database access internally and added secure first-time Owner account onboarding so demo/development passwords are never enabled in live environments.
 - Added automated daily backup tooling archiving both project financial/construction records and uploaded site photos with 14-day retention.
+
+---
+
+## Sprint 2: Live Unit Inventory, Sales & Document Automation
+
+### `[T2.1]` Live Interactive Unit Inventory Matrix (`2026-12-15 23:18 IST`)
+- Launched the **Unit Sales Matrix** displaying a visual, color-coded floor-by-floor grid (`Available`, `On Hold / Token`, `Booked`, and `Sold / Handed Over`) across all 1–5 BHK residential flats and ground-floor commercial shops.
+- Enabled fast unit setup (single unit and batch floor generation) tracking carpet area, super built-up area, facing, base rate per sq.ft, PLC, and parking charges, with instant search and filtering by status, configuration, and facing.
+- Added soft **Token Hold** reservations with live countdown timers and automatic expiry so expired holds return to `Available` automatically, alongside anti-double-booking locks preventing two sales staff from reserving or booking the same unit simultaneously.
+- Enforced strict role confidentiality so the **Unit Sales Matrix** and all unit pricing and buyer reservation data remain completely hidden from **Site Engineers**.
