@@ -24,6 +24,7 @@ from app.models.construction import (
     SiteProgressLogResponse,
 )
 from app.services.project_service import ProjectService
+from app.services.collection_service import CollectionService
 from app.services.rbac_service import RBACService
 from app.services.storage_service import StorageService
 
@@ -303,7 +304,7 @@ class ConstructionService:
                 detail="Milestone must be 100% complete before verification.",
             )
 
-        return self.milestones.update(
+        updated = self.milestones.update(
             milestone,
             {
                 "is_verified": True,
@@ -311,6 +312,8 @@ class ConstructionService:
                 "verified_at": datetime.now(timezone.utc),
             },
         )
+        CollectionService(self.db).trigger_demands_for_milestone(updated, actor=user)
+        return updated
 
     def upload_log_photo(
         self,

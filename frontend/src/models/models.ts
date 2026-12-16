@@ -959,3 +959,145 @@ export interface UnitSalesDetail {
   cost_sheets: CostSheetItem[];
   active_schedule: UnitPaymentScheduleItem[];
 }
+
+export type DemandLetterStatus =
+  | "issued"
+  | "partially_paid"
+  | "paid"
+  | "cancelled";
+
+export interface BuyerKycItem {
+  id: number;
+  project_id: number;
+  unit_id: number;
+  unit_number: string;
+  floor_name: string;
+  full_name: string;
+  phone: string;
+  email: string | null;
+  pan_number: string | null;
+  aadhaar_last4: string | null;
+  address: string | null;
+  co_applicant_name: string | null;
+  co_applicant_phone: string | null;
+  co_applicant_pan: string | null;
+  notes: string | null;
+}
+
+export interface BuyerKycUpsertPayload {
+  unit_id: number;
+  full_name: string;
+  phone: string;
+  email?: string | null;
+  pan_number?: string | null;
+  aadhaar_last4?: string | null;
+  address?: string | null;
+  co_applicant_name?: string | null;
+  co_applicant_phone?: string | null;
+  co_applicant_pan?: string | null;
+  notes?: string | null;
+}
+
+export interface DemandLetterItem {
+  id: number;
+  demand_number: string;
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  unit_id: number;
+  unit_number: string;
+  floor_name: string;
+  buyer_id: number | null;
+  buyer_name: string;
+  buyer_phone: string | null;
+  buyer_address: string | null;
+  schedule_item_id: number;
+  linked_milestone_id: number | null;
+  milestone_label: string;
+  demand_date: string;
+  due_date: string;
+  is_overdue: boolean;
+  demand_amount: number;
+  amount_paid: number;
+  balance_remaining: number;
+  status: DemandLetterStatus;
+  notes: string | null;
+}
+
+export interface BuyerPaymentCreatePayload {
+  unit_id: number;
+  demand_letter_id?: number | null;
+  payment_date: string;
+  amount_received: number;
+  payment_mode: ContractorPaymentMode;
+  reference_number?: string | null;
+  bank_name?: string | null;
+  override_balance_cap?: boolean;
+  notes?: string | null;
+}
+
+export interface BuyerPaymentItem {
+  id: number;
+  receipt_number: string;
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  unit_id: number;
+  unit_number: string;
+  floor_name: string;
+  buyer_id: number | null;
+  buyer_name: string;
+  buyer_phone: string | null;
+  buyer_pan: string | null;
+  buyer_address: string | null;
+  demand_letter_id: number | null;
+  demand_number: string | null;
+  payment_date: string;
+  amount_received: number;
+  payment_mode: ContractorPaymentMode;
+  reference_number: string | null;
+  bank_name: string | null;
+  recorded_by_name: string;
+  notes: string | null;
+}
+
+export interface UnitCollectionLedgerRow {
+  unit_id: number;
+  unit_number: string;
+  floor_name: string;
+  unit_type: UnitType;
+  unit_status: UnitStatus;
+  buyer_id: number | null;
+  buyer_name: string;
+  buyer_phone: string | null;
+  co_applicant_name: string | null;
+  total_unit_cost: number;
+  total_demanded: number;
+  total_collected: number;
+  balance_due: number;
+  overdue_amount: number;
+  has_overdue: boolean;
+  next_due_label: string | null;
+}
+
+export interface DemandTriggerSummary {
+  demands_created: number;
+  created_demand_numbers: string[];
+}
+
+export interface ProjectCollectionBoard {
+  project_id: number;
+  project_name: string;
+  project_code: string;
+  booked_units_count: number;
+  total_receivable: number;
+  total_demanded: number;
+  total_collected: number;
+  pending_balance: number;
+  overdue_amount: number;
+  overdue_demands_count: number;
+  unit_ledger: UnitCollectionLedgerRow[];
+  demand_letters: DemandLetterItem[];
+  payments: BuyerPaymentItem[];
+  buyers: BuyerKycItem[];
+}

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.collections import router as collections_router
 from app.api.v1.construction import router as construction_router
 from app.api.v1.contractors import router as contractors_router
 from app.api.v1.dashboard import router as dashboard_router
@@ -24,5 +25,6 @@ api_router.include_router(contractors_router)
 api_router.include_router(vendors_router)
 api_router.include_router(units_router)
 api_router.include_router(sales_router)
+api_router.include_router(collections_router)
 api_router.include_router(faqs_router)
 api_router.include_router(dashboard_router)

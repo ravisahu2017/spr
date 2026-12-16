@@ -1,0 +1,1014 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Banknote,
+  CheckCircle2,
+  Download,
+  FileText,
+  IndianRupee,
+  Loader2,
+  Plus,
+  RefreshCw,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import {
+  downloadDemandLetterPdf,
+  downloadPaymentReceiptPdf,
+  fetchProjectCollectionsBoard,
+  recordBuyerPayment,
+  runProjectDemandTrigger,
+  upsertBuyerKyc,
+} from "@/controllers/collectionController";
+import {
+  ContractorPaymentMode,
+  DemandLetterItem,
+  DemandLetterStatus,
+  ProjectCollectionBoard,
+  ProjectSummary,
+} from "@/models/models";
+import { ApiError } from "@/utils/api";
+
+const DEMAND_STATUS_BADGE: Record<
+  DemandLetterStatus,
+  { label: string; className: string }
+> = {
+  issued: {
+    label: "Issued",
+    className: "bg-spr-info/15 text-spr-info",
+  },
+  partially_paid: {
+    label: "Partial Paid",
+    className: "bg-spr-warning/15 text-spr-warning",
+  },
+  paid: {
+    label: "Settled",
+    className: "bg-spr-success/15 text-spr-success",
+  },
+  cancelled: {
+    label: "Cancelled",
+    className: "bg-spr-subtle text-spr-text-muted",
+  },
+};
+
+function formatInr(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
+type CollectionsTab = "ledger" | "demands" | "receipts" | "kyc";
+
+export function CollectionsManagerClient({
+  projects,
+  initialBoard,
+}: {
+  projects: ProjectSummary[];
+  initialBoard: ProjectCollectionBoard | null;
+}) {
+  const router = useRouter();
+  const [board, setBoard] = useState<ProjectCollectionBoard | null>(
+    initialBoard
+  );
+  const [activeTab, setActiveTab] = useState<CollectionsTab>("ledger");
+  const [loading, setLoading] = useState(false);
+  const [syncingDemands, setSyncingDemands] = useState(false);
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+
+  const [modalMode, setModalMode] = useState<null | "kyc" | "payment">(null);
+
+  // Buyer KYC form states
+  const [kUnitId, setKUnitId] = useState(() =>
+    String(initialBoard?.unit_ledger[0]?.unit_id ?? "")
+  );
+  const [kName, setKName] = useState("");
+  const [kPhone, setKPhone] = useState("");
+  const [kEmail, setKEmail] = useState("");
+  const [kPan, setKPan] = useState("");
+  const [kAadhaar, setKAadhaar] = useState("");
+  const [kAddress, setKAddress] = useState("");
+  const [kCoName, setKCoName] = useState("");
+  const [kCoPhone, setKCoPhone] = useState("");
+  const [kCoPan, setKCoPan] = useState("");
+  const [kNotes, setKNotes] = useState("");
+
+  // Split-mode Payment form states
+  const [pUnitId, setPUnitId] = useState(() =>
+    String(initialBoard?.unit_ledger[0]?.unit_id ?? "")
+  );
+  const [pDemandId, setPDemandId] = useState("");
+  const [pDate, setPDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [pAmount, setPAmount] = useState("");
+  const [pMode, setPMode] = useState<ContractorPaymentMode>("neft_rtgs");
+  const [pRef, setPRef] = useState("");
+  const [pBank, setPBank] = useState("");
+  const [pOverrideCap, setPOverrideCap] = useState(false);
+  const [pNotes, setPNotes] = useState("");
+
+  const openDemandsForPayUnit = useMemo(() => {
+    const unitNum = Number(pUnitId);
+    if (!board || !unitNum) return [];
+    return board.demand_letters.filter(
+      (d) =>
+        d.unit_id === unitNum &&
+        d.balance_remaining > 0 &&
+        d.status !== "cancelled"
+    );
+  }, [board, pUnitId]);
+
+  const selectProject = async (projectId: number) => {
+    setLoading(true);
+    setError(null);
+    setBannerMsg(null);
+    router.replace(`/collections?projectId=${projectId}`, { scroll: false });
+    try {
+      const next = await fetchProjectCollectionsBoard(projectId);
+      setBoard(next);
+      setKUnitId(String(next.unit_ledger[0]?.unit_id ?? ""));
+      setPUnitId(String(next.unit_ledger[0]?.unit_id ?? ""));
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to load buyer collections board."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reloadBoard = async () => {
+    if (!board) return;
+    setBoard(await fetchProjectCollectionsBoard(board.project_id));
+  };
+
+  const handleSyncDemands = async () => {
+    if (!board) return;
+    setSyncingDemands(true);
+    setError(null);
+    setBannerMsg(null);
+    try {
+      const res = await runProjectDemandTrigger(board.project_id);
+      await reloadBoard();
+      setBannerMsg(
+        res.demands_created > 0
+          ? `Generated ${res.demands_created} new Demand Letter(s): ${res.created_demand_numbers.join(", ")}`
+          : "All verified milestones & due schedule installments already have Demand Letters issued."
+      );
+      if (res.demands_created > 0) setActiveTab("demands");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to trigger milestone demand sync."
+      );
+    } finally {
+      setSyncingDemands(false);
+    }
+  };
+
+  const openKycModal = (unitId?: number) => {
+    if (!board) return;
+    const targetId = unitId ?? board.unit_ledger[0]?.unit_id ?? 0;
+    const existing = board.buyers.find((b) => b.unit_id === targetId);
+    const ledgerRow = board.unit_ledger.find((u) => u.unit_id === targetId);
+    setKUnitId(String(targetId || ""));
+    setKName(
+      existing?.full_name ??
+        (ledgerRow && ledgerRow.buyer_name !== "Pending KYC"
+          ? ledgerRow.buyer_name
+          : "")
+    );
+    setKPhone(existing?.phone ?? "");
+    setKEmail(existing?.email ?? "");
+    setKPan(existing?.pan_number ?? "");
+    setKAadhaar(existing?.aadhaar_last4 ?? "");
+    setKAddress(existing?.address ?? "");
+    setKCoName(existing?.co_applicant_name ?? "");
+    setKCoPhone(existing?.co_applicant_phone ?? "");
+    setKCoPan(existing?.co_applicant_pan ?? "");
+    setKNotes(existing?.notes ?? "");
+    setError(null);
+    setModalMode("kyc");
+  };
+
+  const openPaymentModal = (unitId?: number, demand?: DemandLetterItem) => {
+    if (!board) return;
+    const targetUnitId =
+      demand?.unit_id ?? unitId ?? board.unit_ledger[0]?.unit_id ?? 0;
+    setPUnitId(String(targetUnitId || ""));
+    setPDemandId(demand ? String(demand.id) : "");
+    setPAmount(demand ? String(demand.balance_remaining) : "");
+    setPMode("neft_rtgs");
+    setPRef("");
+    setPBank("");
+    setPOverrideCap(false);
+    setPNotes("");
+    setError(null);
+    setModalMode("payment");
+  };
+
+  const handleSaveKyc = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board || !kUnitId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await upsertBuyerKyc(board.project_id, {
+        unit_id: Number(kUnitId),
+        full_name: kName,
+        phone: kPhone,
+        email: kEmail || null,
+        pan_number: kPan || null,
+        aadhaar_last4: kAadhaar || null,
+        address: kAddress || null,
+        co_applicant_name: kCoName || null,
+        co_applicant_phone: kCoPhone || null,
+        co_applicant_pan: kCoPan || null,
+        notes: kNotes || null,
+      });
+      await reloadBoard();
+      setModalMode(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to save Buyer KYC."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSavePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board || !pUnitId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const created = await recordBuyerPayment(board.project_id, {
+        unit_id: Number(pUnitId),
+        demand_letter_id: pDemandId ? Number(pDemandId) : null,
+        payment_date: pDate,
+        amount_received: Number(pAmount),
+        payment_mode: pMode,
+        reference_number: pRef || null,
+        bank_name: pBank || null,
+        override_balance_cap: pOverrideCap,
+        notes: pNotes || null,
+      });
+      await reloadBoard();
+      setBannerMsg(
+        `Recorded ${formatInr(created.amount_received)} · Receipt ${created.receipt_number} ready for PDF download.`
+      );
+      setModalMode(null);
+      setActiveTab("receipts");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to record buyer payment."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDownloadPdf = async (
+    kind: "demand" | "receipt",
+    id: number,
+    docNum: string
+  ) => {
+    const key = `${kind}-${id}`;
+    setDownloadingKey(key);
+    setError(null);
+    try {
+      if (kind === "demand") {
+        await downloadDemandLetterPdf(id, docNum);
+      } else {
+        await downloadPaymentReceiptPdf(id, docNum);
+      }
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to export PDF."
+      );
+    } finally {
+      setDownloadingKey(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Buyer Collections & Demand Letters
+          </h1>
+          <p className="text-sm text-spr-text-secondary">
+            Milestone-triggered Demand Letters, Buyer KYC, split-mode payment
+            receipts, and overdue receivables ledger
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!board || syncingDemands}
+            onClick={handleSyncDemands}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 text-spr-accent ${syncingDemands ? "animate-spin" : ""}`}
+            />
+            Sync Milestone Demands
+          </button>
+          <button
+            type="button"
+            disabled={!board || board.unit_ledger.length === 0}
+            onClick={() => openKycModal()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
+          >
+            <UserCheck className="h-3.5 w-3.5" />
+            Buyer KYC
+          </button>
+          <button
+            type="button"
+            disabled={!board || board.unit_ledger.length === 0}
+            onClick={() => openPaymentModal()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Record Payment
+          </button>
+        </div>
+      </div>
+
+      {/* Project Selector + KPI Strip */}
+      <div className="grid gap-4 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-[1.2fr_2fr]">
+        <ProjectSelector
+          projects={projects}
+          selectedProjectId={board?.project_id ?? projects[0]?.id ?? 0}
+          onSelect={selectProject}
+          disabled={loading}
+        />
+
+        {board && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+                Total Receivable ({board.booked_units_count})
+              </p>
+              <p className="mt-1 font-mono text-base font-semibold">
+                {formatInr(board.total_receivable)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+                Total Collected
+              </p>
+              <p className="mt-1 font-mono text-base font-semibold text-spr-success">
+                {formatInr(board.total_collected)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+                Pending Balance
+              </p>
+              <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
+                {formatInr(board.pending_balance)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+              <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+                Overdue Demands
+              </p>
+              <p className="mt-1 font-mono text-base font-semibold text-spr-error">
+                {formatInr(board.overdue_amount)}
+                {board.overdue_demands_count > 0 && (
+                  <span className="ml-1 text-xs">
+                    ({board.overdue_demands_count})
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {bannerMsg && (
+        <div className="flex items-start gap-2 rounded-xl border border-spr-success/40 bg-spr-success/10 p-3 text-sm text-spr-success">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{bannerMsg}</span>
+        </div>
+      )}
+
+      {error && !modalMode && (
+        <div className="flex items-start gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex gap-2 overflow-x-auto border-b border-spr-border pb-2">
+        {(
+          [
+            { id: "ledger", label: "Collection Ledger", icon: IndianRupee },
+            { id: "demands", label: "Demand Letters", icon: FileText },
+            { id: "receipts", label: "Payment Receipts", icon: Banknote },
+            { id: "kyc", label: "Buyer KYC Directory", icon: Users },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+                active
+                  ? "bg-spr-accent text-spr-text-inverse"
+                  : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:bg-spr-subtle"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {board && activeTab === "ledger" && (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          {board.unit_ledger.length === 0 ? (
+            <p className="text-sm text-spr-text-secondary">
+              No booked or sold units found in {board.project_name}. Mark a
+              unit as Booked in Unit Sales Matrix to track buyer collections.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                  <tr>
+                    <th className="py-2 pr-4">Unit</th>
+                    <th className="py-2 pr-4">Buyer / Co-Applicant</th>
+                    <th className="py-2 pr-4 text-right">Agreed Cost</th>
+                    <th className="py-2 pr-4 text-right">Demanded</th>
+                    <th className="py-2 pr-4 text-right">Collected</th>
+                    <th className="py-2 pr-4 text-right">Balance Due</th>
+                    <th className="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border/60">
+                  {board.unit_ledger.map((row) => (
+                    <tr key={row.unit_id}>
+                      <td className="py-3 pr-4">
+                        <span className="font-mono font-semibold text-spr-accent">
+                          {row.unit_number}
+                        </span>
+                        <p className="text-xs text-spr-text-muted">
+                          {row.floor_name}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium">{row.buyer_name}</p>
+                        {row.co_applicant_name && (
+                          <p className="text-xs text-spr-text-muted">
+                            Co: {row.co_applicant_name}
+                          </p>
+                        )}
+                        {row.has_overdue && (
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-spr-error/15 px-2 py-0.5 text-[11px] font-medium text-spr-error">
+                            <AlertTriangle className="h-3 w-3" />
+                            Overdue {formatInr(row.overdue_amount)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono">
+                        {formatInr(row.total_unit_cost)}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono">
+                        {formatInr(row.total_demanded)}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono text-spr-success">
+                        {formatInr(row.total_collected)}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono font-semibold text-spr-warning">
+                        {formatInr(row.balance_due)}
+                      </td>
+                      <td className="py-3 text-right">
+                        <div className="inline-flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openKycModal(row.unit_id)}
+                            className="rounded-lg border border-spr-border px-2.5 py-1 text-xs font-medium hover:bg-spr-subtle"
+                          >
+                            KYC
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openPaymentModal(row.unit_id)}
+                            className="rounded-lg bg-spr-accent px-2.5 py-1 text-xs font-medium text-spr-text-inverse"
+                          >
+                            Pay
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {board && activeTab === "demands" && (
+        <section className="space-y-3">
+          {board.demand_letters.length === 0 ? (
+            <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 text-sm text-spr-text-secondary">
+              No Demand Letters issued yet. Click &quot;Sync Milestone
+              Demands&quot; after Sprint 1 construction milestones reach 100%
+              verified, or assign CLP schedules in Unit Sales Matrix.
+            </div>
+          ) : (
+            board.demand_letters.map((d) => {
+              const badge = DEMAND_STATUS_BADGE[d.status];
+              const dlKey = `demand-${d.id}`;
+              return (
+                <article
+                  key={d.id}
+                  className="rounded-2xl border border-spr-border bg-spr-surface p-5"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-spr-accent">
+                          {d.demand_number}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+                        >
+                          {badge.label}
+                        </span>
+                        {d.is_overdue && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-spr-error/15 px-2.5 py-0.5 text-[11px] font-medium text-spr-error">
+                            <AlertTriangle className="h-3 w-3" />
+                            Overdue
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-1 text-base font-semibold">
+                        Unit {d.unit_number} · {d.buyer_name}
+                      </h3>
+                      <p className="text-xs text-spr-text-secondary">
+                        Milestone: <strong>{d.milestone_label}</strong> · Issued:{" "}
+                        {d.demand_date} · Due: {d.due_date}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={downloadingKey === dlKey}
+                        onClick={() =>
+                          handleDownloadPdf("demand", d.id, d.demand_number)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs font-medium hover:bg-spr-elevated"
+                      >
+                        {downloadingKey === dlKey ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        Demand PDF
+                      </button>
+                      {d.balance_remaining > 0 && d.status !== "cancelled" && (
+                        <button
+                          type="button"
+                          onClick={() => openPaymentModal(d.unit_id, d)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
+                        >
+                          <Banknote className="h-3.5 w-3.5" />
+                          Collect Payment
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-3 gap-3 rounded-xl bg-spr-subtle p-3 text-xs">
+                    <div>
+                      <span className="text-spr-text-muted">Demand Amount</span>
+                      <p className="font-mono font-semibold">
+                        {formatInr(d.demand_amount)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-spr-text-muted">Collected</span>
+                      <p className="font-mono font-semibold text-spr-success">
+                        {formatInr(d.amount_paid)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-spr-text-muted">Balance</span>
+                      <p className="font-mono font-semibold text-spr-warning">
+                        {formatInr(d.balance_remaining)}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </section>
+      )}
+
+      {board && activeTab === "receipts" && (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          {board.payments.length === 0 ? (
+            <p className="text-sm text-spr-text-secondary">
+              No buyer payment receipts recorded yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                  <tr>
+                    <th className="py-2 pr-4">Receipt #</th>
+                    <th className="py-2 pr-4">Date</th>
+                    <th className="py-2 pr-4">Unit / Buyer</th>
+                    <th className="py-2 pr-4">Mode & Ref</th>
+                    <th className="py-2 pr-4 text-right">Amount</th>
+                    <th className="py-2 text-right">PDF</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-spr-border/60">
+                  {board.payments.map((p) => {
+                    const dlKey = `receipt-${p.id}`;
+                    return (
+                      <tr key={p.id}>
+                        <td className="py-3 pr-4 font-mono text-xs font-semibold text-spr-accent">
+                          {p.receipt_number}
+                        </td>
+                        <td className="py-3 pr-4 text-xs">{p.payment_date}</td>
+                        <td className="py-3 pr-4">
+                          <span className="font-medium">
+                            {p.unit_number} · {p.buyer_name}
+                          </span>
+                          {p.demand_number && (
+                            <p className="font-mono text-[11px] text-spr-text-muted">
+                              Against {p.demand_number}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3 pr-4 text-xs uppercase">
+                          {p.payment_mode.replace("_", "/")}
+                          {p.reference_number ? ` · ${p.reference_number}` : ""}
+                          {p.bank_name ? ` (${p.bank_name})` : ""}
+                        </td>
+                        <td className="py-3 pr-4 text-right font-mono font-semibold text-spr-success">
+                          {formatInr(p.amount_received)}
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            disabled={downloadingKey === dlKey}
+                            onClick={() =>
+                              handleDownloadPdf(
+                                "receipt",
+                                p.id,
+                                p.receipt_number
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium hover:bg-spr-elevated"
+                          >
+                            {downloadingKey === dlKey ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Download className="h-3 w-3" />
+                            )}
+                            Receipt
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {board && activeTab === "kyc" && (
+        <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          {board.buyers.length === 0 ? (
+            <p className="text-sm text-spr-text-secondary">
+              No Buyer KYC profiles registered yet. Click &quot;Buyer KYC&quot;
+              to capture primary buyer & co-applicant KYC details for a booked
+              unit.
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {board.buyers.map((b) => (
+                <article
+                  key={b.id}
+                  className="rounded-xl border border-spr-border bg-spr-subtle p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-mono text-xs font-semibold text-spr-accent">
+                        Unit {b.unit_number} ({b.floor_name})
+                      </span>
+                      <h3 className="mt-0.5 font-semibold">{b.full_name}</h3>
+                      {b.co_applicant_name && (
+                        <p className="text-xs text-spr-text-secondary">
+                          Co-Applicant: {b.co_applicant_name}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openKycModal(b.unit_id)}
+                      className="rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium"
+                    >
+                      Edit KYC
+                    </button>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-spr-text-secondary">
+                    <div>Phone: {b.phone}</div>
+                    <div>PAN: {b.pan_number ?? "-"}</div>
+                    <div>Aadhaar Last-4: {b.aadhaar_last4 ?? "-"}</div>
+                    <div>Email: {b.email ?? "-"}</div>
+                  </div>
+                  {b.address && (
+                    <p className="mt-2 text-xs text-spr-text-muted">
+                      {b.address}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Modals */}
+      {modalMode && board && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">
+                {modalMode === "kyc"
+                  ? "Buyer & Co-Applicant KYC"
+                  : "Record Split-Mode Buyer Payment"}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setModalMode(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {error && (
+              <div className="mt-3 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-xs text-spr-error">
+                {error}
+              </div>
+            )}
+
+            {modalMode === "kyc" && (
+              <form onSubmit={handleSaveKyc} className="mt-4 space-y-3">
+                <select
+                  required
+                  value={kUnitId}
+                  onChange={(e) => setKUnitId(e.target.value)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {board.unit_ledger.map((u) => (
+                    <option key={u.unit_id} value={String(u.unit_id)}>
+                      Unit {u.unit_number} · {u.floor_name}
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={kName}
+                    onChange={(e) => setKName(e.target.value)}
+                    placeholder="Primary Buyer Full Name *"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={kPhone}
+                    onChange={(e) => setKPhone(e.target.value)}
+                    placeholder="Mobile Number *"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="email"
+                    value={kEmail}
+                    onChange={(e) => setKEmail(e.target.value)}
+                    placeholder="Email"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={kPan}
+                    onChange={(e) => setKPan(e.target.value)}
+                    placeholder="PAN"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                  />
+                  <input
+                    type="text"
+                    value={kAadhaar}
+                    onChange={(e) => setKAadhaar(e.target.value)}
+                    placeholder="Aadhaar Last-4"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={kAddress}
+                  onChange={(e) => setKAddress(e.target.value)}
+                  placeholder="Residential Address"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={kCoName}
+                    onChange={(e) => setKCoName(e.target.value)}
+                    placeholder="Co-Applicant Name"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="tel"
+                    value={kCoPhone}
+                    onChange={(e) => setKCoPhone(e.target.value)}
+                    placeholder="Co-App Phone"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={kCoPan}
+                    onChange={(e) => setKCoPan(e.target.value)}
+                    placeholder="Co-App PAN"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={kNotes}
+                  onChange={(e) => setKNotes(e.target.value)}
+                  placeholder="KYC remarks (optional)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save Buyer KYC
+                </button>
+              </form>
+            )}
+
+            {modalMode === "payment" && (
+              <form onSubmit={handleSavePayment} className="mt-4 space-y-3">
+                <select
+                  required
+                  value={pUnitId}
+                  onChange={(e) => {
+                    setPUnitId(e.target.value);
+                    setPDemandId("");
+                  }}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  {board.unit_ledger.map((u) => (
+                    <option key={u.unit_id} value={String(u.unit_id)}>
+                      Unit {u.unit_number} · {u.buyer_name} (Bal{" "}
+                      {formatInr(u.balance_due)})
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={pDemandId}
+                  onChange={(e) => {
+                    const idStr = e.target.value;
+                    setPDemandId(idStr);
+                    const matched = openDemandsForPayUnit.find(
+                      (d) => String(d.id) === idStr
+                    );
+                    if (matched) setPAmount(String(matched.balance_remaining));
+                  }}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                >
+                  <option value="">On-Account / General Booking Payment</option>
+                  {openDemandsForPayUnit.map((d) => (
+                    <option key={d.id} value={String(d.id)}>
+                      {d.demand_number} · {d.milestone_label} (Bal{" "}
+                      {formatInr(d.balance_remaining)})
+                    </option>
+                  ))}
+                </select>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    required
+                    value={pDate}
+                    onChange={(e) => setPDate(e.target.value)}
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    required
+                    value={pAmount}
+                    onChange={(e) => setPAmount(e.target.value)}
+                    placeholder="Amount Received ₹ *"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <select
+                    value={pMode}
+                    onChange={(e) =>
+                      setPMode(e.target.value as ContractorPaymentMode)
+                    }
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    <option value="neft_rtgs">NEFT / RTGS</option>
+                    <option value="cheque">Cheque</option>
+                    <option value="upi">UPI</option>
+                    <option value="cash">Cash</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={pRef}
+                    onChange={(e) => setPRef(e.target.value)}
+                    placeholder="Cheque # / UTR"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={pBank}
+                    onChange={(e) => setPBank(e.target.value)}
+                    placeholder="Bank Name"
+                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <input
+                  type="text"
+                  value={pNotes}
+                  onChange={(e) => setPNotes(e.target.value)}
+                  placeholder="Receipt remarks (optional)"
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+
+                <label className="flex items-center gap-2 text-xs text-spr-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={pOverrideCap}
+                    onChange={(e) => setPOverrideCap(e.target.checked)}
+                  />
+                  Allow payment above Cost Sheet balance (explicit adjustment)
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                >
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Record Payment & Issue Receipt
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

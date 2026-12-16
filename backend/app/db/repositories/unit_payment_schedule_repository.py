@@ -40,6 +40,37 @@ class UnitPaymentScheduleRepository(BaseRepository[UnitPaymentSchedule]):
         )
         return list(self.db.scalars(stmt).all())
 
+    def list_for_project(self, project_id: int) -> list[UnitPaymentSchedule]:
+        stmt = (
+            select(UnitPaymentSchedule)
+            .options(
+                selectinload(UnitPaymentSchedule.cost_sheet),
+                selectinload(UnitPaymentSchedule.template),
+                selectinload(UnitPaymentSchedule.linked_milestone).selectinload(
+                    ProjectMilestone.floor
+                ),
+            )
+            .where(UnitPaymentSchedule.project_id == project_id)
+            .order_by(
+                UnitPaymentSchedule.unit_id.asc(),
+                UnitPaymentSchedule.sequence_order.asc(),
+            )
+        )
+        return list(self.db.scalars(stmt).all())
+
+    def list_by_milestone(self, milestone_id: int) -> list[UnitPaymentSchedule]:
+        stmt = (
+            select(UnitPaymentSchedule)
+            .options(
+                selectinload(UnitPaymentSchedule.linked_milestone).selectinload(
+                    ProjectMilestone.floor
+                ),
+            )
+            .where(UnitPaymentSchedule.linked_milestone_id == milestone_id)
+            .order_by(UnitPaymentSchedule.unit_id.asc())
+        )
+        return list(self.db.scalars(stmt).all())
+
     def count_for_template(self, template_id: int) -> int:
         stmt = select(func.count(UnitPaymentSchedule.id)).where(
             UnitPaymentSchedule.template_id == template_id

@@ -76,3 +76,8 @@ This document tracks completed milestones and delivered business capabilities fo
 - Launched the **Help & FAQ** center inside the staff portal with 26 ready-to-use, step-by-step action guides covering daily construction logs, Gate GRN challan uploads, contractor milestone gates, vendor 3-way billing, unit token holds, and staff onboarding.
 - Added instant keyword search, module filter chips, and direct **Go to `<Page>`** buttons so team members can jump straight from an instruction to the screen where the action happens.
 - Enforced role-based visibility so **Site Engineers** only see site and material delivery guides—never sales pricing, contractor/vendor payouts, or buyer collection instructions—while allowing **Owners** to add, edit, or deactivate custom company SOP guides anytime.
+
+### `[T2.2]` Dynamic Cost Sheet Generator & Payment Plan Engine (`2026-12-16 08:04 IST`)
+- Built an interactive unit **Cost Sheet Calculator** directly inside the **Unit Sales Matrix** computing Base Price from Super Built-Up Area, negotiated rate or special discount, PLC, parking charges, Maintenance Deposit, and configurable GST (`5%` residential, `12%` commercial shops, or `0%` ready-to-move).
+- Enabled saving versioned buyer Cost Sheet quotations and generating branded **SPR Infra Homes** PDF Cost Sheets in one click for instant sharing on WhatsApp or at the site office.
+- Added reusable **Construction-Linked (CLP)** and **Time-Linked** payment plan templates (pre-loaded with 3 SPR Infra Homes plans and supporting custom 100%-validated plans), automatically binding CLP unit installments to Sprint 1 site and floor construction milestones while keeping all pricing strictly confidential from **Site Engineers**.

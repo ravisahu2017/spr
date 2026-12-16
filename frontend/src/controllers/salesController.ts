@@ -6,10 +6,7 @@ import {
   UnitPaymentScheduleItem,
   UnitSalesDetail,
 } from "@/models/models";
-import { ApiError, backendApi } from "@/utils/api";
-
-const PUBLIC_API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { backendApi } from "@/utils/api";
 
 function serverHeaders(sessionToken?: string): HeadersInit | undefined {
   if (!sessionToken) return undefined;
@@ -43,31 +40,10 @@ export async function downloadCostSheetPdf(
   costSheetId: number,
   quoteNumber: string
 ): Promise<void> {
-  const headers = backendApi.getHeaders(undefined, true);
-  headers.delete("Content-Type");
-
-  const response = await fetch(
-    `${PUBLIC_API_URL}/api/v1/sales/cost-sheets/${costSheetId}/pdf`,
-    {
-      headers,
-      credentials: "include",
-    }
+  return backendApi.downloadFile(
+    `/api/v1/sales/cost-sheets/${costSheetId}/pdf`,
+    `CostSheet-${quoteNumber}.pdf`
   );
-  if (!response.ok) {
-    throw new ApiError(
-      `Failed to download Cost Sheet PDF (${response.status})`,
-      response.status
-    );
-  }
-  const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = objectUrl;
-  link.download = `CostSheet-${quoteNumber}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(objectUrl);
 }
 
 export async function fetchPaymentPlanTemplates(

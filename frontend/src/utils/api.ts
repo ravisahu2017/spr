@@ -101,6 +101,37 @@ class ApiService {
   delete<T>(path: string, init?: RequestInit): Promise<T> {
     return this.request<T>(path, { ...init, method: "DELETE" });
   }
+
+  async downloadFile(path: string, filename: string): Promise<void> {
+    const url = `${this.getBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+    const headers = this.getHeaders(undefined, true);
+    headers.delete("Content-Type");
+
+    const response = await fetch(url, {
+      headers,
+      credentials: "include",
+    });
+    if (!response.ok) {
+      let detail = `Download failed (${response.status})`;
+      try {
+        const body = (await response.json()) as ApiErrorPayload;
+        detail = body.detail ?? body.message ?? detail;
+      } catch {
+        // Non-JSON error body
+      }
+      throw new ApiError(detail, response.status);
+    }
+
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export const backendApi = new ApiService();

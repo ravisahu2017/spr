@@ -1,12 +1,15 @@
 from app.db.repositories.base import BaseRepository
 from app.db.repositories.boq_budget_repository import BOQBudgetRepository
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
+from app.db.repositories.buyer_payment_repository import BuyerPaymentRepository
+from app.db.repositories.buyer_repository import BuyerRepository
 from app.db.repositories.construction_stage_repository import ConstructionStageRepository
 from app.db.repositories.contractor_bill_repository import ContractorBillRepository
 from app.db.repositories.contractor_payment_repository import ContractorPaymentRepository
 from app.db.repositories.contractor_work_order_repository import (
     ContractorWorkOrderRepository,
 )
+from app.db.repositories.demand_letter_repository import DemandLetterRepository
 from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRepository
 from app.db.repositories.material_consumption_repository import MaterialConsumptionRepository
 from app.db.repositories.material_repository import MaterialRepository
@@ -32,10 +35,13 @@ __all__ = [
     "BOQBudgetRepository",
     "BaseRepository",
     "BuildingFloorRepository",
+    "BuyerPaymentRepository",
+    "BuyerRepository",
     "ConstructionStageRepository",
     "ContractorBillRepository",
     "ContractorPaymentRepository",
     "ContractorWorkOrderRepository",
+    "DemandLetterRepository",
     "GoodsReceiptNoteRepository",
     "MaterialConsumptionRepository",
     "MaterialRepository",
