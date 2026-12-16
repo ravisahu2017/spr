@@ -16,6 +16,7 @@ import {
 } from "@/controllers/salesController";
 import { PaymentPlanTemplateItem, PaymentPlanType } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 
 const STANDARD_STAGE_OPTIONS = [
   "Excavation",
@@ -161,7 +162,11 @@ export function PaymentPlanTemplatesModal({
         <div className="flex items-center justify-between border-b border-spr-border pb-3">
           <div>
             <h2 className="text-lg font-bold text-spr-text-primary">
-              Payment Plan Templates (CLP & Time-Linked)
+              <TermTooltip
+                term="clp"
+                label="Payment Plan Templates (CLP & Time-Linked)"
+                align="left"
+              />
             </h2>
             <p className="text-xs text-spr-text-secondary">
               Reusable 100% installment templates linked to construction

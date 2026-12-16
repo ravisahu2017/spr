@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadGeneratedDocx,
   downloadGeneratedPdf,
@@ -264,6 +265,25 @@ export function LegalDocumentsClient({
             </button>
           ))}
         </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-spr-border pt-3 text-xs text-spr-text-muted">
+          <span className="font-medium text-spr-text-secondary">
+            Template Glossary:
+          </span>
+          <TermTooltip term="bayana_patra" label="Bayana Patra" align="left" />
+          <TermTooltip
+            term="allotment_letter"
+            label="Allotment Letter"
+            align="left"
+          />
+          <TermTooltip term="bba" label="BBA" align="center" />
+          <TermTooltip term="bank_noc" label="Bank NOC" align="right" />
+          <TermTooltip
+            term="possession_letter"
+            label="Possession Letter"
+            align="right"
+          />
+        </div>
       </div>
 
       {banner && (
@@ -464,7 +484,11 @@ export function LegalDocumentsClient({
               {selectedUnit && (
                 <div className="space-y-1.5 rounded-xl border border-spr-border bg-spr-subtle p-3 text-xs">
                   <p className="font-semibold text-spr-text-primary">
-                    Readiness Snapshot — Unit {selectedUnit.unit_number}
+                    <TermTooltip
+                      term="kyc"
+                      label={`Readiness Snapshot — Unit ${selectedUnit.unit_number}`}
+                      align="left"
+                    />
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     <span

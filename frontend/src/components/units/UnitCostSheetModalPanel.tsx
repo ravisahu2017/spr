@@ -23,6 +23,7 @@ import {
   UnitSalesDetail,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 
 function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -226,7 +227,11 @@ export function UnitCostSheetModalPanel({
             <span>Dynamic Cost Sheet Calculator</span>
           </h3>
           <span className="text-[11px] font-medium text-spr-text-muted">
-            SBA: {unit.super_built_up_area_sqft} sq.ft
+            <TermTooltip
+              term="sba"
+              label={`SBA: ${unit.super_built_up_area_sqft} sq.ft`}
+              align="right"
+            />
           </span>
         </div>
 
@@ -277,7 +282,7 @@ export function UnitCostSheetModalPanel({
           </div>
           <div>
             <label className="block text-[11px] font-medium text-spr-text-secondary">
-              PLC (₹)
+              <TermTooltip term="plc" label="PLC (₹)" align="right" />
             </label>
             <input
               type="number"
@@ -319,7 +324,7 @@ export function UnitCostSheetModalPanel({
           </div>
           <div>
             <label className="block text-[11px] font-medium text-spr-text-secondary">
-              GST (%)
+              <TermTooltip term="gst" label="GST (%)" align="right" />
             </label>
             <input
               type="number"
@@ -460,7 +465,11 @@ export function UnitCostSheetModalPanel({
         <div className="space-y-3 rounded-xl border border-spr-border bg-spr-page p-4">
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-spr-text-primary">
             <Layers className="h-4 w-4 text-spr-accent" />
-            <span>Payment Schedule (CLP / Time-Linked)</span>
+            <TermTooltip
+              term="clp"
+              label="Payment Schedule (CLP / Time-Linked)"
+              align="left"
+            />
           </h3>
 
           <form

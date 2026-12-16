@@ -17,6 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   DashboardSitePhotoItem,
   OwnerDashboardData,
@@ -140,7 +141,11 @@ export function OwnerDashboardClient({
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-spr-text-muted">
-              Stock & BOQ Alerts
+              <TermTooltip
+                term="boq"
+                label="Stock & BOQ Alerts"
+                align="right"
+              />
             </span>
             <Package className="h-4 w-4 text-spr-warning" />
           </div>
@@ -155,7 +160,9 @@ export function OwnerDashboardClient({
             Overrun
           </p>
           <p className="mt-1 text-xs text-spr-text-secondary">
-            {data.total_pending_grns_count} Gate GRN(s) awaiting verification
+            {data.total_pending_grns_count}{" "}
+            <TermTooltip term="grn" label="Gate GRN(s)" align="right" />{" "}
+            awaiting verification
           </p>
         </div>
 

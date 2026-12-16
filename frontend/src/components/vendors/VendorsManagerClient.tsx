@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   approveVendorBill,
   createSupplier,
@@ -507,7 +508,11 @@ export function VendorsManagerClient({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
               <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                PO Value ({board.active_pos_count})
+                <TermTooltip
+                  term="po"
+                  label={`PO Value (${board.active_pos_count})`}
+                  align="left"
+                />
               </p>
               <p className="mt-1 font-mono text-base font-semibold">
                 {formatINR(board.total_po_value)}
@@ -515,7 +520,11 @@ export function VendorsManagerClient({
             </div>
             <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
               <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-                Verified GRN Value
+                <TermTooltip
+                  term="grn"
+                  label="Verified GRN Value"
+                  align="left"
+                />
               </p>
               <p className="mt-1 font-mono text-base font-semibold text-spr-success">
                 {formatINR(board.total_verified_grn_value)}
@@ -596,12 +605,26 @@ export function VendorsManagerClient({
                 <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
                   <tr>
                     <th className="py-2 pr-4">Material Vendor</th>
-                    <th className="py-2 pr-4 text-right">PO Value</th>
-                    <th className="py-2 pr-4 text-right">Verified GRN</th>
+                    <th className="py-2 pr-4 text-right">
+                      <TermTooltip term="po" label="PO Value" align="right" />
+                    </th>
+                    <th className="py-2 pr-4 text-right">
+                      <TermTooltip
+                        term="grn"
+                        label="Verified GRN"
+                        align="right"
+                      />
+                    </th>
                     <th className="py-2 pr-4 text-right">Invoiced</th>
                     <th className="py-2 pr-4 text-right">Paid</th>
                     <th className="py-2 pr-4 text-right">Outstanding</th>
-                    <th className="py-2 text-right">Terms / Due</th>
+                    <th className="py-2 text-right">
+                      <TermTooltip
+                        term="credit_terms"
+                        label="Terms / Due"
+                        align="right"
+                      />
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">
@@ -984,7 +1007,11 @@ export function VendorsManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Credit Terms (Days)
+                      <TermTooltip
+                        term="credit_terms"
+                        label="Credit Terms (Days)"
+                        align="right"
+                      />
                     </label>
                     <input
                       type="number"
@@ -1122,7 +1149,11 @@ export function VendorsManagerClient({
                 {bType === "invoice" && (
                   <div className="space-y-2 rounded-xl border border-spr-border bg-spr-subtle p-3">
                     <p className="text-xs font-medium text-spr-text-secondary">
-                      Select Verified GRN Deliveries for 3-Way Match:
+                      <TermTooltip
+                        term="three_way_match"
+                        label="Select Verified GRN Deliveries for 3-Way Match:"
+                        align="left"
+                      />
                     </p>
                     {grnsForSelectedPo.length === 0 ? (
                       <p className="text-xs text-spr-warning">
@@ -1224,7 +1255,7 @@ export function VendorsManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      GST (₹)
+                      <TermTooltip term="gst" label="GST (₹)" align="right" />
                     </label>
                     <input
                       type="number"
@@ -1241,7 +1272,7 @@ export function VendorsManagerClient({
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      TDS (₹)
+                      <TermTooltip term="tds" label="TDS (₹)" align="left" />
                     </label>
                     <input
                       type="number"
@@ -1255,7 +1286,11 @@ export function VendorsManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Debit Note (₹)
+                      <TermTooltip
+                        term="debit_note"
+                        label="Debit Note (₹)"
+                        align="center"
+                      />
                     </label>
                     <input
                       type="number"
@@ -1269,7 +1304,11 @@ export function VendorsManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Advance Adj (₹)
+                      <TermTooltip
+                        term="advance_adj"
+                        label="Advance Adj (₹)"
+                        align="right"
+                      />
                     </label>
                     <input
                       type="number"

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadDemandLetterPdf,
   downloadPaymentReceiptPdf,
@@ -459,7 +460,13 @@ export function CollectionsManagerClient({
                 <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
                   <tr>
                     <th className="py-2 pr-4">Unit</th>
-                    <th className="py-2 pr-4">Buyer / Co-Applicant</th>
+                    <th className="py-2 pr-4">
+                      <TermTooltip
+                        term="kyc"
+                        label="Buyer / Co-Applicant KYC"
+                        align="left"
+                      />
+                    </th>
                     <th className="py-2 pr-4 text-right">Agreed Cost</th>
                     <th className="py-2 pr-4 text-right">Demanded</th>
                     <th className="py-2 pr-4 text-right">Collected</th>
@@ -767,9 +774,15 @@ export function CollectionsManagerClient({
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">
-                {modalMode === "kyc"
-                  ? "Buyer & Co-Applicant KYC"
-                  : "Record Split-Mode Buyer Payment"}
+                {modalMode === "kyc" ? (
+                  <TermTooltip
+                    term="kyc"
+                    label="Buyer & Co-Applicant KYC"
+                    align="left"
+                  />
+                ) : (
+                  "Record Split-Mode Buyer Payment"
+                )}
               </h2>
               <button
                 type="button"

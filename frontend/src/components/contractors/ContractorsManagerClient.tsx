@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
   approveContractorBill,
@@ -474,7 +475,11 @@ export function ContractorsManagerClient({
         </div>
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
           <p className="text-xs font-medium text-spr-text-muted">
-            Retention Money Held
+            <TermTooltip
+              term="retention"
+              label="Retention Money Held"
+              align="left"
+            />
           </p>
           <p className="mt-1 text-2xl font-semibold text-spr-info">
             {formatInr(board.total_retention_held)}
@@ -580,7 +585,13 @@ export function ContractorsManagerClient({
                     <th className="py-2.5 pr-4">Contract Value</th>
                     <th className="py-2.5 pr-4">Gross Billed</th>
                     <th className="py-2.5 pr-4">Advances Paid</th>
-                    <th className="py-2.5 pr-4">Retention Held</th>
+                    <th className="py-2.5 pr-4">
+                      <TermTooltip
+                        term="retention"
+                        label="Retention Held"
+                        align="left"
+                      />
+                    </th>
                     <th className="py-2.5 pr-4">Total Paid</th>
                     <th className="py-2.5">Net Payable</th>
                   </tr>
@@ -1086,7 +1097,11 @@ export function ContractorsManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Retention %
+                      <TermTooltip
+                        term="retention"
+                        label="Retention %"
+                        align="right"
+                      />
                     </label>
                     <input
                       type="number"
@@ -1146,20 +1161,29 @@ export function ContractorsManagerClient({
                     className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
-                <select
-                  value={bMilestoneId}
-                  onChange={(e) => setBMilestoneId(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                >
-                  <option value="">No Milestone Gate (Advance / General)</option>
-                  {milestones.map((m) => (
-                    <option key={m.id} value={String(m.id)}>
-                      {m.floor_name ? `${m.floor_name} · ` : ""}
-                      {m.stage_name} ({m.completion_percentage}%
-                      {m.is_verified ? " Verified" : ""})
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-spr-text-secondary">
+                    <TermTooltip
+                      term="milestone_gate"
+                      label="Linked Milestone Gate"
+                      align="left"
+                    />
+                  </label>
+                  <select
+                    value={bMilestoneId}
+                    onChange={(e) => setBMilestoneId(e.target.value)}
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    <option value="">No Milestone Gate (Advance / General)</option>
+                    {milestones.map((m) => (
+                      <option key={m.id} value={String(m.id)}>
+                        {m.floor_name ? `${m.floor_name} · ` : ""}
+                        {m.stage_name} ({m.completion_percentage}%
+                        {m.is_verified ? " Verified" : ""})
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
@@ -1178,7 +1202,11 @@ export function ContractorsManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Advance Adjusted (₹)
+                      <TermTooltip
+                        term="advance_adj"
+                        label="Advance Adjusted (₹)"
+                        align="right"
+                      />
                     </label>
                     <input
                       type="number"

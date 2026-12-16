@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   createPurchaseOrder,
   fetchProjectInventoryBoard,
@@ -370,7 +371,7 @@ export function InventoryManagerClient({
         </div>
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
           <p className="text-xs font-medium text-spr-text-muted">
-            BOQ Overruns
+            <TermTooltip term="boq_overrun" label="BOQ Overruns" align="left" />
           </p>
           <p
             className={`mt-1 text-2xl font-semibold ${
@@ -384,7 +385,11 @@ export function InventoryManagerClient({
         </div>
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
           <p className="text-xs font-medium text-spr-text-muted">
-            Pending GRN Verification
+            <TermTooltip
+              term="grn"
+              label="Pending GRN Verification"
+              align="right"
+            />
           </p>
           <p className="mt-1 text-2xl font-semibold text-spr-info">
             {board.pending_grns_count}
@@ -473,7 +478,11 @@ export function InventoryManagerClient({
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold">
-              Live Site Stock & BOQ Variance
+              <TermTooltip
+                term="boq"
+                label="Live Site Stock & BOQ Variance"
+                align="left"
+              />
             </h2>
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-spr-text-muted" />
@@ -497,12 +506,24 @@ export function InventoryManagerClient({
                 <thead>
                   <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
                     <th className="py-2.5 pr-4">Material</th>
-                    <th className="py-2.5 pr-4">BOQ Est.</th>
+                    <th className="py-2.5 pr-4">
+                      <TermTooltip term="boq" label="BOQ Est." align="left" />
+                    </th>
                     <th className="py-2.5 pr-4">Ordered</th>
-                    <th className="py-2.5 pr-4">Total GRN</th>
+                    <th className="py-2.5 pr-4">
+                      <TermTooltip term="grn" label="Total GRN" align="left" />
+                    </th>
                     <th className="py-2.5 pr-4">Consumed</th>
                     <th className="py-2.5 pr-4">Live Stock</th>
-                    {showRates && <th className="py-2.5 pr-4">BOQ Budget</th>}
+                    {showRates && (
+                      <th className="py-2.5 pr-4">
+                        <TermTooltip
+                          term="boq"
+                          label="BOQ Budget"
+                          align="left"
+                        />
+                      </th>
+                    )}
                     <th className="py-2.5">Alerts</th>
                   </tr>
                 </thead>
@@ -566,7 +587,9 @@ export function InventoryManagerClient({
         </section>
       ) : activeTab === "pos" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <h2 className="mb-4 text-base font-semibold">Purchase Orders</h2>
+          <h2 className="mb-4 text-base font-semibold">
+            <TermTooltip term="po" label="Purchase Orders" align="left" />
+          </h2>
           {board.purchase_orders.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
               No Purchase Orders raised yet.
@@ -576,7 +599,9 @@ export function InventoryManagerClient({
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
-                    <th className="py-2.5 pr-4">PO #</th>
+                    <th className="py-2.5 pr-4">
+                      <TermTooltip term="po" label="PO #" align="left" />
+                    </th>
                     <th className="py-2.5 pr-4">Material</th>
                     <th className="py-2.5 pr-4">Vendor</th>
                     <th className="py-2.5 pr-4">Ordered Qty</th>
@@ -624,7 +649,11 @@ export function InventoryManagerClient({
       ) : activeTab === "grns" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <h2 className="mb-4 text-base font-semibold">
-            Gate Goods Receipt Notes (GRNs)
+            <TermTooltip
+              term="grn"
+              label="Gate Goods Receipt Notes (GRNs)"
+              align="left"
+            />
           </h2>
           {board.grns.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
@@ -1019,7 +1048,11 @@ export function InventoryManagerClient({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Challan # *
+                      <TermTooltip
+                        term="challan"
+                        label="Challan # *"
+                        align="center"
+                      />
                     </label>
                     <input
                       type="text"

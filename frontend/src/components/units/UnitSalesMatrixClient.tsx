@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { ProjectSelector } from "@/components/projects/ProjectSelector";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 import { PaymentPlanTemplatesModal } from "@/components/units/PaymentPlanTemplatesModal";
 import { UnitCostSheetModalPanel } from "@/components/units/UnitCostSheetModalPanel";
 import {
@@ -957,7 +958,11 @@ export function UnitSalesMatrixClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
-                    Carpet Area (sq.ft)
+                    <TermTooltip
+                      term="carpet_area"
+                      label="Carpet Area (sq.ft)"
+                      align="left"
+                    />
                   </label>
                   <input
                     type="number"
@@ -971,7 +976,11 @@ export function UnitSalesMatrixClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
-                    Super Built-Up (sq.ft)
+                    <TermTooltip
+                      term="sba"
+                      label="Super Built-Up (sq.ft)"
+                      align="right"
+                    />
                   </label>
                   <input
                     type="number"
@@ -1002,7 +1011,7 @@ export function UnitSalesMatrixClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
-                    PLC (₹)
+                    <TermTooltip term="plc" label="PLC (₹)" align="center" />
                   </label>
                   <input
                     type="number"
@@ -1136,7 +1145,14 @@ export function UnitSalesMatrixClient({
             {/* Dimensions & Indicative Pricing */}
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-spr-border bg-spr-page p-4 text-sm">
               <div>
-                <p className="text-xs text-spr-text-muted">Carpet / SBA</p>
+                <p className="text-xs text-spr-text-muted">
+                  <TermTooltip
+                    term="carpet_area"
+                    label="Carpet"
+                    align="left"
+                  />{" "}
+                  / <TermTooltip term="sba" label="SBA" align="left" />
+                </p>
                 <p className="font-semibold text-spr-text-primary">
                   {selectedUnit.carpet_area_sqft} /{" "}
                   {selectedUnit.super_built_up_area_sqft} sq.ft
@@ -1155,7 +1171,9 @@ export function UnitSalesMatrixClient({
                 </p>
               </div>
               <div>
-                <p className="text-xs text-spr-text-muted">PLC + Parking</p>
+                <p className="text-xs text-spr-text-muted">
+                  <TermTooltip term="plc" label="PLC" align="right" /> + Parking
+                </p>
                 <p className="font-semibold text-spr-text-primary">
                   {formatInr(selectedUnit.plc_amount)} +{" "}
                   {formatInr(selectedUnit.parking_charges)}
@@ -1220,7 +1238,11 @@ export function UnitSalesMatrixClient({
             {actionPanel === "hold" && selectedUnit.status === "available" && (
               <form onSubmit={handlePlaceHold} className="mt-4 space-y-3">
                 <h3 className="text-sm font-bold text-spr-text-primary">
-                  Place Soft Token Hold
+                  <TermTooltip
+                    term="token_hold"
+                    label="Place Soft Token Hold"
+                    align="left"
+                  />
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   <input
