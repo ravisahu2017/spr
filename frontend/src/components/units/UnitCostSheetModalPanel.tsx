@@ -9,8 +9,13 @@ import {
   FileSpreadsheet,
   Layers,
   Loader2,
+  Send,
   ShieldCheck,
 } from "lucide-react";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import { optionsByCategory } from "@/controllers/masterController";
 import {
   assignUnitPaymentSchedule,
@@ -56,6 +61,8 @@ export function UnitCostSheetModalPanel({
   const [savingSheet, setSavingSheet] = useState(false);
   const [assigningPlan, setAssigningPlan] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Calculator form states
@@ -452,19 +459,47 @@ export function UnitCostSheetModalPanel({
                     %
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={downloadingId === cs.id}
-                  onClick={() => handleDownloadPdf(cs.id, cs.quote_number)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-spr-inverse px-3 py-1.5 text-xs font-semibold text-spr-text-inverse hover:opacity-90 disabled:opacity-60"
-                >
-                  {downloadingId === cs.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span>Download Cost Sheet PDF</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={downloadingId === cs.id}
+                    onClick={() => handleDownloadPdf(cs.id, cs.quote_number)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-spr-inverse px-3 py-1.5 text-xs font-semibold text-spr-text-inverse hover:opacity-90 disabled:opacity-60"
+                  >
+                    {downloadingId === cs.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    <span>Download Cost Sheet PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNotifyPreset({
+                        title: `Share Cost Sheet ${cs.quote_number}`,
+                        eventKey: "cost_sheet_shared",
+                        projectId: cs.project_id,
+                        defaultMode: "spr_whatsapp_with_sms_fallback",
+                        recipientName:
+                          cs.prospect_name ??
+                          unit.buyer_name_ref ??
+                          unit.hold_prospect_name ??
+                          "Prospect",
+                        recipientPhone:
+                          cs.prospect_phone ?? unit.hold_prospect_phone ?? "",
+                        recipientRole: "buyer",
+                        referenceType: "cost_sheet",
+                        referenceId: cs.id,
+                        initialMessage: `SPR Infra Homes Quote ${cs.quote_number} (${cs.project_name} - Unit ${cs.unit_number}): Total Payable ${formatInr(cs.total_payable)} (incl. GST & charges).${cs.valid_until ? ` Valid until ${cs.valid_until}.` : ""}`,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs font-semibold text-spr-text-primary hover:bg-spr-elevated"
+                  >
+                    <Send className="h-3.5 w-3.5 text-spr-accent" />
+                    <span>Share / Notify</span>
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -574,6 +609,12 @@ export function UnitCostSheetModalPanel({
           )}
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }

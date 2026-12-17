@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
   Building2,
   ClipboardList,
   FileText,
@@ -42,62 +43,71 @@ const PORTFOLIO_NAV_ITEMS: NavItem[] = [
     label: "Overview",
     href: "/dashboard",
     icon: LayoutDashboard,
-    roles: ["owner", "site_engineer", "accounts_sales"],
+    roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
   },
   {
     label: "Projects",
     href: "/projects",
     icon: FolderKanban,
-    roles: ["owner", "site_engineer", "accounts_sales"],
+    roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
   },
 ];
 
-const PROJECT_NAV_ITEMS: NavItem[] = [
+const PROJECT_CONSTRUCTION_NAV_ITEMS: NavItem[] = [
   {
     label: "Construction Logs",
     href: "/construction",
     icon: HardHat,
-    roles: ["owner", "site_engineer", "accounts_sales"],
+    roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
   },
   {
     label: "Material & GRN",
     href: "/inventory",
     icon: Package,
-    roles: ["owner", "site_engineer", "accounts_sales"],
+    roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
   },
   {
     label: "Contractors",
     href: "/contractors",
     icon: ClipboardList,
-    roles: ["owner", "accounts_sales"],
+    roles: ["owner", "project_owner", "accounts_sales"],
   },
   {
     label: "Vendors",
     href: "/vendors",
     icon: Truck,
-    roles: ["owner", "accounts_sales"],
+    roles: ["owner", "project_owner", "accounts_sales"],
   },
+];
+
+const PROJECT_SALES_NAV_ITEMS: NavItem[] = [
   {
     label: "Unit Sales Matrix",
     href: "/inventory-sales",
     icon: Building2,
-    roles: ["owner", "accounts_sales"],
+    roles: ["owner", "project_owner", "accounts_sales"],
   },
   {
     label: "Buyer Collections",
     href: "/collections",
     icon: IndianRupee,
-    roles: ["owner", "accounts_sales"],
+    roles: ["owner", "project_owner", "accounts_sales"],
   },
   {
     label: "Legal Documents",
     href: "/documents",
     icon: FileText,
-    roles: ["owner", "accounts_sales"],
+    roles: ["owner", "project_owner", "accounts_sales"],
   },
 ];
 
 const UTILITY_NAV_ITEMS: NavItem[] = [
+  {
+    label: "Notifications",
+    href: "/notifications",
+    icon: Bell,
+    roles: ["owner", "project_owner", "accounts_sales"],
+  },
   {
     label: "Master Data",
     href: "/masters",
@@ -114,12 +124,13 @@ const UTILITY_NAV_ITEMS: NavItem[] = [
     label: "Help & FAQ",
     href: "/faq",
     icon: HelpCircle,
-    roles: ["owner", "site_engineer", "accounts_sales"],
+    roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
   },
 ];
 
 const ROLE_LABELS: Record<UserRole, string> = {
   owner: "Owner / Super Admin",
+  project_owner: "Project Owner",
   site_engineer: "Site Engineer",
   accounts_sales: "Accounts & Sales",
 };
@@ -165,7 +176,10 @@ function LoggedInShellInner({
   const visiblePortfolioNav = PORTFOLIO_NAV_ITEMS.filter((item) =>
     item.roles.includes(user.role)
   );
-  const visibleProjectNav = PROJECT_NAV_ITEMS.filter((item) =>
+  const visibleConstructionNav = PROJECT_CONSTRUCTION_NAV_ITEMS.filter((item) =>
+    item.roles.includes(user.role)
+  );
+  const visibleSalesNav = PROJECT_SALES_NAV_ITEMS.filter((item) =>
     item.roles.includes(user.role)
   );
   const visibleUtilityNav = UTILITY_NAV_ITEMS.filter((item) =>
@@ -243,9 +257,29 @@ function LoggedInShellInner({
           </p>
         )}
 
-        <nav className="space-y-0.5 pt-0.5">
-          {visibleProjectNav.map((item) =>
-            renderNavItem(item, onNavigate, true)
+        <nav className="space-y-2 pt-0.5">
+          {visibleConstructionNav.length > 0 && (
+            <div className="space-y-0.5">
+              {visibleSalesNav.length > 0 && (
+                <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+                  Construction
+                </span>
+              )}
+              {visibleConstructionNav.map((item) =>
+                renderNavItem(item, onNavigate, true)
+              )}
+            </div>
+          )}
+
+          {visibleSalesNav.length > 0 && (
+            <div className="space-y-0.5 border-t border-spr-border/70 pt-2">
+              <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+                Sales &amp; Legal
+              </span>
+              {visibleSalesNav.map((item) =>
+                renderNavItem(item, onNavigate, true)
+              )}
+            </div>
           )}
         </nav>
       </div>

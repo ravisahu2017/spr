@@ -9,6 +9,7 @@ from app.db.models.user import User, UserRole
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
 from app.db.repositories.project_repository import ProjectRepository
 from app.db.repositories.unit_repository import UnitRepository
+from app.models.notification import NotificationDispatchRequest
 from app.models.unit import (
     FloorUnitGroupResponse,
     ProjectUnitMatrixResponse,
@@ -21,6 +22,8 @@ from app.models.unit import (
     UnitUpdateRequest,
 )
 from app.services.master_service import MasterService
+from app.services.notification_service import NotificationService
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 
 NON_SELLABLE_FLOOR_TYPES = {FloorType.STILT_BASEMENT.value, FloorType.TERRACE.value}
@@ -100,7 +103,9 @@ class UnitService:
 
     @staticmethod
     def _require_sales_access(user: User) -> None:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
         RBACService.require_capability(user, "can_manage_unit_inventory")
 
     def _require_project(self, project_id: int):
@@ -151,6 +156,7 @@ class UnitService:
         self, project_id: int, payload: UnitCreateRequest, user: User
     ) -> Unit:
         self._require_sales_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         self._require_project(project_id)
         self._require_sellable_floor(project_id, payload.floor_id)
 
@@ -194,6 +200,7 @@ class UnitService:
         self, project_id: int, payload: UnitFloorBatchCreateRequest, user: User
     ) -> list[Unit]:
         self._require_sales_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         self._require_project(project_id)
         self._require_sellable_floor(project_id, payload.floor_id)
 
@@ -250,6 +257,7 @@ class UnitService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found."
             )
+        ProjectService._ensure_project_access(user, unit.project_id)
 
         now = datetime.now(timezone.utc)
         self._revert_if_expired(unit, now)
@@ -329,7 +337,28 @@ class UnitService:
 
         self.db.add(unit)
         self.db.commit()
-        return self.units.get_with_relations(unit.id) or unit
+        saved = self.units.get_with_relations(unit.id) or unit
+        if saved.hold_prospect_phone and isinstance(self.db, Session):
+            project = self.projects.get(saved.project_id)
+            NotificationService(self.db).dispatch_non_blocking(
+                NotificationDispatchRequest(
+                    event_key="unit_token_hold",
+                    project_id=saved.project_id,
+                    recipient_name=saved.hold_prospect_name or "Prospect",
+                    recipient_phone=saved.hold_prospect_phone,
+                    recipient_role="buyer",
+                    context={
+                        "project_name": project.name if project else f"Project #{saved.project_id}",
+                        "unit_number": saved.unit_number,
+                        "floor_name": saved.floor.name if saved.floor else "",
+                        "hold_expires_at": expires_at.strftime("%d-%b-%Y %H:%M UTC"),
+                    },
+                    reference_type="unit",
+                    reference_id=saved.id,
+                ),
+                user,
+            )
+        return saved
 
     def delete_unit(self, unit_id: int, user: User) -> None:
         self._require_sales_access(user)
@@ -338,6 +367,7 @@ class UnitService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found."
             )
+        ProjectService._ensure_project_access(user, unit.project_id)
         self._revert_if_expired(unit, datetime.now(timezone.utc))
         if unit.status != UnitStatus.AVAILABLE.value:
             raise HTTPException(
@@ -355,6 +385,7 @@ class UnitService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found."
             )
+        ProjectService._ensure_project_access(user, unit.project_id)
 
         now = datetime.now(timezone.utc)
         self._revert_if_expired(unit, now)
@@ -387,7 +418,28 @@ class UnitService:
 
         self.db.add(unit)
         self.db.commit()
-        return self.units.get_with_relations(unit.id) or unit
+        saved = self.units.get_with_relations(unit.id) or unit
+        if saved.hold_prospect_phone and isinstance(self.db, Session):
+            project = self.projects.get(saved.project_id)
+            NotificationService(self.db).dispatch_non_blocking(
+                NotificationDispatchRequest(
+                    event_key="unit_token_hold",
+                    project_id=saved.project_id,
+                    recipient_name=saved.hold_prospect_name or "Prospect",
+                    recipient_phone=saved.hold_prospect_phone,
+                    recipient_role="buyer",
+                    context={
+                        "project_name": project.name if project else f"Project #{saved.project_id}",
+                        "unit_number": saved.unit_number,
+                        "floor_name": saved.floor.name if saved.floor else "",
+                        "hold_expires_at": expires_at.strftime("%d-%b-%Y %H:%M UTC"),
+                    },
+                    reference_type="unit",
+                    reference_id=saved.id,
+                ),
+                user,
+            )
+        return saved
 
     def release_hold(self, unit_id: int, user: User) -> Unit:
         self._require_sales_access(user)
@@ -396,6 +448,7 @@ class UnitService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found."
             )
+        ProjectService._ensure_project_access(user, unit.project_id)
         if unit.status != UnitStatus.ON_HOLD.value:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -406,7 +459,28 @@ class UnitService:
         self._clear_hold_fields(unit)
         self.db.add(unit)
         self.db.commit()
-        return self.units.get_with_relations(unit.id) or unit
+        saved = self.units.get_with_relations(unit.id) or unit
+        if saved.hold_prospect_phone and isinstance(self.db, Session):
+            project = self.projects.get(saved.project_id)
+            NotificationService(self.db).dispatch_non_blocking(
+                NotificationDispatchRequest(
+                    event_key="unit_token_hold",
+                    project_id=saved.project_id,
+                    recipient_name=saved.hold_prospect_name or "Prospect",
+                    recipient_phone=saved.hold_prospect_phone,
+                    recipient_role="buyer",
+                    context={
+                        "project_name": project.name if project else f"Project #{saved.project_id}",
+                        "unit_number": saved.unit_number,
+                        "floor_name": saved.floor.name if saved.floor else "",
+                        "hold_expires_at": expires_at.strftime("%d-%b-%Y %H:%M UTC"),
+                    },
+                    reference_type="unit",
+                    reference_id=saved.id,
+                ),
+                user,
+            )
+        return saved
 
     def transition_status(
         self, unit_id: int, payload: UnitTransitionRequest, user: User
@@ -417,6 +491,7 @@ class UnitService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found."
             )
+        ProjectService._ensure_project_access(user, unit.project_id)
 
         now = datetime.now(timezone.utc)
         self._revert_if_expired(unit, now)
@@ -482,7 +557,7 @@ class UnitService:
                 unit.status = UnitStatus.AVAILABLE.value
                 self._clear_hold_fields(unit)
             elif current == UnitStatus.BOOKED:
-                RBACService.require_roles(user, (UserRole.OWNER,))
+                RBACService.require_roles(user, (UserRole.OWNER, UserRole.PROJECT_OWNER))
                 unit.status = UnitStatus.AVAILABLE.value
                 unit.booked_at = None
                 unit.buyer_name_ref = None
@@ -495,7 +570,28 @@ class UnitService:
 
         self.db.add(unit)
         self.db.commit()
-        return self.units.get_with_relations(unit.id) or unit
+        saved = self.units.get_with_relations(unit.id) or unit
+        if saved.hold_prospect_phone and isinstance(self.db, Session):
+            project = self.projects.get(saved.project_id)
+            NotificationService(self.db).dispatch_non_blocking(
+                NotificationDispatchRequest(
+                    event_key="unit_token_hold",
+                    project_id=saved.project_id,
+                    recipient_name=saved.hold_prospect_name or "Prospect",
+                    recipient_phone=saved.hold_prospect_phone,
+                    recipient_role="buyer",
+                    context={
+                        "project_name": project.name if project else f"Project #{saved.project_id}",
+                        "unit_number": saved.unit_number,
+                        "floor_name": saved.floor.name if saved.floor else "",
+                        "hold_expires_at": expires_at.strftime("%d-%b-%Y %H:%M UTC"),
+                    },
+                    reference_type="unit",
+                    reference_id=saved.id,
+                ),
+                user,
+            )
+        return saved
 
     def get_project_unit_matrix(
         self,
@@ -506,6 +602,7 @@ class UnitService:
         facing_filter: str | None = None,
     ) -> ProjectUnitMatrixResponse:
         self._require_sales_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self._require_project(project_id)
 
         now = datetime.now(timezone.utc)

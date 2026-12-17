@@ -9,6 +9,7 @@ class UserRole(str, Enum):
     """Supported staff roles for SPR Infra Homes ERP."""
 
     OWNER = "owner"
+    PROJECT_OWNER = "project_owner"
     SITE_ENGINEER = "site_engineer"
     ACCOUNTS_SALES = "accounts_sales"
 

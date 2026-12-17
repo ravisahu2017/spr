@@ -17,6 +17,18 @@ ROLE_CAPABILITIES: dict[UserRole, RoleCapabilities] = {
         can_manage_unit_inventory=True,
         can_manage_collections=True,
     ),
+    UserRole.PROJECT_OWNER: RoleCapabilities(
+        can_view_sales_pricing=True,
+        can_view_profit_margins=True,
+        can_manage_users=False,
+        can_log_site_progress=True,
+        can_modify_verified_site_logs=True,
+        can_delete_audit_trails=False,
+        can_manage_pos=True,
+        can_verify_grn=True,
+        can_manage_unit_inventory=True,
+        can_manage_collections=True,
+    ),
     UserRole.SITE_ENGINEER: RoleCapabilities(
         can_view_sales_pricing=False,
         can_view_profit_margins=False,
@@ -90,7 +102,7 @@ class RBACService:
     def redact_financial_fields(payload: dict[str, Any], user: User) -> dict[str, Any]:
         """Strip restricted financial fields based on caller role."""
         role = UserRole(user.role)
-        if role == UserRole.OWNER:
+        if role in {UserRole.OWNER, UserRole.PROJECT_OWNER}:
             return dict(payload)
         blocked = (
             SITE_ENGINEER_REDACTED_FIELDS

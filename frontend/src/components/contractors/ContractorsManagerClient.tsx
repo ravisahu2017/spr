@@ -12,11 +12,16 @@ import {
   Loader2,
   Lock,
   Plus,
+  Send,
   ShieldCheck,
   Users,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
@@ -197,8 +202,11 @@ export function ContractorsManagerClient({
     effectivePaymentModes[0]?.code ?? "neft_rtgs"
   );
   const [pRef, setPRef] = useState("");
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
 
-  const isOwner = userRole === "owner";
+  const canApproveBills =
+    userRole === "owner" || userRole === "project_owner";
 
   const reloadProject = useCallback(async (projectId: number) => {
     const [nextBoard, cBoard, nextVendors] = await Promise.all([
@@ -734,7 +742,7 @@ export function ContractorsManagerClient({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {isOwner && bill.status === "pending_approval" && (
+                        {canApproveBills && bill.status === "pending_approval" && (
                           <>
                             <button
                               type="button"
@@ -823,31 +831,58 @@ export function ContractorsManagerClient({
                     <th className="py-2.5 pr-4">Contractor</th>
                     <th className="py-2.5 pr-4">Bill #</th>
                     <th className="py-2.5 pr-4">Mode / Ref</th>
-                    <th className="py-2.5">Amount Paid</th>
+                    <th className="py-2.5 pr-4">Amount Paid</th>
+                    <th className="py-2.5 text-right">Notify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">
-                  {board.payments.map((p) => (
-                    <tr key={p.id}>
-                      <td className="py-3 pr-4 font-mono text-xs font-semibold">
-                        {p.payment_number}
-                      </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
-                        {p.payment_date}
-                      </td>
-                      <td className="py-3 pr-4">{p.vendor_name}</td>
-                      <td className="py-3 pr-4 font-mono text-xs">
-                        {p.bill_number}
-                      </td>
-                      <td className="py-3 pr-4 text-xs text-spr-text-secondary">
-                        {modeLabel(p.payment_mode)}
-                        {p.reference_number ? ` · ${p.reference_number}` : ""}
-                      </td>
-                      <td className="py-3 font-mono text-xs font-semibold text-spr-success">
-                        {formatInr(p.amount_paid)}
-                      </td>
-                    </tr>
-                  ))}
+                  {board.payments.map((p) => {
+                    const c = vendors.find((v) => v.id === p.vendor_id);
+                    return (
+                      <tr key={p.id}>
+                        <td className="py-3 pr-4 font-mono text-xs font-semibold">
+                          {p.payment_number}
+                        </td>
+                        <td className="py-3 pr-4 font-mono text-xs">
+                          {p.payment_date}
+                        </td>
+                        <td className="py-3 pr-4">{p.vendor_name}</td>
+                        <td className="py-3 pr-4 font-mono text-xs">
+                          {p.bill_number}
+                        </td>
+                        <td className="py-3 pr-4 text-xs text-spr-text-secondary">
+                          {modeLabel(p.payment_mode)}
+                          {p.reference_number ? ` · ${p.reference_number}` : ""}
+                        </td>
+                        <td className="py-3 pr-4 font-mono text-xs font-semibold text-spr-success">
+                          {formatInr(p.amount_paid)}
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNotifyPreset({
+                                title: `Notify Contractor (${p.payment_number})`,
+                                eventKey: "contractor_payout_recorded",
+                                projectId: p.project_id,
+                                defaultMode: "user_whatsapp",
+                                recipientName: p.vendor_name,
+                                recipientPhone: c?.phone ?? "",
+                                recipientRole: "contractor",
+                                referenceType: "contractor_payment",
+                                referenceId: p.id,
+                                initialMessage: `SPR Payout ${p.payment_number} (${board.project_name}): Paid ${formatInr(p.amount_paid)} via ${modeLabel(p.payment_mode)} against Bill ${p.bill_number}.${p.reference_number ? ` Ref: ${p.reference_number}.` : ""}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                          >
+                            <Send className="h-3 w-3 text-spr-accent" />
+                            Notify
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1334,6 +1369,12 @@ export function ContractorsManagerClient({
           </div>
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }

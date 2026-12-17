@@ -17,6 +17,8 @@ from app.db.repositories.goods_receipt_note_repository import GoodsReceiptNoteRe
 from app.db.repositories.master_option_repository import MasterOptionRepository
 from app.db.repositories.material_consumption_repository import MaterialConsumptionRepository
 from app.db.repositories.material_repository import MaterialRepository
+from app.db.repositories.notification_log_repository import NotificationLogRepository
+from app.db.repositories.notification_rule_repository import NotificationRuleRepository
 from app.db.repositories.payment_plan_template_repository import (
     PaymentPlanTemplateRepository,
 )
@@ -51,6 +53,8 @@ __all__ = [
     "MasterOptionRepository",
     "MaterialConsumptionRepository",
     "MaterialRepository",
+    "NotificationLogRepository",
+    "NotificationRuleRepository",
     "PaymentPlanTemplateRepository",
     "ProjectMilestoneRepository",
     "ProjectRepository",

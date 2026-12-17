@@ -14,6 +14,19 @@ from app.services.rbac_service import RBACService
 
 ROLE_ALLOWED_ROUTE_PREFIXES: dict[UserRole, tuple[str, ...] | None] = {
     UserRole.OWNER: None,
+    UserRole.PROJECT_OWNER: (
+        "/dashboard",
+        "/projects",
+        "/construction",
+        "/inventory",
+        "/contractors",
+        "/vendors",
+        "/inventory-sales",
+        "/collections",
+        "/documents",
+        "/notifications",
+        "/faq",
+    ),
     UserRole.SITE_ENGINEER: ("/dashboard", "/projects", "/construction", "/inventory", "/faq"),
     UserRole.ACCOUNTS_SALES: (
         "/dashboard",
@@ -25,6 +38,7 @@ ROLE_ALLOWED_ROUTE_PREFIXES: dict[UserRole, tuple[str, ...] | None] = {
         "/inventory-sales",
         "/collections",
         "/documents",
+        "/notifications",
         "/faq",
     ),
 }
@@ -145,7 +159,17 @@ class FaqService:
         q = (query or "").strip().lower()
         results: list[FaqItemResponse] = []
         for item in items:
-            if role != UserRole.OWNER and role.value not in (item.target_roles or []):
+            if role == UserRole.PROJECT_OWNER:
+                allowed = set(item.target_roles or [])
+                if (
+                    UserRole.PROJECT_OWNER.value not in allowed
+                    and UserRole.ACCOUNTS_SALES.value not in allowed
+                    and UserRole.SITE_ENGINEER.value not in allowed
+                ):
+                    continue
+                if item.action_route and not is_route_allowed(role, item.action_route):
+                    continue
+            elif role != UserRole.OWNER and role.value not in (item.target_roles or []):
                 continue
             if module and item.module != module.value:
                 continue

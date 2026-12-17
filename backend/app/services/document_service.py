@@ -39,6 +39,7 @@ from app.services.pdf_service import (
     amount_to_indian_words,
     build_legal_document_pdf,
 )
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 from app.services.storage_service import StorageService
 
@@ -264,7 +265,9 @@ class DocumentService:
 
     @staticmethod
     def _require_document_access(user: User) -> None:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
         RBACService.require_capability(user, "can_manage_collections")
 
     @staticmethod
@@ -278,6 +281,7 @@ class DocumentService:
         self, project_id: int, user: User
     ) -> ProjectDocumentCenterResponse:
         self._require_document_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -340,6 +344,7 @@ class DocumentService:
         storage: StorageService,
     ) -> GeneratedDocument:
         self._require_document_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -416,10 +421,10 @@ class DocumentService:
                         f"of ₹{outstanding:,.2f}. Settle dues first or request Owner balance override."
                     ),
                 )
-            if UserRole(user.role) != UserRole.OWNER:
+            if UserRole(user.role) not in {UserRole.OWNER, UserRole.PROJECT_OWNER}:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Only Owner / Super Admin can override outstanding balance checks for Possession Letter.",
+                    detail="Only Owner or Project Owner can override outstanding balance checks for Possession Letter.",
                 )
 
         issue_date = payload.issue_date or date.today()
@@ -505,6 +510,7 @@ class DocumentService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Generated document not found.",
             )
+        ProjectService._ensure_project_access(user, doc.project_id)
         key = doc.docx_storage_key if file_format == "docx" else doc.pdf_storage_key
         try:
             content = storage.read_bytes(key)

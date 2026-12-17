@@ -35,6 +35,7 @@ from app.models.inventory import (
     PurchaseOrderResponse,
 )
 from app.services.master_service import MasterService
+from app.services.notification_service import NotificationService
 from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 from app.services.storage_service import StorageService
@@ -165,7 +166,9 @@ class InventoryService:
         return materials
 
     def create_material(self, payload: MaterialCreateRequest, user: User) -> Material:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
         code = payload.code.strip().upper()
         if self.materials.get_by_code(code):
             raise HTTPException(
@@ -245,7 +248,10 @@ class InventoryService:
     def upsert_boq_budget(
         self, project_id: int, payload: BOQBudgetUpsertRequest, user: User
     ) -> BOQBudget:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
+        ProjectService._ensure_project_access(user, project_id)
         if not self.projects.get(project_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
         material = self.materials.get(payload.material_id)
@@ -283,6 +289,7 @@ class InventoryService:
         self, project_id: int, payload: PurchaseOrderCreateRequest, user: User
     ) -> PurchaseOrder:
         RBACService.require_capability(user, "can_manage_pos")
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
@@ -427,6 +434,7 @@ class InventoryService:
         grn = self.grns.get(grn_id)
         if not grn:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="GRN not found.")
+        ProjectService._ensure_project_access(user, grn.project_id)
 
         updated = self.grns.update(
             grn,
@@ -441,6 +449,26 @@ class InventoryService:
             po = self.pos.get(updated.purchase_order_id)
             if po:
                 self._refresh_po_status(po)
+        if (
+            payload.verification_status == GRNVerificationStatus.FLAGGED
+            and isinstance(self.db, Session)
+        ):
+            project = self.projects.get(updated.project_id)
+            material = self.materials.get(updated.material_id)
+            NotificationService(self.db).dispatch_to_rule_targets_non_blocking(
+                event_key="grn_flagged",
+                project_id=updated.project_id,
+                context={
+                    "project_name": project.name if project else f"Project #{updated.project_id}",
+                    "grn_number": updated.grn_number,
+                    "material_name": material.name if material else "Material",
+                    "challan_number": updated.challan_number,
+                    "notes": updated.notes or "Discrepancy flagged at gate verification",
+                },
+                reference_type="grn",
+                reference_id=updated.id,
+                user=user,
+            )
         return updated
 
     def get_grn_photo_bytes(
@@ -449,6 +477,7 @@ class InventoryService:
         grn = self.grns.get(grn_id)
         if not grn:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="GRN not found.")
+        ProjectService._ensure_project_access(user, grn.project_id)
         ProjectService._ensure_project_access(user, grn.project_id)
         try:
             content = storage.read_bytes(grn.challan_photo_storage_key)
@@ -491,7 +520,7 @@ class InventoryService:
                 ),
             )
 
-        return self.consumptions.create(
+        created = self.consumptions.create(
             MaterialConsumption(
                 project_id=project_id,
                 floor_id=payload.floor_id,
@@ -502,6 +531,48 @@ class InventoryService:
                 purpose_notes=payload.purpose_notes.strip() if payload.purpose_notes else None,
             )
         )
+        if isinstance(self.db, Session):
+            project = self.projects.get(project_id)
+            boq = self.boqs.get_by_project_and_material(project_id, payload.material_id)
+            threshold = (
+                boq.low_stock_threshold
+                if boq and boq.low_stock_threshold > 0
+                else material.default_reorder_level
+            )
+            new_consumed = round(total_consumed + payload.quantity_consumed, 4)
+            new_live = round(total_grn - new_consumed, 4)
+            notifier = NotificationService(self.db)
+            if threshold > 0 and new_live <= threshold:
+                notifier.dispatch_to_rule_targets_non_blocking(
+                    event_key="low_stock_alert",
+                    project_id=project_id,
+                    context={
+                        "project_name": project.name if project else f"Project #{project_id}",
+                        "material_name": material.name,
+                        "live_stock_qty": f"{new_live:g}",
+                        "threshold_qty": f"{threshold:g}",
+                        "material_unit": material.unit,
+                    },
+                    reference_type="material",
+                    reference_id=material.id,
+                    user=user,
+                )
+            if boq and boq.estimated_quantity > 0 and new_consumed > boq.estimated_quantity:
+                notifier.dispatch_to_rule_targets_non_blocking(
+                    event_key="boq_overrun_alert",
+                    project_id=project_id,
+                    context={
+                        "project_name": project.name if project else f"Project #{project_id}",
+                        "material_name": material.name,
+                        "consumed_qty": f"{new_consumed:g}",
+                        "estimated_qty": f"{boq.estimated_quantity:g}",
+                        "material_unit": material.unit,
+                    },
+                    reference_type="material",
+                    reference_id=material.id,
+                    user=user,
+                )
+        return created
 
     def get_project_inventory_board(
         self, project_id: int, user: User

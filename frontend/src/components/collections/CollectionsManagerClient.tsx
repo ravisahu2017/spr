@@ -12,11 +12,16 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Send,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadDemandLetterPdf,
@@ -103,6 +108,8 @@ export function CollectionsManagerClient({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
 
   const [modalMode, setModalMode] = useState<null | "kyc" | "payment">(null);
 
@@ -615,6 +622,29 @@ export function CollectionsManagerClient({
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
+                        onClick={() =>
+                          setNotifyPreset({
+                            title: `Notify Buyer (${d.demand_number})`,
+                            eventKey: d.is_overdue
+                              ? "demand_payment_overdue"
+                              : "demand_letter_issued",
+                            projectId: d.project_id,
+                            defaultMode: "spr_whatsapp_with_sms_fallback",
+                            recipientName: d.buyer_name,
+                            recipientPhone: d.buyer_phone ?? "",
+                            recipientRole: "buyer",
+                            referenceType: "demand_letter",
+                            referenceId: d.id,
+                            initialMessage: `SPR Demand Notice ${d.demand_number} (${d.project_name} - Unit ${d.unit_number}): Milestone '${d.milestone_label}' completed. Installment Balance: ${formatInr(d.balance_remaining)} due by ${d.due_date}.`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                      >
+                        <Send className="h-3.5 w-3.5 text-spr-accent" />
+                        Notify / Share
+                      </button>
+                      <button
+                        type="button"
                         disabled={downloadingKey === dlKey}
                         onClick={() =>
                           handleDownloadPdf("demand", d.id, d.demand_number)
@@ -715,25 +745,48 @@ export function CollectionsManagerClient({
                           {formatInr(p.amount_received)}
                         </td>
                         <td className="py-3 text-right">
-                          <button
-                            type="button"
-                            disabled={downloadingKey === dlKey}
-                            onClick={() =>
-                              handleDownloadPdf(
-                                "receipt",
-                                p.id,
-                                p.receipt_number
-                              )
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium hover:bg-spr-elevated"
-                          >
-                            {downloadingKey === dlKey ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Download className="h-3 w-3" />
-                            )}
-                            Receipt
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNotifyPreset({
+                                  title: `Share Receipt ${p.receipt_number}`,
+                                  eventKey: "payment_receipt_issued",
+                                  projectId: p.project_id,
+                                  defaultMode: "spr_whatsapp_with_sms_fallback",
+                                  recipientName: p.buyer_name,
+                                  recipientPhone: p.buyer_phone ?? "",
+                                  recipientRole: "buyer",
+                                  referenceType: "buyer_payment",
+                                  referenceId: p.id,
+                                  initialMessage: `SPR Infra Homes Receipt ${p.receipt_number} (${p.project_name} - Unit ${p.unit_number}): Received ${formatInr(p.amount_received)} via ${modeLabel(p.payment_mode)} on ${p.payment_date}.${p.reference_number ? ` Ref: ${p.reference_number}.` : ""}`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                            >
+                              <Send className="h-3 w-3 text-spr-accent" />
+                              Share
+                            </button>
+                            <button
+                              type="button"
+                              disabled={downloadingKey === dlKey}
+                              onClick={() =>
+                                handleDownloadPdf(
+                                  "receipt",
+                                  p.id,
+                                  p.receipt_number
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium hover:bg-spr-elevated"
+                            >
+                              {downloadingKey === dlKey ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Download className="h-3 w-3" />
+                              )}
+                              Receipt
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1053,6 +1106,12 @@ export function CollectionsManagerClient({
           </div>
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }

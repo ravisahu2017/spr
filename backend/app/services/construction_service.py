@@ -25,8 +25,9 @@ from app.models.construction import (
     SiteProgressLogCreateRequest,
     SiteProgressLogResponse,
 )
-from app.services.project_service import ProjectService
 from app.services.collection_service import CollectionService
+from app.services.notification_service import NotificationService
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 from app.services.storage_service import StorageService
 
@@ -347,7 +348,10 @@ class ConstructionService:
                 detail="Milestone not found for this project.",
             )
 
-        if milestone.is_verified and UserRole(user.role) != UserRole.OWNER:
+        if milestone.is_verified and UserRole(user.role) not in {
+            UserRole.OWNER,
+            UserRole.PROJECT_OWNER,
+        }:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Verified milestones cannot be altered without Owner approval.",
@@ -381,12 +385,31 @@ class ConstructionService:
                 notes=payload.notes.strip() if payload.notes else None,
             )
         )
+        if payload.completion_percentage >= 100 and isinstance(self.db, Session):
+            project = self.projects.get(project_id)
+            label = (
+                f"{milestone.floor.name} · {milestone.stage_name}"
+                if milestone.floor
+                else milestone.stage_name
+            )
+            NotificationService(self.db).dispatch_to_rule_targets_non_blocking(
+                event_key="milestone_100_verify",
+                project_id=project_id,
+                context={
+                    "project_name": project.name if project else f"Project #{project_id}",
+                    "milestone_label": label,
+                },
+                reference_type="project_milestone",
+                reference_id=milestone.id,
+                user=user,
+            )
         return self.logs.get_with_relations(created_log.id) or created_log
 
     def verify_milestone(
         self, project_id: int, milestone_id: int, user: User
     ) -> ProjectMilestone:
         RBACService.require_capability(user, "can_modify_verified_site_logs")
+        ProjectService._ensure_project_access(user, project_id)
         milestone = self.milestones.get_with_floor(milestone_id)
         if not milestone or milestone.project_id != project_id:
             raise HTTPException(

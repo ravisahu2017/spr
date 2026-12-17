@@ -231,3 +231,48 @@ def test_seed_master_data_is_idempotent() -> None:
         assert second_summary["projects_created"] == 0
         assert second_summary["floors_created"] == 0
         assert second_summary["milestones_created"] == 0
+
+
+def test_project_owner_strict_project_isolation() -> None:
+    mock_db = MagicMock()
+    service = ProjectService(mock_db)
+    p1 = _make_project(1)
+    p2 = _make_project(2)
+    service.projects.list_projects = MagicMock(
+        side_effect=lambda project_ids=None, skip=0, limit=100: [
+            p for p in (p1, p2) if project_ids is None or p.id in project_ids
+        ]
+    )
+    service.projects.get_with_floors = MagicMock(
+        side_effect=lambda pid: p1 if pid == 1 else p2
+    )
+
+    po_assigned = _make_user(UserRole.PROJECT_OWNER, assigned_project_ids=[1])
+    listed = service.list_projects(po_assigned)
+    assert [p.id for p in listed] == [1]
+    assert service.get_project(1, po_assigned).id == 1
+
+    with pytest.raises(HTTPException) as exc:
+        service.get_project(2, po_assigned)
+    assert exc.value.status_code == 403
+
+    # Empty assigned_project_ids returns [] (unlike site_engineer fallback) and blocks direct access
+    po_unassigned = _make_user(UserRole.PROJECT_OWNER, assigned_project_ids=[])
+    assert service.list_projects(po_unassigned) == []
+    with pytest.raises(HTTPException) as empty_exc:
+        service.get_project(1, po_unassigned)
+    assert empty_exc.value.status_code == 403
+
+    # Project Owner cannot create projects (stays Owner-only)
+    with pytest.raises(HTTPException) as create_exc:
+        service.create_project(
+            ProjectCreateRequest(
+                name="SPR Test",
+                code="SPR-TST",
+                plot_address="Sector 12, Ghaziabad",
+                total_plot_area_sqft=10000,
+                total_floors=3,
+            ),
+            po_assigned,
+        )
+    assert create_exc.value.status_code == 403

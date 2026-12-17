@@ -15,7 +15,7 @@ from app.main import app
 from app.models.faq import FaqItemCreateRequest, FaqItemUpdateRequest
 from app.services.faq_service import FaqService, is_route_allowed
 
-RESTRICTED_FOR_ENGINEER = ("/contractors", "/vendors", "/inventory-sales", "/collections", "/documents", "/masters", "/users")
+RESTRICTED_FOR_ENGINEER = ("/contractors", "/vendors", "/inventory-sales", "/collections", "/documents", "/notifications", "/masters", "/users")
 
 
 def _user(role: UserRole) -> User:
@@ -77,7 +77,13 @@ def test_route_access_map() -> None:
     assert not is_route_allowed(UserRole.ACCOUNTS_SALES, "/users")
     assert not is_route_allowed(UserRole.ACCOUNTS_SALES, "/masters")
     assert is_route_allowed(UserRole.OWNER, "/masters")
+    assert is_route_allowed(UserRole.ACCOUNTS_SALES, "/notifications")
     assert is_route_allowed(UserRole.ACCOUNTS_SALES, "/inventory-sales")
+    assert is_route_allowed(UserRole.PROJECT_OWNER, "/projects")
+    assert is_route_allowed(UserRole.PROJECT_OWNER, "/notifications")
+    assert is_route_allowed(UserRole.PROJECT_OWNER, "/documents")
+    assert not is_route_allowed(UserRole.PROJECT_OWNER, "/users")
+    assert not is_route_allowed(UserRole.PROJECT_OWNER, "/masters")
 
 
 def test_default_seed_never_links_roles_to_restricted_routes() -> None:
@@ -180,6 +186,10 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
     )
     assert any(
         i.get("action_route") == "/masters" and list(i["target_roles"]) == [UserRole.OWNER.value]
+        for i in by_module.get(FaqModule.ACCOUNT.value, [])
+    )
+    assert any(
+        i.get("action_route") == "/notifications"
         for i in by_module.get(FaqModule.ACCOUNT.value, [])
     )
     dashboard_items = [

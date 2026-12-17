@@ -36,6 +36,7 @@ from app.models.sales import (
     UnitSalesDetailResponse,
 )
 from app.services.pdf_service import build_cost_sheet_pdf
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 
 
@@ -205,15 +206,19 @@ class SalesService:
 
     @staticmethod
     def _require_sales_access(user: User) -> None:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
         RBACService.require_capability(user, "can_view_sales_pricing")
 
-    def _require_unit(self, unit_id: int) -> Unit:
+    def _require_unit(self, unit_id: int, user: User | None = None) -> Unit:
         unit = self.units.get_with_relations(unit_id)
         if not unit:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found."
             )
+        if user is not None:
+            ProjectService._ensure_project_access(user, unit.project_id)
         return unit
 
     def ensure_default_templates(self) -> list[PaymentPlanTemplate]:
@@ -325,7 +330,7 @@ class SalesService:
         self, unit_id: int, user: User
     ) -> UnitSalesDetailResponse:
         self._require_sales_access(user)
-        unit = self._require_unit(unit_id)
+        unit = self._require_unit(unit_id, user)
         sheets = self.cost_sheets.list_for_unit(unit.id)
         schedule = self.schedules.list_for_unit(unit.id)
         return UnitSalesDetailResponse(
@@ -343,7 +348,7 @@ class SalesService:
         self, unit_id: int, payload: CostSheetCreateRequest, user: User
     ) -> UnitCostSheet:
         self._require_sales_access(user)
-        unit = self._require_unit(unit_id)
+        unit = self._require_unit(unit_id, user)
         project = self.projects.get(unit.project_id)
         if not project:
             raise HTTPException(
@@ -426,7 +431,7 @@ class SalesService:
         user: User,
     ) -> list[UnitPaymentSchedule]:
         self._require_sales_access(user)
-        unit = self._require_unit(unit_id)
+        unit = self._require_unit(unit_id, user)
 
         cost_sheet = self.cost_sheets.get_with_relations(payload.cost_sheet_id)
         if not cost_sheet or cost_sheet.unit_id != unit.id:
@@ -522,6 +527,7 @@ class SalesService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Cost Sheet not found."
             )
+        ProjectService._ensure_project_access(user, sheet.project_id)
 
         schedule_rows = self.schedules.list_for_cost_sheet(sheet.id)
         if not schedule_rows:

@@ -39,11 +39,14 @@ from app.models.collection import (
     ProjectCollectionBoardResponse,
     UnitCollectionLedgerRowResponse,
 )
+from app.models.notification import NotificationDispatchRequest
 from app.services.master_service import MasterService
+from app.services.notification_service import NotificationService
 from app.services.pdf_service import (
     build_demand_letter_pdf,
     build_payment_receipt_pdf,
 )
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 
 BOOKED_OR_SOLD = {UnitStatus.BOOKED.value, UnitStatus.SOLD.value}
@@ -179,7 +182,9 @@ class CollectionService:
 
     @staticmethod
     def _require_collections_access(user: User) -> None:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
         RBACService.require_capability(user, "can_manage_collections")
 
     def _unit_agreed_cost(self, unit: Unit, latest_sheet: UnitCostSheet | None) -> float:
@@ -229,12 +234,34 @@ class CollectionService:
             )
         )
         self.schedules.update(item, {"status": ScheduleItemStatus.DEMANDED.value})
+        if buyer and buyer.phone and isinstance(self.db, Session):
+            NotificationService(self.db).dispatch_non_blocking(
+                NotificationDispatchRequest(
+                    event_key="demand_letter_issued",
+                    project_id=project.id,
+                    recipient_name=buyer.full_name,
+                    recipient_phone=buyer.phone,
+                    recipient_role="buyer",
+                    context={
+                        "demand_number": created.demand_number,
+                        "project_name": project.name,
+                        "unit_number": unit.unit_number,
+                        "milestone_label": milestone_label,
+                        "demand_amount": f"{created.demand_amount:,.2f}",
+                        "due_date": created.due_date.strftime("%d-%b-%Y"),
+                    },
+                    reference_type="demand_letter",
+                    reference_id=created.id,
+                ),
+                actor,
+            )
         return created
 
     def upsert_buyer_kyc(
         self, project_id: int, payload: BuyerKycUpsertRequest, user: User
     ) -> Buyer:
         self._require_collections_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         if not self.projects.get(project_id):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
@@ -330,6 +357,7 @@ class CollectionService:
     ) -> DemandTriggerSummaryResponse:
         """Scan verified milestones and due time-linked installments for missing demand letters."""
         self._require_collections_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -390,6 +418,7 @@ class CollectionService:
         self, project_id: int, payload: BuyerPaymentCreateRequest, user: User
     ) -> BuyerPayment:
         self._require_collections_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -472,7 +501,30 @@ class CollectionService:
                     demand, {"status": DemandLetterStatus.PARTIALLY_PAID.value}
                 )
 
-        return self.payments.get_with_relations(created.id) or created
+        loaded = self.payments.get_with_relations(created.id) or created
+        if buyer and buyer.phone and isinstance(self.db, Session):
+            NotificationService(self.db).dispatch_non_blocking(
+                NotificationDispatchRequest(
+                    event_key="payment_receipt_issued",
+                    project_id=project_id,
+                    recipient_name=buyer.full_name,
+                    recipient_phone=buyer.phone,
+                    recipient_role="buyer",
+                    context={
+                        "receipt_number": created.receipt_number,
+                        "project_name": project.name,
+                        "unit_number": unit.unit_number,
+                        "amount_received": f"{created.amount_received:,.2f}",
+                        "payment_mode": created.payment_mode.upper().replace("_", "/"),
+                        "payment_date": created.payment_date.strftime("%d-%b-%Y"),
+                        "reference_number": created.reference_number or "-",
+                    },
+                    reference_type="buyer_payment",
+                    reference_id=created.id,
+                ),
+                user,
+            )
+        return loaded
 
     def render_demand_letter_pdf(
         self, demand_id: int, user: User
@@ -484,6 +536,7 @@ class CollectionService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Demand letter not found.",
             )
+        ProjectService._ensure_project_access(user, demand.project_id)
         unit = demand.unit
         sheets = self.cost_sheets.list_for_unit(demand.unit_id)
         latest_sheet = sheets[0] if sheets else None
@@ -508,6 +561,7 @@ class CollectionService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Payment receipt not found.",
             )
+        ProjectService._ensure_project_access(user, payment.project_id)
         unit = payment.unit
         sheets = self.cost_sheets.list_for_unit(payment.unit_id)
         latest_sheet = sheets[0] if sheets else None
@@ -526,6 +580,7 @@ class CollectionService:
         self, project_id: int, user: User
     ) -> ProjectCollectionBoardResponse:
         self._require_collections_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(

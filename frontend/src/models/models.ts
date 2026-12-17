@@ -1,4 +1,8 @@
-export type UserRole = "owner" | "site_engineer" | "accounts_sales";
+export type UserRole =
+  | "owner"
+  | "project_owner"
+  | "site_engineer"
+  | "accounts_sales";
 
 export type ThemeName = "spr-website" | "spr-employees";
 
@@ -1242,4 +1246,131 @@ export interface ConstructionStageUpdatePayload {
   scope?: StageScope;
   sequence_order?: number;
   is_active?: boolean;
+}
+
+export type NotificationChannelMode =
+  | "spr_whatsapp_with_sms_fallback"
+  | "user_whatsapp"
+  | "sms";
+
+export type NotificationCategory =
+  | "staff"
+  | "construction"
+  | "inventory"
+  | "contractors"
+  | "vendors"
+  | "unit_sales"
+  | "collections"
+  | "documents";
+
+export type NotificationAudience =
+  | "internal_team"
+  | "buyer"
+  | "vendor"
+  | "contractor"
+  | "mixed";
+
+export type NotificationDeliveryStatus =
+  | "sent"
+  | "fallback_sms_sent"
+  | "opened_in_user_whatsapp"
+  | "failed"
+  | "skipped";
+
+export interface NotificationRuleItem {
+  id: number;
+  event_key: string;
+  title: string;
+  category: NotificationCategory;
+  audience: NotificationAudience;
+  description: string;
+  default_mode: NotificationChannelMode;
+  is_enabled: boolean;
+  is_financial: boolean;
+  default_recipient_roles: UserRole[];
+  whatsapp_template_name: string | null;
+  sms_dlt_template_id: string | null;
+  message_template: string;
+  sort_order: number;
+  updated_at: string;
+}
+
+export interface NotificationRuleUpdatePayload {
+  default_mode?: NotificationChannelMode;
+  is_enabled?: boolean;
+  default_recipient_roles?: UserRole[];
+  whatsapp_template_name?: string | null;
+  sms_dlt_template_id?: string | null;
+  message_template?: string;
+}
+
+export interface InternalRecipientCandidate {
+  user_id: number;
+  full_name: string;
+  phone: string;
+  role: UserRole;
+  resolved_from_fallback: boolean;
+}
+
+export interface InternalRecipientGroup {
+  role: UserRole;
+  label: string;
+  fallback_to_owner: boolean;
+  candidates: InternalRecipientCandidate[];
+}
+
+export interface NotificationDispatchPayload {
+  event_key: string;
+  project_id?: number | null;
+  recipient_name: string;
+  recipient_phone: string;
+  recipient_role?: string | null;
+  target_role?: UserRole | null;
+  channel_mode?: NotificationChannelMode | null;
+  custom_message?: string | null;
+  context?: Record<string, string | number | null | undefined>;
+  reference_type?: string | null;
+  reference_id?: number | null;
+}
+
+export interface NotificationLogItem {
+  id: number;
+  project_id: number | null;
+  event_key: string;
+  category: NotificationCategory;
+  channel_mode: NotificationChannelMode;
+  recipient_name: string;
+  recipient_phone: string;
+  recipient_role: string | null;
+  message_text: string;
+  whatsapp_url: string | null;
+  status: NotificationDeliveryStatus;
+  provider_name: string;
+  provider_message_id: string | null;
+  fallback_used: boolean;
+  fallback_reason: string | null;
+  error_message: string | null;
+  reference_type: string | null;
+  reference_id: number | null;
+  is_financial: boolean;
+  triggered_by_user_id: number | null;
+  resent_from_log_id: number | null;
+  created_at: string;
+}
+
+export interface NotificationDispatchResponse {
+  log: NotificationLogItem;
+  whatsapp_url: string | null;
+  rule_disabled: boolean;
+}
+
+export interface NotificationHubBoard {
+  provider_mode: string;
+  total_count: number;
+  sent_count: number;
+  fallback_sms_count: number;
+  user_whatsapp_count: number;
+  failed_count: number;
+  logs: NotificationLogItem[];
+  rules: NotificationRuleItem[];
 }

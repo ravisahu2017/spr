@@ -133,8 +133,17 @@ class ProjectService:
 
     @staticmethod
     def _ensure_project_access(user: User, project_id: int) -> None:
+        role = UserRole(user.role)
+        if role == UserRole.PROJECT_OWNER:
+            assigned = list(user.assigned_project_ids or [])
+            if project_id not in assigned:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="You are not assigned as Project Owner for this project.",
+                )
+            return
         if (
-            UserRole(user.role) == UserRole.SITE_ENGINEER
+            role == UserRole.SITE_ENGINEER
             and user.assigned_project_ids
             and project_id not in user.assigned_project_ids
         ):
@@ -146,8 +155,14 @@ class ProjectService:
     def list_projects(
         self, user: User, skip: int = 0, limit: int = 100
     ) -> list[Project]:
+        role = UserRole(user.role)
         project_ids = None
-        if UserRole(user.role) == UserRole.SITE_ENGINEER and user.assigned_project_ids:
+        if role == UserRole.PROJECT_OWNER:
+            assigned = list(user.assigned_project_ids or [])
+            if not assigned:
+                return []
+            project_ids = assigned
+        elif role == UserRole.SITE_ENGINEER and user.assigned_project_ids:
             project_ids = user.assigned_project_ids
         return self.projects.list_projects(
             project_ids=project_ids, skip=skip, limit=limit

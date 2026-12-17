@@ -14,12 +14,17 @@ import {
   Package,
   Plus,
   Search,
+  Send,
   ShoppingCart,
   TrendingDown,
   Truck,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   createPurchaseOrder,
@@ -109,6 +114,8 @@ export function InventoryManagerClient({
     null | "boq" | "po" | "grn" | "consumption"
   >(null);
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
   const [saving, setSaving] = useState(false);
 
   const activeSuppliers = useMemo(
@@ -140,9 +147,13 @@ export function InventoryManagerClient({
   const [notes, setNotes] = useState("");
 
   const canManageProcurement =
-    userRole === "owner" || userRole === "accounts_sales";
+    userRole === "owner" ||
+    userRole === "project_owner" ||
+    userRole === "accounts_sales";
   const canLogConsumption =
-    userRole === "owner" || userRole === "site_engineer";
+    userRole === "owner" ||
+    userRole === "project_owner" ||
+    userRole === "site_engineer";
   const showRates = userRole !== "site_engineer";
 
   const filteredStock = useMemo(() => {
@@ -607,12 +618,14 @@ export function InventoryManagerClient({
                     <th className="py-2.5 pr-4">Vendor</th>
                     <th className="py-2.5 pr-4">Ordered Qty</th>
                     {showRates && <th className="py-2.5 pr-4">Rate</th>}
-                    <th className="py-2.5">Status</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5 text-right">Notify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">
                   {board.purchase_orders.map((po) => {
                     const badge = PO_BADGE[po.status];
+                    const sup = suppliers.find((s) => s.id === po.vendor_id);
                     return (
                       <tr key={po.id}>
                         <td className="py-3 pr-4 font-mono text-xs font-semibold">
@@ -632,12 +645,35 @@ export function InventoryManagerClient({
                               : "-"}
                           </td>
                         )}
-                        <td className="py-3">
+                        <td className="py-3 pr-4">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
                           >
                             {badge.label}
                           </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNotifyPreset({
+                                title: `Notify Vendor (${po.po_number})`,
+                                eventKey: "po_raised",
+                                projectId: po.project_id,
+                                defaultMode: "user_whatsapp",
+                                recipientName: po.vendor_name,
+                                recipientPhone: sup?.phone ?? "",
+                                recipientRole: "vendor",
+                                referenceType: "purchase_order",
+                                referenceId: po.id,
+                                initialMessage: `SPR Infra Homes PO ${po.po_number} (${board.project_name}): ${po.material_name} - ${po.ordered_quantity} ${po.material_unit}.${po.expected_delivery_date ? ` Expected delivery: ${po.expected_delivery_date}.` : ""}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                          >
+                            <Send className="h-3 w-3 text-spr-accent" />
+                            Notify
+                          </button>
                         </td>
                       </tr>
                     );
@@ -710,6 +746,37 @@ export function InventoryManagerClient({
                       >
                         <Eye className="h-3.5 w-3.5 text-spr-accent" />
                         Challan Slip
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNotifyPreset({
+                            title: `Notify Team (${grn.grn_number})`,
+                            eventKey:
+                              grn.verification_status === "flagged"
+                                ? "grn_flagged"
+                                : "gate_grn_recorded",
+                            projectId: grn.project_id,
+                            defaultMode: "user_whatsapp",
+                            isInternal: true,
+                            defaultTargetRole: "project_owner",
+                            recipientName:
+                              grn.verification_status === "flagged"
+                                ? "Project Owner / Owner"
+                                : "Accounts / Project Owner",
+                            recipientPhone: "",
+                            referenceType: "grn",
+                            referenceId: grn.id,
+                            initialMessage:
+                              grn.verification_status === "flagged"
+                                ? `GRN Flagged (${board.project_name}): ${grn.grn_number} for ${grn.material_name} (Challan #${grn.challan_number}) flagged for review.`
+                                : `Gate GRN ${grn.grn_number} (${board.project_name}): Received ${grn.received_quantity} ${grn.material_unit} of ${grn.material_name} (Challan #${grn.challan_number}). Verify challan photo in Material & GRN.`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                      >
+                        <Send className="h-3.5 w-3.5 text-spr-accent" />
+                        Notify
                       </button>
 
                       {canManageProcurement &&
@@ -1229,6 +1296,12 @@ export function InventoryManagerClient({
           </div>
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -17,6 +17,16 @@ from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationSt
 from app.db.models.master_option import MasterCategory, MasterOption
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
+from app.db.models.notification_log import (
+    NotificationDeliveryStatus,
+    NotificationLog,
+)
+from app.db.models.notification_rule import (
+    NotificationAudience,
+    NotificationCategory,
+    NotificationChannelMode,
+    NotificationRule,
+)
 from app.db.models.payment_plan_milestone import PaymentPlanMilestone
 from app.db.models.payment_plan_template import PaymentPlanTemplate, PaymentPlanType
 from app.db.models.project import Project, ProjectStatus
@@ -69,6 +79,12 @@ __all__ = [
     "Material",
     "MaterialConsumption",
     "MilestoneStatus",
+    "NotificationAudience",
+    "NotificationCategory",
+    "NotificationChannelMode",
+    "NotificationDeliveryStatus",
+    "NotificationLog",
+    "NotificationRule",
     "POStatus",
     "PaymentPlanMilestone",
     "PaymentPlanTemplate",

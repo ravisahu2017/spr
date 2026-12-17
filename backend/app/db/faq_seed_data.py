@@ -1,10 +1,11 @@
 """Default action-oriented Help & FAQ guides for live ERP modules."""
 
 OWNER = "owner"
+PROJECT_OWNER = "project_owner"
 ENGINEER = "site_engineer"
 SALES = "accounts_sales"
-ALL_ROLES = [OWNER, ENGINEER, SALES]
-OFFICE_ROLES = [OWNER, SALES]
+ALL_ROLES = [OWNER, PROJECT_OWNER, ENGINEER, SALES]
+OFFICE_ROLES = [OWNER, PROJECT_OWNER, SALES]
 
 DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     # Account & Overview Dashboard
@@ -27,16 +28,16 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     {
         "module": "account",
         "question": "How do Site Engineers and Accounts & Sales use the Overview page?",
-        "answer_summary": "For Site Engineers and Accounts & Sales, Overview displays role-specific Quick Action cards and a live Role Permissions & Data Boundaries checklist.",
+        "answer_summary": "For Project Owners, Site Engineers, and Accounts & Sales, Overview displays role-specific Quick Action cards and a live Role Permissions & Data Boundaries checklist.",
         "steps": [
             "Open Overview from the sidebar after signing in.",
-            "Use the three Quick Action cards tailored to your role (Site Logs, Gate GRNs & Material Usage, or BOQ, Contractors & Projects).",
+            "Use the Quick Action cards tailored to your role (Project Owner operational shortcuts, Site Engineer logs & GRNs, or Accounts & Sales procurement & sales).",
             "Scroll to Role Permissions & Data Boundaries to confirm which modules are Allowed or Restricted for your account.",
         ],
-        "target_roles": [ENGINEER, SALES],
+        "target_roles": [PROJECT_OWNER, ENGINEER, SALES],
         "action_label": "Go to Overview",
         "action_route": "/dashboard",
-        "keywords": "overview dashboard quick actions role permissions boundaries",
+        "keywords": "overview dashboard quick actions role permissions boundaries project owner",
         "sort_order": 6,
     },
     {
@@ -609,18 +610,33 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     {
         "module": "staff",
         "question": "How do I add a new staff member and assign a role?",
-        "answer_summary": "The Owner onboards staff directly from Staff & Roles using their name, mobile number, role, and initial password.",
+        "answer_summary": "The Owner onboards staff directly from Staff & Roles using their name, mobile number, role, initial password, and project assignments.",
         "steps": [
             "Open Staff & Roles from the sidebar.",
             "In the Add Staff Member card, enter Full name, Mobile number, and optional Email.",
-            "Select the role (Site Engineer or Accounts & Sales) and enter a Password (6+ characters).",
-            "Click Add to register the account in the Staff Directory.",
+            "Select the role (Owner / Super Admin, Project Owner, Site Engineer, or Accounts & Sales) and enter a Password (6+ characters).",
+            "For Project Owner (required) or Site Engineer, tick one or more Assigned Projects and click Add.",
         ],
         "target_roles": [OWNER],
         "action_label": "Go to Staff & Roles",
         "action_route": "/users",
-        "keywords": "add staff member user role engineer sales onboard",
+        "keywords": "add staff member user role engineer sales project owner assign projects onboard",
         "sort_order": 10,
+    },
+    {
+        "module": "staff",
+        "question": "What can a Project Owner do compared to the company Owner?",
+        "answer_summary": "A Project Owner has full operational and approval rights only on their assigned projects, while company-wide settings remain with the Owner.",
+        "steps": [
+            "Assigned Projects Only: Project Owners can verify 100% milestones, create/verify POs & GRNs, approve/reject contractor & vendor bills, cancel bookings, and issue Possession overrides on their assigned projects.",
+            "Company Settings Stay Owner-Only: Creating/editing projects or floors, Staff & Roles, Master Data, portfolio-wide Owner Overview, and Notification Rules stay restricted to Owner / Super Admin.",
+            "Internal Notification Fallback: When an internal message targets Project Owner and none is assigned to that project, it automatically defaults to the Owner.",
+        ],
+        "target_roles": [OWNER, PROJECT_OWNER],
+        "action_label": "Go to Projects",
+        "action_route": "/projects",
+        "keywords": "project owner role permissions assigned projects company settings owner fallback",
+        "sort_order": 15,
     },
     {
         "module": "staff",
@@ -636,6 +652,37 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "action_route": "/users",
         "keywords": "deactivate activate remove staff left disable",
         "sort_order": 20,
+    },
+    {
+        "module": "account",
+        "question": "How do I send WhatsApp or SMS notifications across the 3 delivery modes?",
+        "answer_summary": "Internal & Vendor notifications support SPR WhatsApp (with SMS fallback), Portal User's WhatsApp, and Direct SMS; Sales messages to real customers strictly use SPR WhatsApp (+ SMS fallback) or Direct SMS.",
+        "steps": [
+            "Click Share / Notify beside any ERP record or click Send Message inside Notifications in the sidebar.",
+            "For Internal Team messages, pick the project and choose 1 recipient role per WhatsApp send: Owner, Accounts Member, Project Owner (automatically defaults to Owner if unassigned), or Site Engineer.",
+            "For Real Customers (Cost Sheets, Unit Holds, Bookings, Demands, Receipts, Legal Docs, or Real Customer Sales updates), Personal WhatsApp is hidden and messages send strictly via SPR Official WhatsApp (+ SMS fallback) or Direct SMS.",
+            "Open Notifications (Owner, Project Owner, and Accounts & Sales) to inspect delivery status, SMS fallback details, or Resend failed items.",
+        ],
+        "target_roles": OFFICE_ROLES,
+        "action_label": "Go to Notifications",
+        "action_route": "/notifications",
+        "keywords": "whatsapp sms notification share notify fallback user whatsapp resend audit log internal recipient project owner",
+        "sort_order": 27,
+    },
+    {
+        "module": "account",
+        "question": "How do Owners configure default WhatsApp/SMS channels per ERP event?",
+        "answer_summary": "Owners can switch ERP events between allowed delivery modes, pick default internal target role(s), enable/disable events, and edit templates (customer buyer events stay on official SPR channels).",
+        "steps": [
+            "Open Notifications from the bottom utility links in the left sidebar.",
+            "Switch to the Rules & Channel Settings tab (Owner / Super Admin only).",
+            "Pick the default mode per rule (Real Customer/Buyer rules allow SPR WhatsApp + SMS fallback or Direct SMS only) and, for internal alerts, select target role(s): Owner, Accounts Member, Project Owner (or Owner if unassigned), or Site Engineer.",
+        ],
+        "target_roles": [OWNER],
+        "action_label": "Go to Notifications",
+        "action_route": "/notifications",
+        "keywords": "notification rules channel settings templates dlt whatsapp owner recipient roles",
+        "sort_order": 28,
     },
     # Help center
     {

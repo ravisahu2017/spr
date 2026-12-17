@@ -33,6 +33,7 @@ const MODULE_LABELS: Record<FaqModule, string> = {
 
 const ROLE_LABELS: Record<UserRole, string> = {
   owner: "Owner",
+  project_owner: "Project Owner",
   site_engineer: "Site Engineer",
   accounts_sales: "Accounts & Sales",
 };
@@ -48,6 +49,7 @@ const ACTION_ROUTE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "/inventory-sales", label: "Unit Sales Matrix (/inventory-sales)" },
   { value: "/collections", label: "Buyer Collections (/collections)" },
   { value: "/documents", label: "Legal Documents (/documents)" },
+  { value: "/notifications", label: "Notifications (/notifications)" },
   { value: "/masters", label: "Master Data (/masters)" },
   { value: "/users", label: "Staff & Roles (/users)" },
 ];
@@ -593,7 +595,14 @@ export function FaqCenterClient({
                   Visible to Roles *
                 </label>
                 <div className="mt-1.5 flex flex-wrap gap-2">
-                  {(["owner", "site_engineer", "accounts_sales"] as UserRole[]).map(
+                  {(
+                    [
+                      "owner",
+                      "project_owner",
+                      "site_engineer",
+                      "accounts_sales",
+                    ] as UserRole[]
+                  ).map(
                     (role) => (
                       <label
                         key={role}

@@ -11,9 +11,14 @@ import {
   Landmark,
   Loader2,
   Plus,
+  Send,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadGeneratedDocx,
@@ -82,6 +87,8 @@ export function LegalDocumentsClient({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
 
@@ -421,6 +428,27 @@ export function LegalDocumentsClient({
                               )}
                               .pdf
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNotifyPreset({
+                                  title: `Notify Buyer (${doc.document_number})`,
+                                  eventKey: "legal_doc_shared",
+                                  projectId: doc.project_id,
+                                  defaultMode: "spr_whatsapp_with_sms_fallback",
+                                  recipientName: doc.buyer_name,
+                                  recipientPhone: doc.buyer_phone,
+                                  recipientRole: "buyer",
+                                  referenceType: "legal_document",
+                                  referenceId: doc.id,
+                                  initialMessage: `SPR Infra Homes (${doc.project_name} - Unit ${doc.unit_number}): Your ${doc.document_title} (#${doc.document_number}, v${doc.version}) dated ${doc.issue_date} is ready for review & signature.`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                            >
+                              <Send className="h-3 w-3 text-spr-accent" />
+                              Notify
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -603,19 +631,20 @@ export function LegalDocumentsClient({
                       Outstanding Balance:{" "}
                       {formatInr(selectedUnit.outstanding_balance)}
                     </p>
-                    {userRole === "owner" ? (
+                    {userRole === "owner" || userRole === "project_owner" ? (
                       <label className="flex items-center gap-2 text-spr-text-primary">
                         <input
                           type="checkbox"
                           checked={overrideBalance}
                           onChange={(e) => setOverrideBalance(e.target.checked)}
                         />
-                        Owner Override: issue Possession Letter despite balance
+                        Owner / Project Owner Override: issue Possession Letter
+                        despite balance
                       </label>
                     ) : (
                       <p>
-                        Clear outstanding balance or ask Owner to generate with
-                        override.
+                        Clear outstanding balance or ask Owner / Project Owner
+                        to generate with override.
                       </p>
                     )}
                   </div>
@@ -641,6 +670,12 @@ export function LegalDocumentsClient({
           </div>
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }

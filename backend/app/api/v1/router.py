@@ -10,6 +10,7 @@ from app.api.v1.faqs import router as faqs_router
 from app.api.v1.health import router as health_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.masters import router as masters_router
+from app.api.v1.notifications import router as notifications_router
 from app.api.v1.projects import router as projects_router
 from app.api.v1.sales import router as sales_router
 from app.api.v1.units import router as units_router
@@ -31,4 +32,5 @@ api_router.include_router(collections_router)
 api_router.include_router(documents_router)
 api_router.include_router(faqs_router)
 api_router.include_router(masters_router)
+api_router.include_router(notifications_router)
 api_router.include_router(dashboard_router)

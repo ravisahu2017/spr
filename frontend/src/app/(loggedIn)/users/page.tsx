@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { fetchCurrentUserServer, fetchUsers } from "@/controllers/authController";
+import { fetchProjects } from "@/controllers/projectController";
 import { UsersDirectoryClient } from "@/components/users/UsersDirectoryClient";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,10 @@ export default async function UsersPage() {
     );
   }
 
-  const initialUsers = await fetchUsers(token);
+  const [initialUsers, projects] = await Promise.all([
+    fetchUsers(token),
+    fetchProjects(token),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -43,6 +47,7 @@ export default async function UsersPage() {
       </div>
       <UsersDirectoryClient
         initialUsers={initialUsers}
+        projects={projects}
         currentUserId={user.id}
       />
     </div>

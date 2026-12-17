@@ -36,6 +36,7 @@ from app.services.contractor_service import (
 )
 from app.services.master_service import MasterService
 from app.services.inventory_service import to_po_response
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 
 
@@ -136,7 +137,9 @@ class VendorService:
 
     @staticmethod
     def _require_finance_access(user: User) -> None:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
 
     def list_suppliers(self, user: User) -> list[VendorContractor]:
         self._require_finance_access(user)
@@ -188,6 +191,7 @@ class VendorService:
         self, project_id: int, payload: VendorBillCreateRequest, user: User
     ) -> VendorBill:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -328,12 +332,13 @@ class VendorService:
         return self.bills.get_with_relations(created.id) or created
 
     def approve_bill(self, bill_id: int, user: User) -> VendorBill:
-        RBACService.require_roles(user, (UserRole.OWNER,))
+        RBACService.require_roles(user, (UserRole.OWNER, UserRole.PROJECT_OWNER))
         bill = self.bills.get_with_relations(bill_id)
         if not bill:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Vendor bill not found."
             )
+        ProjectService._ensure_project_access(user, bill.project_id)
         if bill.status != VendorBillStatus.PENDING_APPROVAL.value:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -367,12 +372,13 @@ class VendorService:
         return self.bills.get_with_relations(bill.id) or bill
 
     def reject_bill(self, bill_id: int, user: User) -> VendorBill:
-        RBACService.require_roles(user, (UserRole.OWNER,))
+        RBACService.require_roles(user, (UserRole.OWNER, UserRole.PROJECT_OWNER))
         bill = self.bills.get_with_relations(bill_id)
         if not bill:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Vendor bill not found."
             )
+        ProjectService._ensure_project_access(user, bill.project_id)
         if bill.status != VendorBillStatus.PENDING_APPROVAL.value:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -385,6 +391,7 @@ class VendorService:
         self, project_id: int, payload: VendorPaymentCreateRequest, user: User
     ) -> VendorPayment:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -449,6 +456,7 @@ class VendorService:
         self, project_id: int, user: User
     ) -> ProjectVendorBoardResponse:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(

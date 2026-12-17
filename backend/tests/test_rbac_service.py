@@ -28,11 +28,19 @@ def _user(role: UserRole) -> User:
 
 def test_role_capabilities_matrix() -> None:
     owner_caps = RBACService.get_capabilities(UserRole.OWNER)
+    project_owner_caps = RBACService.get_capabilities(UserRole.PROJECT_OWNER)
     eng_caps = RBACService.get_capabilities(UserRole.SITE_ENGINEER)
     sales_caps = RBACService.get_capabilities(UserRole.ACCOUNTS_SALES)
 
     assert owner_caps.can_manage_users is True
     assert owner_caps.can_view_profit_margins is True
+
+    assert project_owner_caps.can_log_site_progress is True
+    assert project_owner_caps.can_modify_verified_site_logs is True
+    assert project_owner_caps.can_verify_grn is True
+    assert project_owner_caps.can_view_profit_margins is True
+    assert project_owner_caps.can_manage_users is False
+    assert project_owner_caps.can_delete_audit_trails is False
 
     assert eng_caps.can_log_site_progress is True
     assert eng_caps.can_view_sales_pricing is False
@@ -57,6 +65,9 @@ def test_financial_field_redaction_by_role() -> None:
 
     owner_view = RBACService.redact_financial_fields(payload, _user(UserRole.OWNER))
     assert owner_view == payload
+
+    po_view = RBACService.redact_financial_fields(payload, _user(UserRole.PROJECT_OWNER))
+    assert po_view == payload
 
     sales_view = RBACService.redact_financial_fields(
         payload, _user(UserRole.ACCOUNTS_SALES)
@@ -89,6 +100,9 @@ def test_users_endpoint_enforces_owner_only() -> None:
         assert client.get("/api/v1/users").status_code == 403
 
         app.dependency_overrides[get_current_user] = lambda: _user(UserRole.ACCOUNTS_SALES)
+        assert client.get("/api/v1/users").status_code == 403
+
+        app.dependency_overrides[get_current_user] = lambda: _user(UserRole.PROJECT_OWNER)
         assert client.get("/api/v1/users").status_code == 403
     finally:
         app.dependency_overrides.clear()

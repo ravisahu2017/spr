@@ -45,6 +45,7 @@ from app.services.contractor_service import ContractorService
 from app.services.faq_service import FaqService
 from app.services.inventory_service import InventoryService
 from app.services.master_service import MasterService
+from app.services.notification_service import NotificationService
 from app.services.project_service import build_standard_floors
 from app.services.sales_service import SalesService
 from app.services.storage_service import get_storage_service
@@ -527,6 +528,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
     AuthService(db).seed_default_dev_users()
     faqs_created = FaqService(db).ensure_default_faqs()
     master_options_created = MasterService(db).ensure_default_options()
+    notification_rules_created = NotificationService(db).ensure_default_rules()
     payment_templates = SalesService(db).ensure_default_templates()
 
     project_repo = ProjectRepository(db)
@@ -624,6 +626,7 @@ def seed_master_data(db: Session) -> dict[str, int]:
         "units_created": units_created,
         "faqs_created": faqs_created,
         "master_options_created": master_options_created,
+        "notification_rules_created": notification_rules_created,
         "payment_templates_count": len(payment_templates),
         "stages_catalog_count": len(stages) or len(STANDARD_CONSTRUCTION_STAGES),
         "materials_catalog_count": len(materials) or len(STANDARD_MATERIALS_CATALOG),

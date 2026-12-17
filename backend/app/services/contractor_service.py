@@ -40,6 +40,7 @@ from app.models.contractor import (
     VendorLedgerSummaryResponse,
 )
 from app.services.master_service import MasterService
+from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 
 
@@ -227,7 +228,9 @@ class ContractorService:
 
     @staticmethod
     def _require_finance_access(user: User) -> None:
-        RBACService.require_roles(user, (UserRole.OWNER, UserRole.ACCOUNTS_SALES))
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
 
     def ensure_default_vendors(self) -> list[VendorContractor]:
         """Idempotently populate initial Ghaziabad contractors and suppliers."""
@@ -326,6 +329,7 @@ class ContractorService:
         self, project_id: int, payload: ContractorWorkOrderCreateRequest, user: User
     ) -> ContractorWorkOrder:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -361,6 +365,7 @@ class ContractorService:
         self, project_id: int, payload: ContractorBillCreateRequest, user: User
     ) -> ContractorBill:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -418,12 +423,13 @@ class ContractorService:
         return self.bills.get_with_relations(created.id) or created
 
     def approve_bill(self, bill_id: int, user: User) -> ContractorBill:
-        RBACService.require_roles(user, (UserRole.OWNER,))
+        RBACService.require_roles(user, (UserRole.OWNER, UserRole.PROJECT_OWNER))
         bill = self.bills.get_with_relations(bill_id)
         if not bill:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Contractor bill not found."
             )
+        ProjectService._ensure_project_access(user, bill.project_id)
         if bill.status != ContractorBillStatus.PENDING_APPROVAL.value:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -458,12 +464,13 @@ class ContractorService:
         return self.bills.get_with_relations(bill.id) or bill
 
     def reject_bill(self, bill_id: int, user: User) -> ContractorBill:
-        RBACService.require_roles(user, (UserRole.OWNER,))
+        RBACService.require_roles(user, (UserRole.OWNER, UserRole.PROJECT_OWNER))
         bill = self.bills.get_with_relations(bill_id)
         if not bill:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Contractor bill not found."
             )
+        ProjectService._ensure_project_access(user, bill.project_id)
         if bill.status != ContractorBillStatus.PENDING_APPROVAL.value:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -476,6 +483,7 @@ class ContractorService:
         self, project_id: int, payload: ContractorPaymentCreateRequest, user: User
     ) -> ContractorPayment:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(
@@ -549,6 +557,7 @@ class ContractorService:
         self, project_id: int, user: User
     ) -> ProjectContractorBoardResponse:
         self._require_finance_access(user)
+        ProjectService._ensure_project_access(user, project_id)
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(

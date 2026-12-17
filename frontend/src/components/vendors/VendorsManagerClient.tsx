@@ -12,11 +12,16 @@ import {
   Loader2,
   Plus,
   Receipt,
+  Send,
   ShieldCheck,
   Truck,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
@@ -177,8 +182,11 @@ export function VendorsManagerClient({
   );
   const [pRef, setPRef] = useState("");
   const [pNotes, setPNotes] = useState("");
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
 
-  const isOwner = userRole === "owner";
+  const canApproveBills =
+    userRole === "owner" || userRole === "project_owner";
 
   const grnsForSelectedPo = useMemo(() => {
     const poIdNum = Number(bPoId);
@@ -767,7 +775,7 @@ export function VendorsManagerClient({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {bill.status === "pending_approval" && isOwner && (
+                      {bill.status === "pending_approval" && canApproveBills && (
                         <>
                           <button
                             type="button"
@@ -873,29 +881,56 @@ export function VendorsManagerClient({
                     <th className="py-2 pr-4">Vendor</th>
                     <th className="py-2 pr-4">Bill / Invoice #</th>
                     <th className="py-2 pr-4">Mode / Ref</th>
-                    <th className="py-2 text-right">Amount</th>
+                    <th className="py-2 pr-4 text-right">Amount</th>
+                    <th className="py-2 text-right">Notify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">
-                  {board.payments.map((p) => (
-                    <tr key={p.id}>
-                      <td className="py-3 pr-4 font-mono text-xs font-semibold text-spr-accent">
-                        {p.payment_number}
-                      </td>
-                      <td className="py-3 pr-4 text-xs">{p.payment_date}</td>
-                      <td className="py-3 pr-4">{p.vendor_name}</td>
-                      <td className="py-3 pr-4 font-mono text-xs">
-                        {p.bill_number} ({p.vendor_invoice_number})
-                      </td>
-                      <td className="py-3 pr-4 text-xs">
-                        {modeLabel(p.payment_mode)}
-                        {p.reference_number ? ` · ${p.reference_number}` : ""}
-                      </td>
-                      <td className="py-3 text-right font-mono font-semibold text-spr-success">
-                        {formatINR(p.amount_paid)}
-                      </td>
-                    </tr>
-                  ))}
+                  {board.payments.map((p) => {
+                    const sup = suppliers.find((s) => s.id === p.vendor_id);
+                    return (
+                      <tr key={p.id}>
+                        <td className="py-3 pr-4 font-mono text-xs font-semibold text-spr-accent">
+                          {p.payment_number}
+                        </td>
+                        <td className="py-3 pr-4 text-xs">{p.payment_date}</td>
+                        <td className="py-3 pr-4">{p.vendor_name}</td>
+                        <td className="py-3 pr-4 font-mono text-xs">
+                          {p.bill_number} ({p.vendor_invoice_number})
+                        </td>
+                        <td className="py-3 pr-4 text-xs">
+                          {modeLabel(p.payment_mode)}
+                          {p.reference_number ? ` · ${p.reference_number}` : ""}
+                        </td>
+                        <td className="py-3 pr-4 text-right font-mono font-semibold text-spr-success">
+                          {formatINR(p.amount_paid)}
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNotifyPreset({
+                                title: `Notify Vendor (${p.payment_number})`,
+                                eventKey: "vendor_payment_disbursed",
+                                projectId: p.project_id,
+                                defaultMode: "user_whatsapp",
+                                recipientName: p.vendor_name,
+                                recipientPhone: sup?.phone ?? "",
+                                recipientRole: "vendor",
+                                referenceType: "vendor_payment",
+                                referenceId: p.id,
+                                initialMessage: `SPR Payment Remittance ${p.payment_number}: Paid ${formatINR(p.amount_paid)} via ${modeLabel(p.payment_mode)} for Invoice #${p.vendor_invoice_number} (Bill ${p.bill_number}).${p.reference_number ? ` Ref: ${p.reference_number}.` : ""}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                          >
+                            <Send className="h-3 w-3 text-spr-accent" />
+                            Notify
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1460,6 +1495,12 @@ export function VendorsManagerClient({
           </div>
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     STORAGE_BACKEND: str = "local"
     MEDIA_ROOT: str = "/app/storage/media"
 
+    NOTIFICATION_PROVIDER: str = "mock"
+    SPR_WHATSAPP_API_URL: str | None = None
+    SPR_WHATSAPP_API_TOKEN: str | None = None
+    SPR_WHATSAPP_PHONE_NUMBER_ID: str | None = None
+    SPR_SMS_API_URL: str | None = None
+    SPR_SMS_API_KEY: str | None = None
+    SPR_SMS_SENDER_ID: str = "SPRINF"
+    PORTAL_PUBLIC_URL: str = "http://localhost:3000"
+
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     model_config = SettingsConfigDict(

@@ -24,6 +24,7 @@ export const dynamic = "force-dynamic";
 
 const ROLE_TITLE: Record<UserRole, string> = {
   owner: "Owner / Super Admin",
+  project_owner: "Project Owner",
   site_engineer: "Site Engineer",
   accounts_sales: "Accounts & Sales Team",
 };
@@ -59,7 +60,58 @@ export default async function DashboardPage() {
   }
 
   const quickActions =
-    user.role === "site_engineer"
+    user.role === "project_owner"
+      ? [
+          {
+            href: "/projects",
+            title: "Assigned Projects",
+            desc: "View floor hierarchies & progress across your assigned projects",
+            icon: FolderKanban,
+          },
+          {
+            href: "/construction",
+            title: "Construction & Verify",
+            desc: "Log daily progress, inspect photos & verify 100% milestones",
+            icon: HardHat,
+          },
+          {
+            href: "/inventory",
+            title: "BOQ, POs & Verify GRNs",
+            desc: "Approve BOQs, raise purchase orders & verify gate GRNs",
+            icon: Package,
+          },
+          {
+            href: "/contractors",
+            title: "Contractors & Approvals",
+            desc: "Approve contractor milestone bills & record disbursements",
+            icon: ClipboardList,
+          },
+          {
+            href: "/vendors",
+            title: "Vendors & 3-Way Match",
+            desc: "Approve PO-GRN vendor bills & track supplier payouts",
+            icon: Truck,
+          },
+          {
+            href: "/inventory-sales",
+            title: "Unit Sales Matrix",
+            desc: "Manage holds, bookings, cancellations & Cost Sheets",
+            icon: Building2,
+          },
+          {
+            href: "/collections",
+            title: "Buyer Collections",
+            desc: "Issue demand letters & official payment receipts",
+            icon: IndianRupee,
+          },
+          {
+            href: "/documents",
+            title: "Legal Documents",
+            desc: "Generate Bayana, Allotment, BBA, NOC & Possession letters",
+            icon: FileText,
+          },
+        ]
+      : user.role === "site_engineer"
       ? [
           {
             href: "/construction",

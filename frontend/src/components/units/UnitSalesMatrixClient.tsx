@@ -1482,14 +1482,15 @@ export function UnitSalesMatrixClient({
 
                   {selectedUnit.status === "booked" && (
                     <>
-                      {userRole === "owner" && (
+                      {(userRole === "owner" ||
+                        userRole === "project_owner") && (
                         <button
                           type="button"
                           disabled={saving}
                           onClick={() => handleTransition("available")}
                           className="rounded-xl border border-spr-error/40 px-3.5 py-2 text-xs font-semibold text-spr-error hover:bg-spr-error/10"
                         >
-                          Cancel Booking (Owner)
+                          Cancel Booking
                         </button>
                       )}
                       <button

@@ -14,11 +14,16 @@ import {
   Layers,
   Loader2,
   Search,
+  Send,
   ShieldCheck,
   Users,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import {
+  SendNotificationModal,
+  SendNotificationPreset,
+} from "@/components/notifications/SendNotificationModal";
 import {
   fetchProjectConstructionBoard,
   logSiteProgress,
@@ -110,9 +115,14 @@ export function ConstructionTrackerClient({
   const [caption, setCaption] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [notifyPreset, setNotifyPreset] =
+    useState<SendNotificationPreset | null>(null);
 
-  const canLog = userRole === "owner" || userRole === "site_engineer";
-  const canVerify = userRole === "owner";
+  const canLog =
+    userRole === "owner" ||
+    userRole === "project_owner" ||
+    userRole === "site_engineer";
+  const canVerify = userRole === "owner" || userRole === "project_owner";
 
   const floorOptions = useMemo(() => {
     if (!board) return [];
@@ -647,7 +657,9 @@ export function ConstructionTrackerClient({
                     {group.milestones.map((m) => {
                       const style = STATUS_STYLE[m.status];
                       const lockedForUser =
-                        m.is_verified && userRole !== "owner";
+                        m.is_verified &&
+                        userRole !== "owner" &&
+                        userRole !== "project_owner";
 
                       return (
                         <div
@@ -708,6 +720,34 @@ export function ConstructionTrackerClient({
                                   >
                                     <CheckCircle2 className="h-3.5 w-3.5" />
                                     Verify
+                                  </button>
+                                )}
+
+                              {canLog &&
+                                m.completion_percentage >= 100 &&
+                                !m.is_verified && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setNotifyPreset({
+                                        title: "Notify Project Owner / Owner",
+                                        eventKey: "milestone_100_verify",
+                                        projectId: m.project_id,
+                                        defaultMode: "user_whatsapp",
+                                        isInternal: true,
+                                        defaultTargetRole: "project_owner",
+                                        recipientName: "Project Owner / Owner",
+                                        recipientPhone: "",
+                                        recipientRole: "project_owner",
+                                        referenceType: "project_milestone",
+                                        referenceId: m.id,
+                                        initialMessage: `Action Required (${board?.project_name ?? "SPR Project"}): ${m.floor_name ? `${m.floor_name} · ${m.stage_name}` : m.stage_name} has reached 100% completion. Please review site photos and Verify in Construction Logs.`,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                                  >
+                                    <Send className="h-3.5 w-3.5 text-spr-accent" />
+                                    Notify Owner
                                   </button>
                                 )}
 
@@ -1054,6 +1094,12 @@ export function ConstructionTrackerClient({
           </div>
         </div>
       )}
+      {notifyPreset ? (
+        <SendNotificationModal
+          preset={notifyPreset}
+          onClose={() => setNotifyPreset(null)}
+        />
+      ) : null}
     </div>
   );
 }
