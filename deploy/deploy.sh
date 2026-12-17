@@ -237,6 +237,12 @@ ${COMPOSE} -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/c
 if [[ "${SKIP_MIGRATE}" != "true" ]]; then
   echo ">> Running Alembic migrations..."
   ${COMPOSE} -f docker-compose.prod.yml exec -T backend alembic upgrade head
+  CURRENT_LINE="$(${COMPOSE} -f docker-compose.prod.yml exec -T backend alembic current | tr -d '\r' | tail -n 1 || true)"
+  echo "   Alembic revision: ${CURRENT_LINE:-unknown}"
+  if ! echo "${CURRENT_LINE}" | grep -q '(head)'; then
+    echo "Error: Alembic DB revision is not at head (${CURRENT_LINE:-none})." >&2
+    exit 1
+  fi
 fi
 
 echo ">> Checking backend health..."

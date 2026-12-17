@@ -117,3 +117,10 @@ This document tracks completed milestones and delivered business capabilities fo
 ### `[T3.2]` Unified Active Project Switcher in Sidebar & Mobile Header (`2026-12-16 19:01 IST`)
 - Moved project selection into a single persistent **Active Project** switcher inside the left navigation sidebar (on desktop) and top header (on mobile), remembering the chosen project seamlessly as team members move between **Construction Logs**, **Material & GRN**, **Contractors**, **Vendors**, **Unit Sales Matrix**, **Buyer Collections**, and **Legal Documents**.
 - Organized the left sidebar cleanly into portfolio views (**Overview**, **Projects**), a unified project workspace container (**Active Project** + project-dependent workflows), and bottom admin/support links (**Staff & Roles**, **Help & FAQ**) right above the signed-in user's name.
+
+### `[T3.3]` Owner Master Data & Configurable Dropdown Settings (`2026-12-16 19:39 IST`)
+- Launched an Owner-only **Master Data** control center (`/masters`) allowing management to add, edit, reorder, or safely deactivate construction **Materials** (codes, units, reorder thresholds), **Construction Stages**, and all 8 business dropdown lists (**Contractor Trades**, **Unit Configurations**, **Unit Facings**, **Payment Modes**, **Token Hold Durations**, **GST Slabs**, **Material Categories**, and **Units of Measure**) without developer changes.
+- Connected every Purchase Order, GRN, BOQ, Contractor, Vendor, Unit Sales, Cost Sheet, and Buyer Collections dropdown directly to these live master lists so updates take effect immediately across the portal.
+
+### `[T3.4]` Help & FAQ Update for New Navigation, Tooltips & Master Data (`2026-12-16 19:46 IST`)
+- Updated the **Help & FAQ** center with dedicated action guides for the **Active Project Switcher**, **Interactive Glossary Tooltips**, and the Owner-only **Master Data** center (`/masters`), and aligned existing guide steps with the new unified sidebar switcher while preserving strict role visibility.
