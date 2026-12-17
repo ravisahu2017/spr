@@ -124,3 +124,20 @@ This document tracks completed milestones and delivered business capabilities fo
 
 ### `[T3.4]` Help & FAQ Update for New Navigation, Tooltips & Master Data (`2026-12-16 19:46 IST`)
 - Updated the **Help & FAQ** center with dedicated action guides for the **Active Project Switcher**, **Interactive Glossary Tooltips**, and the Owner-only **Master Data** center (`/masters`), and aligned existing guide steps with the new unified sidebar switcher while preserving strict role visibility.
+
+
+---
+
+## Sprint 4: Central Notification Hub (WhatsApp & SMS)
+
+### `[T4.1]` Central Notification Hub & 1-Click ERP Sharing (`2026-12-17 15:30 IST`)
+- Launched the **Notifications** center (`/notifications`) providing a searchable **Delivery Audit Log**, 1-click **Resend**, and Owner-configurable **Rules & Channel Settings** across **31 standardized operational and sales events**.
+- Added 3 delivery modes—**SPR WhatsApp (with automatic SMS fallback)**, **Portal User's WhatsApp** (opens a pre-filled WhatsApp message at zero API cost for internal coordination), and **Direct SMS**—alongside **Notify / Share** buttons across Cost Sheets, Demand Letters, Payment Receipts, Legal Documents, Purchase Orders, Gate GRNs, Construction Milestones, Contractor/Vendor Bills & Payouts, and Staff Onboarding.
+- Connected automatic event triggers when milestones reach 100% or are verified, when a unit is placed on Token Hold, and when Demand Letters or Payment Receipts are issued, while keeping financial figures masked from Site Engineers.
+
+### `[T4.2]` Project Owner Role & Internal Recipient Targeting (`2026-12-17 15:30 IST`)
+- Added the **Project Owner** staff role (`Staff & Roles` `/users`), scoped to assigned projects, so project leads can oversee approvals, progress verification, and operations on their assigned developments.
+- Enabled team members and Owner notification rules to target specific internal roles (**Owner**, **Accounts Member**, **Project Owner**, or **Site Engineer**) for internal updates, automatically falling back to the primary **Owner** whenever a project does not yet have a dedicated Project Owner assigned.
+
+### `[T4.3]` Strict Official Channel Policy for Customer Communications (`2026-12-17 15:30 IST`)
+- Enforced official-only communication rules for all buyer and prospect messages (Cost Sheets, Token Holds, Bookings, Demand Letters, Payment Receipts, Legal Documents, and custom Sales updates) so customer outreach goes strictly through **Official SPR WhatsApp (+ SMS fallback)** or **Direct SMS**, preventing personal WhatsApp sends to real buyers.
