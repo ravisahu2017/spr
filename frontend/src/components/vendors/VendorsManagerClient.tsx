@@ -1265,9 +1265,13 @@ export function VendorsManagerClient({
                             {checked && (
                               <input
                                 type="number"
-                                min={0.01}
+                                min={
+                                  grn.remaining_billable_quantity < 1
+                                    ? grn.remaining_billable_quantity
+                                    : 1
+                                }
                                 max={grn.remaining_billable_quantity}
-                                step="0.01"
+                                step="1"
                                 value={grnQtys[grn.grn_id] ?? ""}
                                 onChange={(e) =>
                                   updateGrnAllocationQty(
@@ -1315,8 +1319,9 @@ export function VendorsManagerClient({
                       required
                       value={bBase}
                       onChange={(e) => setBBase(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Base Amount ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1329,8 +1334,9 @@ export function VendorsManagerClient({
                       step="0.01"
                       value={bGst}
                       onChange={(e) => setBGst(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="GST ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1346,8 +1352,9 @@ export function VendorsManagerClient({
                       step="0.01"
                       value={bTds}
                       onChange={(e) => setBTds(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="TDS ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1364,8 +1371,9 @@ export function VendorsManagerClient({
                       step="0.01"
                       value={bDebit}
                       onChange={(e) => setBDebit(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Debit Note ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1382,8 +1390,9 @@ export function VendorsManagerClient({
                       step="0.01"
                       value={bAdvance}
                       onChange={(e) => setBAdvance(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Advance Adj ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1448,8 +1457,9 @@ export function VendorsManagerClient({
                       required
                       value={pAmount}
                       onChange={(e) => setPAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Amount ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>

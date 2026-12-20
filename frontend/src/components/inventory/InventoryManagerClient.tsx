@@ -912,7 +912,7 @@ export function InventoryManagerClient({
                     <input
                       type="number"
                       min={0}
-                      step="0.01"
+                      step="1"
                       required
                       value={estQty}
                       onChange={(e) => setEstQty(e.target.value)}
@@ -930,8 +930,9 @@ export function InventoryManagerClient({
                       step="0.01"
                       value={estRate}
                       onChange={(e) => setEstRate(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Rate ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -941,7 +942,7 @@ export function InventoryManagerClient({
                     <input
                       type="number"
                       min={0}
-                      step="0.01"
+                      step="1"
                       value={reorderThreshold}
                       onChange={(e) => setReorderThreshold(e.target.value)}
                       placeholder="Min Alert"
@@ -1008,8 +1009,8 @@ export function InventoryManagerClient({
                     </label>
                     <input
                       type="number"
-                      min={0.01}
-                      step="0.01"
+                      min={1}
+                      step="1"
                       required
                       value={orderedQty}
                       onChange={(e) => setOrderedQty(e.target.value)}
@@ -1027,8 +1028,9 @@ export function InventoryManagerClient({
                       step="0.01"
                       value={unitRate}
                       onChange={(e) => setUnitRate(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Rate ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1105,8 +1107,8 @@ export function InventoryManagerClient({
                     </label>
                     <input
                       type="number"
-                      min={0.01}
-                      step="0.01"
+                      min={1}
+                      step="1"
                       required
                       value={receivedQty}
                       onChange={(e) => setReceivedQty(e.target.value)}
@@ -1220,8 +1222,8 @@ export function InventoryManagerClient({
                     </label>
                     <input
                       type="number"
-                      min={0.01}
-                      step="0.01"
+                      min={1}
+                      step="1"
                       required
                       value={consQty}
                       onChange={(e) => setConsQty(e.target.value)}

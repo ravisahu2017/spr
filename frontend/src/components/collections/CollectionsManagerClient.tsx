@@ -1041,8 +1041,9 @@ export function CollectionsManagerClient({
                     required
                     value={pAmount}
                     onChange={(e) => setPAmount(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="Amount Received ₹ *"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="no-spinner rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
 

@@ -1,7 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models.user import User
+from app.db.models.user import User, UserRole
 from app.db.repositories.base import BaseRepository
 
 
@@ -21,4 +21,11 @@ class UserRepository(BaseRepository[User]):
 
     def count_users(self) -> int:
         stmt = select(func.count(User.id))
+        return int(self.db.scalar(stmt) or 0)
+
+    def count_active_owners(self) -> int:
+        stmt = select(func.count(User.id)).where(
+            User.role == UserRole.OWNER.value,
+            User.is_active.is_(True),
+        )
         return int(self.db.scalar(stmt) or 0)

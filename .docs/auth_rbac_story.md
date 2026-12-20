@@ -1,7 +1,7 @@
 # Staff Authentication & RBAC User Stories (`auth_rbac_story.md`)
 
 Domain: **Staff Portal Sign-In, User Directory & Role-Based Access Control (RBAC)**.  
-Primary Roles: **Owner / Super Admin**, **Site Engineer**, **Accounts & Sales**.
+Primary Roles: **Owner / Super Admin**, **Project Owner**, **Site Engineer**, **Accounts & Sales**.
 
 ---
 
@@ -37,3 +37,15 @@ Primary Roles: **Owner / Super Admin**, **Site Engineer**, **Accounts & Sales**.
 **As an** Owner / Super Admin,  
 **I want** `Accounts & Sales` accounts to be prevented from altering verified site engineering logs or deleting audit trails,  
 **So that** physical construction progress records remain trustworthy for milestone-gated payouts and buyer demand letters.
+
+---
+
+### `AUTH-6`: Edit Existing Staff User Access, Role & Project Scope
+**As an** Owner / Super Admin,  
+**I want** to edit an existing user's access — including their Role (`Owner / Super Admin`, `Project Owner`, `Site Engineer`, `Accounts & Sales`), Assigned Projects, Active/Inactive status, profile details, and optional password reset — directly from **Staff & Roles** (`/users`),  
+**So that** when team responsibilities change (for example, promoting a Site Engineer to Project Owner or moving staff between projects), access updates immediately without recreating accounts or breaking audit history.
+
+**Acceptance Criteria:**
+- **Edit Access UI (`/users`):** Every staff row in the Staff Directory includes an **Edit Access** action (Owner-only) opening an editor pre-populated with current Name, Mobile, Email, Role, Assigned Projects, Active status, and an optional Password reset field.
+- **Role-Based Project Scoping:** Switching a user to `Project Owner` requires selecting at least one assigned project; `Site Engineer` allows optional project scoping; `Owner` and `Accounts & Sales` grant company-wide access (`assigned_project_ids` cleared/ignored).
+- **Guardrails & Session Sync:** Owner cannot demote or deactivate their own account (`self-lockout guard`) or leave zero active Owners. When a user's Role, Assigned Projects, Active status, or Password changes, active `UserSession` records for that user are revoked/refreshed so stale permissions do not persist.

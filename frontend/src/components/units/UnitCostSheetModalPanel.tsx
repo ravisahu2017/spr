@@ -286,7 +286,8 @@ export function UnitCostSheetModalPanel({
               required
               value={negotiatedRate}
               onChange={(e) => setNegotiatedRate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              onWheel={(e) => e.currentTarget.blur()}
+              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -299,7 +300,8 @@ export function UnitCostSheetModalPanel({
               step="0.01"
               value={discountAmount}
               onChange={(e) => setDiscountAmount(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              onWheel={(e) => e.currentTarget.blur()}
+              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -312,7 +314,8 @@ export function UnitCostSheetModalPanel({
               step="0.01"
               value={plcAmount}
               onChange={(e) => setPlcAmount(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              onWheel={(e) => e.currentTarget.blur()}
+              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
         </div>
@@ -328,7 +331,8 @@ export function UnitCostSheetModalPanel({
               step="0.01"
               value={parkingCharges}
               onChange={(e) => setParkingCharges(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              onWheel={(e) => e.currentTarget.blur()}
+              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -341,7 +345,8 @@ export function UnitCostSheetModalPanel({
               step="0.01"
               value={maintenanceDeposit}
               onChange={(e) => setMaintenanceDeposit(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              onWheel={(e) => e.currentTarget.blur()}
+              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -355,7 +360,8 @@ export function UnitCostSheetModalPanel({
               step="0.1"
               value={gstPercentage}
               onChange={(e) => setGstPercentage(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              onWheel={(e) => e.currentTarget.blur()}
+              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
         </div>

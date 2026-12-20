@@ -1,0 +1,450 @@
+====================================================================================================
+SPR INFRA HOMES ERP (PostgreSQL: spr_infra_erp) — ENTITY-RELATIONSHIP (ER) DIAGRAM
+====================================================================================================
+Notation (Crow's Foot):
+  ||------||   One-to-One (mandatory)          ||------o|   One-to-Zero-or-One
+  ||------|<   One-to-Many (mandatory)         ||------o<   One-to-Zero-or-Many
+  PK = Primary Key   FK = Foreign Key   UQ = Unique   UQ* = Composite Unique
+  Note: All tables inherit created_at (TIMESTAMPTZ) and updated_at (TIMESTAMPTZ) via TimestampMixin.
+  Total Tables: 33 (Alembic-managed PostgreSQL schema)
+====================================================================================================
+
+
+[1] AUTHENTICATION, RBAC & GLOBAL MASTER CONFIGURATION
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| users                                 |          | master_options                        |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    |          | PK  id                     INTEGER    |
+|    full_name               VARCHAR    |          | UQ* category               VARCHAR    |
+| UQ phone                   VARCHAR    |          | UQ* code                   VARCHAR    |
+|    email                   VARCHAR    |          |     label                  VARCHAR    |
+|    role                    VARCHAR    |          |     description            VARCHAR    |
+|    password_hash           VARCHAR    |          |     sort_order             INTEGER    |
+|    assigned_project_ids    JSON       |          |     is_default             BOOLEAN    |
+|    is_active               BOOLEAN    |          |     is_active              BOOLEAN    |
++---------------------------------------+          +---------------------------------------+
+     ||                      ||
+     || 1                    || 1 (SET NULL)
+     o< 0..N (CASCADE)       o< 0..N
++---------------------------------------+          +---------------------------------------+
+| user_sessions                         |          | faq_items                             |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    |          | PK id                      INTEGER    |
+| FK user_id                 INTEGER    |          | UQ question                VARCHAR    |
+| UQ token_hash              VARCHAR    |          |    answer_summary          TEXT       |
+|    expires_at              TIMESTAMPTZ|          |    steps                   JSON       |
+|    revoked                 BOOLEAN    |          |    module                  VARCHAR    |
++---------------------------------------+          |    target_roles            JSON       |
+                                                   |    action_label            VARCHAR    |
+                                                   |    action_route            VARCHAR    |
+                                                   |    keywords                VARCHAR    |
+                                                   |    sort_order              INTEGER    |
+                                                   |    is_active               BOOLEAN    |
+                                                   | FK created_by_user_id      INTEGER    |
+                                                   +---------------------------------------+
+
+
+[2] PROJECTS & PHYSICAL BUILDING HIERARCHY
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| projects                              |          | building_floors                       |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    |          | PK  id                     INTEGER    |
+| UQ name                    VARCHAR    | 1     0..N FK  project_id             INTEGER    |
+| UQ code                    VARCHAR    | ||-----o<| UQ* name                   VARCHAR    |
+|    plot_address            VARCHAR    | (CASCADE)|     floor_type             VARCHAR    |
+|    total_plot_area_sqft    FLOAT      |          |     floor_number           INTEGER    |
+|    total_floors            INTEGER    |          |     sort_order             INTEGER    |
+|    start_date              DATE       |          |     total_units_planned    INTEGER    |
+|    target_completion_date  DATE       |          |     notes                  VARCHAR    |
+|    status                  VARCHAR    |          +---------------------------------------+
+|    description             TEXT       |             (UQ* on project_id + name)
++---------------------------------------+
+
+
+[3] CONSTRUCTION STAGES, MILESTONES & SITE LOGS
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| construction_stages                   |          | project_milestones                    |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    | 1     0..N PK id                      INTEGER    |
+| UQ name                    VARCHAR    | ||-----o<| FK project_id              INTEGER    |--> projects.id (CASCADE)
+|    scope                   VARCHAR    |(RESTRICT)| FK floor_id                INTEGER    |--> building_floors.id (CASCADE, nullable)
+|    sequence_order          INTEGER    |          | FK stage_id                INTEGER    |
+|    is_default              BOOLEAN    |          |    stage_name              VARCHAR    |
+|    is_active               BOOLEAN    |          |    scope                   VARCHAR    |
++---------------------------------------+          |    sequence_order          INTEGER    |
+                                                   |    completion_percentage   INTEGER    |
+                                                   |    status                  VARCHAR    |
+                                                   |    completed_at            TIMESTAMPTZ|
+                                                   |    is_verified             BOOLEAN    |
+                                                   | FK verified_by_user_id     INTEGER    |--> users.id (SET NULL)
+                                                   |    verified_at             TIMESTAMPTZ|
+                                                   +---------------------------------------+
+                                                             ||
+                                                             || 1
+                                                             o< 0..N (CASCADE)
++---------------------------------------+          +---------------------------------------+
+| site_photos                           |          | site_progress_logs                    |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    | 0..N   1 | PK id                      INTEGER    |
+| FK progress_log_id         INTEGER    | >o-----|| | FK project_id              INTEGER    |--> projects.id (CASCADE)
+| FK project_id              INTEGER    | (CASCADE)| FK milestone_id            INTEGER    |
+| FK milestone_id            INTEGER    |          | FK logged_by_user_id       INTEGER    |--> users.id (RESTRICT)
+| FK uploaded_by_user_id     INTEGER    |          |    log_date                DATE       |
+| UQ storage_key             VARCHAR    |          |    completion_percentage   INTEGER    |
+|    original_filename       VARCHAR    |          |    masons_count            INTEGER    |
+|    content_type            VARCHAR    |          |    helpers_count           INTEGER    |
+|    caption                 VARCHAR    |          |    electricians_count      INTEGER    |
+|    captured_at             TIMESTAMPTZ|          |    plumbers_count          INTEGER    |
++---------------------------------------+          |    notes                   TEXT       |
+                                                   +---------------------------------------+
+
+
+[4] MATERIAL INVENTORY, BOQ & 3-STEP ANTI-PILFERAGE STOCK LEDGER
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| materials                             |          | boq_budgets                           |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    | 1     0..N PK  id                     INTEGER    |
+| UQ code                    VARCHAR    | ||-----o<| UQ* FK project_id          INTEGER    |--> projects.id (CASCADE)
+| UQ name                    VARCHAR    |(RESTRICT)| UQ* FK material_id         INTEGER    |
+|    category                VARCHAR    |          |     estimated_quantity     FLOAT      |
+|    unit                    VARCHAR    |          |     estimated_unit_rate    FLOAT      |
+|    default_reorder_level   FLOAT      |          |     low_stock_threshold    FLOAT      |
+|    is_active               BOOLEAN    |          |     notes                  VARCHAR    |
++---------------------------------------+          +---------------------------------------+
+     ||                      ||
+     || 1                    || 1 (RESTRICT)
+     o< 0..N (RESTRICT)      o< 0..N
++---------------------------------------+          +---------------------------------------+
+| purchase_orders                       |          | material_consumptions                 |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    |          | PK id                      INTEGER    |
+| UQ po_number               VARCHAR    |          | FK project_id              INTEGER    |--> projects.id (CASCADE)
+| FK project_id              INTEGER    |          | FK floor_id                INTEGER    |--> building_floors.id (SET NULL)
+| FK material_id             INTEGER    |          | FK material_id             INTEGER    |
+| FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT, nullable)
+|    vendor_name             VARCHAR    |          |    consumption_date        DATE       |
+|    ordered_quantity        FLOAT      |          |    quantity_consumed       FLOAT      |
+|    unit_rate               FLOAT      |          | FK logged_by_user_id       INTEGER    |--> users.id (RESTRICT)
+|    expected_delivery_date  DATE       |          |    purpose_notes           TEXT       |
+|    status                  VARCHAR    |          +---------------------------------------+
+| FK created_by_user_id      INTEGER    |--> users.id (RESTRICT)
+|    notes                   TEXT       |
++---------------------------------------+
+     ||
+     || 1 (SET NULL, nullable)
+     o< 0..N
++---------------------------------------+
+| goods_receipt_notes                   |
++---------------------------------------+
+| PK id                      INTEGER    |
+| UQ grn_number              VARCHAR    |
+| FK project_id              INTEGER    |--> projects.id (CASCADE)
+| FK purchase_order_id       INTEGER    |
+| FK material_id             INTEGER    |--> materials.id (RESTRICT)
+|    received_quantity       FLOAT      |
+|    challan_number          VARCHAR    |
+|    vehicle_number          VARCHAR    |
+|    challan_photo_storage_key VARCHAR  |
+|    challan_photo_filename  VARCHAR    |
+|    challan_photo_content_type VARCHAR |
+| FK received_by_user_id     INTEGER    |--> users.id (RESTRICT)
+|    received_at             TIMESTAMPTZ|
+|    verification_status     VARCHAR    |
+| FK verified_by_user_id     INTEGER    |--> users.id (SET NULL)
+|    verified_at             TIMESTAMPTZ|
+|    notes                   TEXT       |
++---------------------------------------+
+
+
+[5] CONTRACTORS — WORK ORDERS, MILESTONE-GATED BILLS & PAYOUTS
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| vendor_contractors                    |          | contractor_work_orders                |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    | 1     0..N PK id                      INTEGER    |
+| UQ name                    VARCHAR    | ||-----o<| UQ work_order_number       VARCHAR    |
+|    vendor_type             VARCHAR    |(RESTRICT)| FK project_id              INTEGER    |--> projects.id (CASCADE)
+|    contact_person          VARCHAR    |          | FK vendor_id               INTEGER    |
+|    phone                   VARCHAR    |          |    scope_description       VARCHAR    |
+|    email                   VARCHAR    |          |    contract_amount         FLOAT      |
+|    pan_number              VARCHAR    |          |    retention_percentage    FLOAT      |
+|    gst_number              VARCHAR    |          |    status                  VARCHAR    |
+|    bank_account_name       VARCHAR    |          |    notes                   TEXT       |
+|    bank_account_number     VARCHAR    |          +---------------------------------------+
+|    bank_ifsc               VARCHAR    |                    ||
+|    bank_name               VARCHAR    |                    || 1
+|    agreed_rate_summary     VARCHAR    |                    o< 0..N (CASCADE)
+|    credit_terms_days       INTEGER    |          +---------------------------------------+
+|    supplied_categories     VARCHAR    |          | contractor_bills                      |
+|    city                    VARCHAR    |          +---------------------------------------+
+|    is_active               BOOLEAN    |          | PK id                      INTEGER    |
++---------------------------------------+          | UQ bill_number             VARCHAR    |
+     (contractor_trades vs material_supplier)      | FK project_id              INTEGER    |--> projects.id (CASCADE)
+                                                   | FK work_order_id           INTEGER    |
+                                                   | FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT)
+                                                   | FK linked_milestone_id     INTEGER    |--> project_milestones.id (SET NULL)
+                                                   |    bill_type               VARCHAR    |
+                                                   |    bill_date               DATE       |
+                                                   |    gross_amount            FLOAT      |
+                                                   |    retention_held          FLOAT      |
+                                                   |    advance_adjusted        FLOAT      |
+                                                   |    net_payable             FLOAT      |
+                                                   |    status                  VARCHAR    |
+                                                   | FK approved_by_user_id     INTEGER    |--> users.id (SET NULL)
+                                                   |    approved_at             TIMESTAMPTZ|
+                                                   |    notes                   TEXT       |
+                                                   +---------------------------------------+
+                                                             ||
+                                                             || 1
+                                                             o< 0..N (CASCADE)
+                                                   +---------------------------------------+
+                                                   | contractor_payments                   |
+                                                   +---------------------------------------+
+                                                   | PK id                      INTEGER    |
+                                                   | UQ payment_number          VARCHAR    |
+                                                   | FK project_id              INTEGER    |--> projects.id (CASCADE)
+                                                   | FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT)
+                                                   | FK bill_id                 INTEGER    |
+                                                   |    payment_date            DATE       |
+                                                   |    amount_paid             FLOAT      |
+                                                   |    payment_mode            VARCHAR    |
+                                                   |    reference_number        VARCHAR    |
+                                                   | FK recorded_by_user_id     INTEGER    |--> users.id (RESTRICT)
+                                                   |    notes                   TEXT       |
+                                                   +---------------------------------------+
+
+
+[6] MATERIAL VENDORS — 3-WAY MATCHED BILLS (PO + VERIFIED GRN) & PAYABLES
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| vendor_bills                          |          | vendor_bill_grns                      |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    | 1     0..N PK  id                     INTEGER    |
+| UQ bill_number             VARCHAR    | ||-----o<| UQ* FK vendor_bill_id      INTEGER    |
+| FK project_id              INTEGER    | (CASCADE)| UQ* FK grn_id              INTEGER    |--> goods_receipt_notes.id (RESTRICT)
+| FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT)
+| FK purchase_order_id       INTEGER    |--> purchase_orders.id (RESTRICT)
+|    bill_type               VARCHAR    |          |     billed_quantity        FLOAT      |
+|    vendor_invoice_number   VARCHAR    |          +---------------------------------------+
+|    bill_date               DATE       |             (UQ* on vendor_bill_id + grn_id)
+|    due_date                DATE       |
+|    invoiced_quantity       FLOAT      |
+|    base_amount             FLOAT      |
+|    gst_amount              FLOAT      |
+|    tds_deducted            FLOAT      |
+|    debit_note_amount       FLOAT      |
+|    advance_adjusted        FLOAT      |
+|    net_payable             FLOAT      |
+|    status                  VARCHAR    |
+| FK approved_by_user_id     INTEGER    |--> users.id (SET NULL)
+|    approved_at             TIMESTAMPTZ|
+| FK created_by_user_id      INTEGER    |--> users.id (RESTRICT)
+|    notes                   TEXT       |
++---------------------------------------+
+     ||
+     || 1
+     o< 0..N (CASCADE)
++---------------------------------------+
+| vendor_payments                       |
++---------------------------------------+
+| PK id                      INTEGER    |
+| UQ payment_number          VARCHAR    |
+| FK project_id              INTEGER    |--> projects.id (CASCADE)
+| FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT)
+| FK bill_id                 INTEGER    |
+|    payment_date            DATE       |
+|    amount_paid             FLOAT      |
+|    payment_mode            VARCHAR    |
+|    reference_number        VARCHAR    |
+| FK recorded_by_user_id     INTEGER    |--> users.id (RESTRICT)
+|    notes                   TEXT       |
++---------------------------------------+
+
+
+[7] UNIT INVENTORY, COST SHEETS, PAYMENT PLANS, COLLECTIONS & LEGAL DOCUMENTS
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| units                                 |          | buyers                                |
++---------------------------------------+          +---------------------------------------+
+| PK  id                     INTEGER    | 1     0..1 PK id                      INTEGER    |
+| UQ* FK project_id          INTEGER    | ||-----o|| FK project_id              INTEGER    |--> projects.id (CASCADE)
+| FK  floor_id               INTEGER    | (CASCADE)| UQ FK unit_id              INTEGER    |
+| UQ* unit_number            VARCHAR    |          |    full_name               VARCHAR    |
+|     unit_type              VARCHAR    |          |    phone                   VARCHAR    |
+|     carpet_area_sqft       FLOAT      |          |    email                   VARCHAR    |
+|     super_built_up_area_sqft FLOAT    |          |    pan_number              VARCHAR    |
+|     facing                 VARCHAR    |          |    aadhaar_last4           VARCHAR    |
+|     rate_per_sqft          FLOAT      |          |    address                 TEXT       |
+|     plc_amount             FLOAT      |          |    co_applicant_name       VARCHAR    |
+|     parking_charges        FLOAT      |          |    co_applicant_phone      VARCHAR    |
+|     status                 VARCHAR    |          |    co_applicant_pan        VARCHAR    |
+|     hold_prospect_name     VARCHAR    |          |    notes                   TEXT       |
+|     hold_prospect_phone    VARCHAR    |          +---------------------------------------+
+|     hold_notes             TEXT       |
+| FK  hold_placed_by_user_id INTEGER    |--> users.id (SET NULL)
+|     hold_started_at        TIMESTAMPTZ|
+|     hold_expires_at        TIMESTAMPTZ|
+|     booked_at              TIMESTAMPTZ|
+|     sold_at                TIMESTAMPTZ|
+|     buyer_name_ref         VARCHAR    |
+|     notes                  TEXT       |
++---------------------------------------+
+     || 1 (CASCADE)
+     o< 0..N
++---------------------------------------+          +---------------------------------------+
+| unit_cost_sheets                      |          | payment_plan_templates                |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    |          | PK id                      INTEGER    |
+| UQ quote_number            VARCHAR    |          | UQ name                    VARCHAR    |
+| FK project_id              INTEGER    |          |    plan_type               VARCHAR    |
+| FK unit_id                 INTEGER    |          |    description             TEXT       |
+|    prospect_name           VARCHAR    |          |    is_default              BOOLEAN    |
+|    prospect_phone          VARCHAR    |          |    is_active               BOOLEAN    |
+|    unit_area_sqft          FLOAT      |          | FK created_by_user_id      INTEGER    |--> users.id (SET NULL)
+|    base_rate_per_sqft      FLOAT      |          +---------------------------------------+
+|    negotiated_rate_per_sqft FLOAT     |                    || 1 (CASCADE)       || 1 (RESTRICT)
+|    effective_rate_per_sqft FLOAT      |                    o< 0..N              ||
+|    base_price              FLOAT      |          +---------------------------------------+
+|    discount_amount         FLOAT      |          | payment_plan_milestones               |
+|    plc_amount              FLOAT      |          +---------------------------------------+
+|    parking_charges         FLOAT      |          | PK id                      INTEGER    |
+|    taxable_subtotal        FLOAT      |          | FK template_id             INTEGER    |
+|    gst_percentage          FLOAT      |          |    sequence_order          INTEGER    |
+|    gst_amount              FLOAT      |          |    label                   VARCHAR    |
+|    maintenance_deposit     FLOAT      |          |    percentage              FLOAT      |
+|    total_payable           FLOAT      |          |    construction_stage_name VARCHAR    |
+|    valid_until             DATE       |          |    days_from_booking       INTEGER    |
+|    notes                   TEXT       |          |    notes                   VARCHAR    |
+| FK created_by_user_id      INTEGER    |          +---------------------------------------+
++---------------------------------------+                                         ||
+     || 1 (CASCADE)                                                               ||
+     o< 0..N                                                                      ||
++---------------------------------------+                                         ||
+| unit_payment_schedules                |                                         ||
++---------------------------------------+                                         ||
+| PK id                      INTEGER    |                                         ||
+| FK project_id              INTEGER    |--> projects.id (CASCADE)                ||
+| FK unit_id                 INTEGER    |--> units.id (CASCADE)                   ||
+| FK cost_sheet_id           INTEGER    |                                         ||
+| FK template_id             INTEGER    |>o---------------------------------------'
+|    sequence_order          INTEGER    |
+|    label                   VARCHAR    |
+|    plan_type               VARCHAR    |
+|    percentage              FLOAT      |
+|    amount_due              FLOAT      |
+| FK linked_milestone_id     INTEGER    |--> project_milestones.id (SET NULL)
+|    construction_stage_name VARCHAR    |
+|    days_from_booking       INTEGER    |
+|    target_due_date         DATE       |
+|    status                  VARCHAR    |
+|    notes                   VARCHAR    |
++---------------------------------------+
+     || 1 (CASCADE)
+     o| 0..1 (UQ FK schedule_item_id)
++---------------------------------------+          +---------------------------------------+
+| demand_letters                        |          | buyer_payments                        |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    | 1     0..N PK id                      INTEGER    |
+| UQ demand_number           VARCHAR    | ||-----o<| UQ receipt_number          VARCHAR    |
+| FK project_id              INTEGER    |(SET NULL)| FK project_id              INTEGER    |--> projects.id (CASCADE)
+| FK unit_id                 INTEGER    |          | FK unit_id                 INTEGER    |--> units.id (CASCADE)
+| FK buyer_id                INTEGER    |          | FK buyer_id                INTEGER    |--> buyers.id (SET NULL)
+| UQ FK schedule_item_id     INTEGER    |          | FK demand_letter_id        INTEGER    |
+| FK linked_milestone_id     INTEGER    |          |    payment_date            DATE       |
+|    milestone_label         VARCHAR    |          |    amount_received         FLOAT      |
+|    demand_date             DATE       |          |    payment_mode            VARCHAR    |
+|    due_date                DATE       |          |    reference_number        VARCHAR    |
+|    demand_amount           FLOAT      |          |    bank_name               VARCHAR    |
+|    status                  VARCHAR    |          | FK recorded_by_user_id     INTEGER    |--> users.id (RESTRICT)
+| FK issued_by_user_id       INTEGER    |          |    notes                   TEXT       |
+|    notes                   TEXT       |          +---------------------------------------+
++---------------------------------------+
+
++---------------------------------------+
+| generated_documents                   |
++---------------------------------------+
+| PK  id                     INTEGER    |
+| UQ  document_number        VARCHAR    |
+| FK  project_id             INTEGER    |--> projects.id (CASCADE)
+| UQ* FK unit_id             INTEGER    |--> units.id (CASCADE)
+| FK  buyer_id               INTEGER    |--> buyers.id (RESTRICT)
+| FK  cost_sheet_id          INTEGER    |--> unit_cost_sheets.id (SET NULL)
+| UQ* document_type          VARCHAR    |
+| UQ* version                INTEGER    |
+|     docx_storage_key       VARCHAR    |
+|     pdf_storage_key        VARCHAR    |
+|     bank_name              VARCHAR    |
+|     bank_branch            VARCHAR    |
+|     loan_reference         VARCHAR    |
+|     issue_date             DATE       |
+|     possession_date        DATE       |
+|     override_balance_warning BOOLEAN  |
+|     outstanding_balance_snapshot FLOAT|
+| FK  generated_by_user_id   INTEGER    |--> users.id (RESTRICT)
+|     notes                  TEXT       |
++---------------------------------------+
+  (UQ* on unit_id + document_type + version)
+
+
+[8] CENTRAL NOTIFICATIONS (3-MODE WHATSAPP & SMS)
+----------------------------------------------------------------------------------------------------
+
++---------------------------------------+          +---------------------------------------+
+| notification_rules                    |          | notification_logs                     |
++---------------------------------------+          +---------------------------------------+
+| PK id                      INTEGER    |          | PK id                      INTEGER    |
+| UQ event_key               VARCHAR    |          | FK project_id              INTEGER    |--> projects.id (SET NULL)
+|    title                   VARCHAR    |  (soft   |    event_key               VARCHAR    |
+|    category                VARCHAR    |  event   |    category                VARCHAR    |
+|    audience                VARCHAR    |   ref)   |    channel_mode            VARCHAR    |
+|    description             VARCHAR    | - - - - >|    recipient_name          VARCHAR    |
+|    default_mode            VARCHAR    |          |    recipient_phone         VARCHAR    |
+|    is_enabled              BOOLEAN    |          |    recipient_role          VARCHAR    |
+|    is_financial            BOOLEAN    |          |    message_text            TEXT       |
+|    default_recipient_roles JSON       |          |    whatsapp_url            TEXT       |
+|    whatsapp_template_name  VARCHAR    |          |    status                  VARCHAR    |
+|    sms_dlt_template_id     VARCHAR    |          |    provider_name           VARCHAR    |
+|    message_template        TEXT       |          |    provider_message_id     VARCHAR    |
+|    sort_order              INTEGER    |          |    fallback_used           BOOLEAN    |
++---------------------------------------+          |    fallback_reason         VARCHAR    |
+                                                   |    error_message           VARCHAR    |
+                                                   |    reference_type          VARCHAR    |
+                                                   |    reference_id            INTEGER    |
+                                                   |    is_financial            BOOLEAN    |
+                                                   | FK triggered_by_user_id    INTEGER    |--> users.id (SET NULL)
+                                                   |    resent_from_log_id      INTEGER    |
+                                                   +---------------------------------------+
+
+
+====================================================================================================
+CROSS-DOMAIN INTEGRATION BRIDGES (KEY ARCHITECTURAL LINKS)
+====================================================================================================
+1. Construction -> Contractor Payout Gate:
+   contractor_bills.linked_milestone_id ---> project_milestones.id
+   (Milestone tranche bills cannot be approved until milestone is 100% & Owner-verified)
+
+2. Inventory -> Vendor 3-Way Match Gate:
+   vendor_bills.purchase_order_id ---------> purchase_orders.id
+   vendor_bill_grns.grn_id ----------------> goods_receipt_notes.id
+   (Only VERIFIED GRNs can be billed; billed qty <= verified GRN received qty)
+
+3. Construction -> Buyer Demand Letter Trigger:
+   unit_payment_schedules.linked_milestone_id ---> project_milestones.id
+   demand_letters.schedule_item_id (UQ) ---------> unit_payment_schedules.id
+   (When a Sprint 1 milestone hits 100% & verified, CLP installments trigger unique Demand Letters)
+
+4. Sales + Collections -> Legal Documents:
+   generated_documents links units + buyers + unit_cost_sheets (and pulls buyer_payments at render)
+   to auto-populate .docx & .pdf for Bayana Patra, Allotment, BBA, Bank NOC & Possession Letter.
+====================================================================================================

@@ -1139,7 +1139,7 @@ export function MastersCenterClient({
                   <input
                     type="number"
                     min={0}
-                    step="any"
+                    step="1"
                     value={matReorder}
                     onChange={(e) => setMatReorder(e.target.value)}
                     className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"

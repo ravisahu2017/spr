@@ -1066,8 +1066,9 @@ export function UnitSalesMatrixClient({
                     step="0.01"
                     value={fRate}
                     onChange={(e) => setFRate(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     required
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1080,7 +1081,8 @@ export function UnitSalesMatrixClient({
                     step="0.01"
                     value={fPlc}
                     onChange={(e) => setFPlc(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1093,7 +1095,8 @@ export function UnitSalesMatrixClient({
                     step="0.01"
                     value={fParking}
                     onChange={(e) => setFParking(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
               </div>

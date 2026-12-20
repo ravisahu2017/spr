@@ -640,6 +640,22 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
     },
     {
         "module": "staff",
+        "question": "How do I edit an existing staff member's role, projects, or access?",
+        "answer_summary": "The Owner can update any existing staff member's Role, Assigned Projects, Active status, name/email, or password directly from Staff & Roles without recreating their account.",
+        "steps": [
+            "Open Staff & Roles from the sidebar.",
+            "Find the staff member in the Staff Directory table and click Edit Access on their row.",
+            "Update their Role (Owner / Super Admin, Project Owner, Site Engineer, or Accounts & Sales), tick Assigned Projects if applicable, toggle Active status, or reset Password, then click Save Access Changes.",
+            "Changing role, assigned projects, password, or active status signs out the user's old sessions automatically.",
+        ],
+        "target_roles": [OWNER],
+        "action_label": "Go to Staff & Roles",
+        "action_route": "/users",
+        "keywords": "edit access change role reassign projects update staff password status revoke session",
+        "sort_order": 18,
+    },
+    {
+        "module": "staff",
         "question": "How do I deactivate a staff member who has left?",
         "answer_summary": "Deactivated staff can no longer sign in, while their past logs and records stay intact.",
         "steps": [

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.db.models.user_session import UserSession
@@ -33,3 +33,13 @@ class UserSessionRepository(BaseRepository[UserSession]):
         self.db.add(session)
         self.db.commit()
         return True
+
+    def revoke_all_for_user(self, user_id: int) -> int:
+        stmt = (
+            update(UserSession)
+            .where(UserSession.user_id == user_id, UserSession.revoked.is_(False))
+            .values(revoked=True)
+        )
+        res = self.db.execute(stmt)
+        self.db.commit()
+        return int(res.rowcount or 0)

@@ -3,12 +3,16 @@
 import React, { useState } from "react";
 import {
   AlertCircle,
+  CheckCircle2,
   FolderKanban,
   Loader2,
+  Pencil,
   Plus,
   Send,
+  ShieldCheck,
   UserCheck,
   UserX,
+  X,
 } from "lucide-react";
 import {
   SendNotificationModal,
@@ -18,14 +22,35 @@ import {
   createStaffUser,
   updateStaffUser,
 } from "@/controllers/authController";
-import { ProjectSummary, StaffUser, UserRole } from "@/models/models";
+import {
+  ProjectSummary,
+  StaffUser,
+  UpdateUserPayload,
+  UserRole,
+} from "@/models/models";
 import { ApiError } from "@/utils/api";
 
-const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
-  { value: "owner", label: "Owner / Super Admin" },
-  { value: "project_owner", label: "Project Owner" },
-  { value: "site_engineer", label: "Site Engineer" },
-  { value: "accounts_sales", label: "Accounts & Sales Team" },
+const ROLE_OPTIONS: Array<{ value: UserRole; label: string; hint: string }> = [
+  {
+    value: "owner",
+    label: "Owner / Super Admin",
+    hint: "Full access across all projects, financial margins, Staff & Roles, Master Data, and Notification Rules.",
+  },
+  {
+    value: "project_owner",
+    label: "Project Owner",
+    hint: "Full operational & approval rights strictly on assigned projects. Company settings remain Owner-only.",
+  },
+  {
+    value: "site_engineer",
+    label: "Site Engineer",
+    hint: "Construction progress logs, gate GRNs & material usage only; sales pricing & payouts remain hidden.",
+  },
+  {
+    value: "accounts_sales",
+    label: "Accounts & Sales Team",
+    hint: "Procurement, contractor/vendor ledgers, unit sales matrix, buyer collections & legal documents across projects.",
+  },
 ];
 
 export function UsersDirectoryClient({
@@ -54,6 +79,77 @@ export function UsersDirectoryClient({
   const [savingProjects, setSavingProjects] = useState(false);
   const [notifyPreset, setNotifyPreset] =
     useState<SendNotificationPreset | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Edit Access modal state
+  const [editingUser, setEditingUser] = useState<StaffUser | null>(null);
+  const [editFullName, setEditFullName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editRole, setEditRole] = useState<UserRole>("site_engineer");
+  const [editProjectIds, setEditProjectIds] = useState<number[]>([]);
+  const [editIsActive, setEditIsActive] = useState(true);
+  const [editPassword, setEditPassword] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEditModal = (target: StaffUser) => {
+    setEditingUser(target);
+    setEditFullName(target.full_name);
+    setEditEmail(target.email ?? "");
+    setEditRole(target.role);
+    setEditProjectIds(target.assigned_project_ids ?? []);
+    setEditIsActive(target.is_active);
+    setEditPassword("");
+    setEditError(null);
+  };
+
+  const toggleEditProject = (projectId: number) => {
+    setEditProjectIds((prev) =>
+      prev.includes(projectId)
+        ? prev.filter((id) => id !== projectId)
+        : [...prev, projectId]
+    );
+  };
+
+  const handleSaveEditAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    const isScoped =
+      editRole === "project_owner" || editRole === "site_engineer";
+    if (editRole === "project_owner" && editProjectIds.length === 0) {
+      setEditError(
+        "Assign at least one project when setting role to Project Owner."
+      );
+      return;
+    }
+    setSavingEdit(true);
+    setEditError(null);
+    setSuccessMsg(null);
+    try {
+      const payload: UpdateUserPayload = {
+        full_name: editFullName.trim(),
+        email: editEmail.trim() || null,
+        assigned_project_ids: isScoped ? editProjectIds : [],
+      };
+      if (editingUser.id !== currentUserId) {
+        payload.role = editRole;
+        payload.is_active = editIsActive;
+      }
+      if (editPassword.trim()) {
+        payload.password = editPassword.trim();
+      }
+      const updated = await updateStaffUser(editingUser.id, payload);
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      setSuccessMsg(`Updated access for ${updated.full_name}.`);
+      setEditingUser(null);
+    } catch (err) {
+      setEditError(
+        err instanceof ApiError ? err.message : "Unable to update user access."
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const isProjectScopedRole =
     role === "project_owner" || role === "site_engineer";
@@ -278,6 +374,12 @@ export function UsersDirectoryClient({
 
       <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
         <h2 className="mb-4 text-base font-semibold">Staff Directory</h2>
+        {successMsg && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-spr-success/30 bg-spr-success/10 p-3 text-sm text-spr-success">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
@@ -395,7 +497,15 @@ export function UsersDirectoryClient({
                     </span>
                   </td>
                   <td className="py-3 text-right">
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(u)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                      >
+                        <Pencil className="h-3 w-3 text-spr-accent" />
+                        Edit Access
+                      </button>
                       {canScopeProjects && !isEditingProjects && (
                         <button
                           type="button"
@@ -449,6 +559,205 @@ export function UsersDirectoryClient({
           </table>
         </div>
       </section>
+      {editingUser ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-5 shadow-xl">
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="inline-flex items-center gap-1.5 text-base font-semibold text-spr-text-primary">
+                  <ShieldCheck className="h-4 w-4 text-spr-accent" />
+                  Edit Access — {editingUser.full_name}
+                </h3>
+                <p className="mt-0.5 font-mono text-xs text-spr-text-muted">
+                  Mobile: {editingUser.phone}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1 text-spr-text-secondary hover:text-spr-text-primary"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mb-3 rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-[11px] text-spr-text-secondary">
+              Changing Role, Assigned Projects, Active status, or Password signs
+              out existing sessions for this staff member immediately.
+            </p>
+
+            {editError ? (
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-spr-error/40 bg-spr-error/10 p-3 text-xs text-spr-error">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{editError}</span>
+              </div>
+            ) : null}
+
+            <form onSubmit={handleSaveEditAccess} className="space-y-3.5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={editFullName}
+                    onChange={(e) => setEditFullName(e.target.value)}
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
+                    Email (Optional)
+                  </label>
+                  <input
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    placeholder="name@sprinfra.com"
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
+                  Access Role *
+                </label>
+                <select
+                  disabled={editingUser.id === currentUserId}
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value as UserRole)}
+                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary disabled:opacity-60"
+                >
+                  {ROLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-spr-text-muted">
+                  {editingUser.id === currentUserId
+                    ? "Your own Owner role cannot be changed here (self-lockout guard)."
+                    : ROLE_OPTIONS.find((opt) => opt.value === editRole)?.hint}
+                </p>
+              </div>
+
+              {(editRole === "project_owner" ||
+                editRole === "site_engineer") && (
+                <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-spr-text-primary">
+                      Assigned Projects{" "}
+                      {editRole === "project_owner" ? (
+                        <span className="text-spr-error">(Required)</span>
+                      ) : (
+                        <span className="font-normal text-spr-text-muted">
+                          (Optional — empty = open site access)
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[11px] text-spr-text-muted">
+                      {editProjectIds.length} selected
+                    </span>
+                  </div>
+                  {projects.length === 0 ? (
+                    <p className="mt-1.5 text-xs text-spr-text-muted">
+                      No projects available yet.
+                    </p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {projects.map((proj) => {
+                        const checked = editProjectIds.includes(proj.id);
+                        return (
+                          <label
+                            key={proj.id}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+                              checked
+                                ? "border-spr-accent bg-spr-accent/10 font-medium text-spr-text-primary"
+                                : "border-spr-border bg-spr-surface text-spr-text-secondary hover:bg-spr-elevated"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleEditProject(proj.id)}
+                              className="accent-spr-accent"
+                            />
+                            <span>{proj.name}</span>
+                            <span className="font-mono text-[10px] text-spr-text-muted">
+                              {proj.code}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
+                    Reset Password (Optional)
+                  </label>
+                  <input
+                    type="password"
+                    minLength={6}
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    placeholder="Leave blank to keep current"
+                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <label
+                    className={`flex w-full items-center gap-2 rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs font-medium ${
+                      editingUser.id === currentUserId
+                        ? "opacity-60"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={editingUser.id === currentUserId}
+                      checked={editIsActive}
+                      onChange={(e) => setEditIsActive(e.target.checked)}
+                      className="accent-spr-accent"
+                    />
+                    <span>
+                      {editIsActive ? "Account Active" : "Account Inactive"}
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="rounded-xl border border-spr-border px-3.5 py-2 text-xs font-medium text-spr-text-secondary hover:bg-spr-subtle"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-4 py-2 text-xs font-semibold text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-60"
+                >
+                  {savingEdit && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  Save Access Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
       {notifyPreset ? (
         <SendNotificationModal
           preset={notifyPreset}

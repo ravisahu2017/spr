@@ -1151,8 +1151,9 @@ export function ContractorsManagerClient({
                       required
                       value={woAmount}
                       onChange={(e) => setWoAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Contract Amount ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1170,8 +1171,9 @@ export function ContractorsManagerClient({
                       step="0.5"
                       value={woRetention}
                       onChange={(e) => setWoRetention(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Retention %"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1256,8 +1258,9 @@ export function ContractorsManagerClient({
                       required
                       value={bGross}
                       onChange={(e) => setBGross(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Gross Amount ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1274,8 +1277,9 @@ export function ContractorsManagerClient({
                       step="0.01"
                       value={bAdvanceAdj}
                       onChange={(e) => setBAdvanceAdj(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Advance Adjusted ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1317,8 +1321,9 @@ export function ContractorsManagerClient({
                       required
                       value={pAmount}
                       onChange={(e) => setPAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Amount ₹"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">

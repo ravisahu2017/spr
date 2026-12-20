@@ -141,3 +141,16 @@ This document tracks completed milestones and delivered business capabilities fo
 
 ### `[T4.3]` Strict Official Channel Policy for Customer Communications (`2026-12-17 15:30 IST`)
 - Enforced official-only communication rules for all buyer and prospect messages (Cost Sheets, Token Holds, Bookings, Demand Letters, Payment Receipts, Legal Documents, and custom Sales updates) so customer outreach goes strictly through **Official SPR WhatsApp (+ SMS fallback)** or **Direct SMS**, preventing personal WhatsApp sends to real buyers.
+
+
+---
+
+## Sprint 5: Staff Access & UX Improvements
+
+### `[T5.1]` Edit Access of Existing Staff Accounts (`2026-12-20 21:22 IST`)
+- Added **Edit Access** directly inside **Staff & Roles** (`/users`), allowing the Owner to promote or change any staff member's **Role** (`Owner`, `Project Owner`, `Site Engineer`, `Accounts & Sales`), update their **Assigned Projects**, toggle **Active / Inactive** status, edit name/email, or reset their password without recreating accounts or losing historical records.
+- Automatically enforces at least one active Owner and at least one assigned project for Project Owners, and signs out a staff member's old sessions immediately whenever their role, assigned projects, password, or active status changes.
+
+### `[T5.2]` Cleaner Currency & Quantity Input Controls (`2026-12-20 21:22 IST`)
+- Removed distracting up/down spinner arrows and accidental mouse-wheel value changes on all rupee amount, rate, tax, discount, retention, and payout fields across **Material & GRN**, **Vendors**, **Contractors**, **Unit Sales Matrix**, **Cost Sheets**, and **Buyer Collections**.
+- Updated quantity steppers (**BOQ Estimates**, **Reorder Thresholds**, **PO Quantities**, **Gate GRN Quantities**, **Daily Consumption**, and **Vendor Bill Quantities**) to increment/decrement cleanly by `1` instead of `0.01`.
