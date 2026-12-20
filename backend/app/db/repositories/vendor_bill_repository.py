@@ -1,6 +1,9 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.db.models.goods_receipt_note import GoodsReceiptNote
+from app.db.models.purchase_order import PurchaseOrder
+from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.models.vendor_bill import VendorBill, VendorBillStatus
 from app.db.models.vendor_bill_grn import VendorBillGrn
 from app.db.repositories.base import BaseRepository
@@ -23,8 +26,15 @@ class VendorBillRepository(BaseRepository[VendorBill]):
             select(VendorBill)
             .options(
                 selectinload(VendorBill.vendor),
-                selectinload(VendorBill.purchase_order),
-                selectinload(VendorBill.grn_links).selectinload(VendorBillGrn.grn),
+                selectinload(VendorBill.purchase_order)
+                .selectinload(PurchaseOrder.items)
+                .selectinload(PurchaseOrderItem.material),
+                selectinload(VendorBill.purchase_order).selectinload(
+                    PurchaseOrder.material
+                ),
+                selectinload(VendorBill.grn_links)
+                .selectinload(VendorBillGrn.grn)
+                .selectinload(GoodsReceiptNote.material),
                 selectinload(VendorBill.payments),
             )
             .where(VendorBill.id == bill_id)
@@ -36,8 +46,15 @@ class VendorBillRepository(BaseRepository[VendorBill]):
             select(VendorBill)
             .options(
                 selectinload(VendorBill.vendor),
-                selectinload(VendorBill.purchase_order),
-                selectinload(VendorBill.grn_links).selectinload(VendorBillGrn.grn),
+                selectinload(VendorBill.purchase_order)
+                .selectinload(PurchaseOrder.items)
+                .selectinload(PurchaseOrderItem.material),
+                selectinload(VendorBill.purchase_order).selectinload(
+                    PurchaseOrder.material
+                ),
+                selectinload(VendorBill.grn_links)
+                .selectinload(VendorBillGrn.grn)
+                .selectinload(GoodsReceiptNote.material),
                 selectinload(VendorBill.payments),
             )
             .where(VendorBill.project_id == project_id)

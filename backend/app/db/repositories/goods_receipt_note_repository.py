@@ -37,6 +37,42 @@ class GoodsReceiptNoteRepository(BaseRepository[GoodsReceiptNote]):
         )
         return float(self.db.scalar(stmt) or 0.0)
 
+    def sum_by_material_for_po(self, po_id: int) -> dict[int, float]:
+        stmt = (
+            select(
+                GoodsReceiptNote.material_id,
+                func.coalesce(func.sum(GoodsReceiptNote.received_quantity), 0.0),
+            )
+            .where(
+                GoodsReceiptNote.purchase_order_id == po_id,
+                GoodsReceiptNote.verification_status
+                != GRNVerificationStatus.FLAGGED.value,
+            )
+            .group_by(GoodsReceiptNote.material_id)
+        )
+        return {int(row[0]): float(row[1]) for row in self.db.execute(stmt).all()}
+
+    def sum_by_po_and_material(self, project_id: int) -> dict[int, dict[int, float]]:
+        stmt = (
+            select(
+                GoodsReceiptNote.purchase_order_id,
+                GoodsReceiptNote.material_id,
+                func.coalesce(func.sum(GoodsReceiptNote.received_quantity), 0.0),
+            )
+            .where(
+                GoodsReceiptNote.project_id == project_id,
+                GoodsReceiptNote.purchase_order_id.is_not(None),
+                GoodsReceiptNote.verification_status
+                != GRNVerificationStatus.FLAGGED.value,
+            )
+            .group_by(GoodsReceiptNote.purchase_order_id, GoodsReceiptNote.material_id)
+        )
+        grouped: dict[int, dict[int, float]] = {}
+        for po_id, mat_id, total in self.db.execute(stmt).all():
+            if po_id is not None:
+                grouped.setdefault(int(po_id), {})[int(mat_id)] = float(total)
+        return grouped
+
     def sum_received_for_material(self, project_id: int, material_id: int) -> float:
         stmt = select(func.coalesce(func.sum(GoodsReceiptNote.received_quantity), 0.0)).where(
             GoodsReceiptNote.project_id == project_id,

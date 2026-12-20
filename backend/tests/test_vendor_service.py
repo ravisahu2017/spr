@@ -11,6 +11,7 @@ from app.db.models.goods_receipt_note import GoodsReceiptNote, GRNVerificationSt
 from app.db.models.material import Material
 from app.db.models.project import Project, ProjectStatus
 from app.db.models.purchase_order import POStatus, PurchaseOrder
+from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.models.user import User, UserRole
 from app.db.models.vendor_bill import VendorBill, VendorBillStatus, VendorBillType
 from app.db.models.vendor_bill_grn import VendorBillGrn
@@ -427,3 +428,113 @@ def test_vendor_endpoints_block_site_engineer() -> None:
         assert client.get("/api/v1/vendors/projects/1").status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_multi_item_po_vendor_board_computes_per_material_rates_and_totals() -> None:
+    mock_db = MagicMock()
+    service = VendorService(mock_db)
+    service.projects = MagicMock()
+    service.vendors = MagicMock()
+    service.pos = MagicMock()
+    service.grns = MagicMock()
+    service.bills = MagicMock()
+    service.payments = MagicMock()
+
+    service.projects.get.return_value = _project()
+    supplier = _supplier()
+    mat_cem = _material()
+    mat_stl = Material(
+        id=2,
+        code="MAT-TMT-12",
+        name="TMT Steel 12mm",
+        category="Steel",
+        unit="MT",
+        default_reorder_level=5.0,
+        is_active=True,
+    )
+    multi_po = PurchaseOrder(
+        id=30,
+        po_number="PO-SPR-IH-0030",
+        project_id=1,
+        material_id=mat_cem.id,
+        vendor_id=supplier.id,
+        vendor_name=supplier.name,
+        ordered_quantity=105.0,
+        unit_rate=390.0,
+        status=POStatus.PARTIALLY_RECEIVED.value,
+        created_by_user_id=1,
+        material=mat_cem,
+        vendor=supplier,
+        created_at=datetime.now(timezone.utc),
+    )
+    multi_po.items = [
+        PurchaseOrderItem(
+            id=101,
+            purchase_order_id=30,
+            material_id=mat_cem.id,
+            ordered_quantity=100.0,
+            unit_rate=390.0,
+            material=mat_cem,
+        ),
+        PurchaseOrderItem(
+            id=102,
+            purchase_order_id=30,
+            material_id=mat_stl.id,
+            ordered_quantity=5.0,
+            unit_rate=55000.0,
+            material=mat_stl,
+        ),
+    ]
+    grn_cem = GoodsReceiptNote(
+        id=31,
+        grn_number="GRN-SPR-IH-0031",
+        project_id=1,
+        purchase_order_id=30,
+        material_id=mat_cem.id,
+        received_quantity=50.0,
+        challan_number="CH-31",
+        challan_photo_storage_key="k1",
+        challan_photo_filename="c1.jpg",
+        challan_photo_content_type="image/jpeg",
+        received_by_user_id=3,
+        received_at=datetime.now(timezone.utc),
+        verification_status=GRNVerificationStatus.VERIFIED.value,
+        material=mat_cem,
+        purchase_order=multi_po,
+    )
+    grn_stl = GoodsReceiptNote(
+        id=32,
+        grn_number="GRN-SPR-IH-0032",
+        project_id=1,
+        purchase_order_id=30,
+        material_id=mat_stl.id,
+        received_quantity=2.0,
+        challan_number="CH-32",
+        challan_photo_storage_key="k2",
+        challan_photo_filename="c2.jpg",
+        challan_photo_content_type="image/jpeg",
+        received_by_user_id=3,
+        received_at=datetime.now(timezone.utc),
+        verification_status=GRNVerificationStatus.VERIFIED.value,
+        material=mat_stl,
+        purchase_order=multi_po,
+    )
+
+    service.vendors.list_vendors.return_value = [supplier]
+    service.pos.list_for_project.return_value = [multi_po]
+    service.grns.list_for_project.return_value = [grn_cem, grn_stl]
+    service.grns.sum_by_po_and_material.return_value = {30: {1: 50.0, 2: 2.0}}
+    service.bills.list_for_project.return_value = []
+    service.bills.sum_billed_qty_by_grn.return_value = {}
+    service.payments.list_for_project.return_value = []
+
+    board = service.get_project_vendor_board(1, _user(UserRole.OWNER))
+    # 100*390 + 5*55000 = 39000 + 275000 = 314000
+    assert board.total_po_value == 314000.0
+    # 50*390 + 2*55000 = 19500 + 110000 = 129500
+    assert board.total_verified_grn_value == 129500.0
+    rates_by_grn = {g.grn_id: g.po_unit_rate for g in board.eligible_grns}
+    assert rates_by_grn[31] == 390.0
+    assert rates_by_grn[32] == 55000.0
+    assert board.purchase_orders[0].total_amount == 314000.0
+    assert len(board.purchase_orders[0].items) == 2

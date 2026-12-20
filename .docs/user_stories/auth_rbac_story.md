@@ -49,3 +49,17 @@ Primary Roles: **Owner / Super Admin**, **Project Owner**, **Site Engineer**, **
 - **Edit Access UI (`/users`):** Every staff row in the Staff Directory includes an **Edit Access** action (Owner-only) opening an editor pre-populated with current Name, Mobile, Email, Role, Assigned Projects, Active status, and an optional Password reset field.
 - **Role-Based Project Scoping:** Switching a user to `Project Owner` requires selecting at least one assigned project; `Site Engineer` allows optional project scoping; `Owner` and `Accounts & Sales` grant company-wide access (`assigned_project_ids` cleared/ignored).
 - **Guardrails & Session Sync:** Owner cannot demote or deactivate their own account (`self-lockout guard`) or leave zero active Owners. When a user's Role, Assigned Projects, Active status, or Password changes, active `UserSession` records for that user are revoked/refreshed so stale permissions do not persist.
+
+---
+
+### `AUTH-7`: Project Owner Role Scoped to Assigned Projects (`[T4.2]`)
+**As an** Owner / Super Admin,  
+**I want** a `Project Owner` role that holds operational approval and verification authority (verifying 100% milestones, approving contractor/vendor bills, cancelling bookings, overriding possession balance warnings, managing sales/collections/documents) strictly limited to their assigned projects,  
+**So that** project heads can manage their assigned sites independently without accessing other developments or system-wide admin settings (`/users`, `/masters`, `/notifications` rules).
+
+---
+
+### `AUTH-8`: Delegated Project Setup & Guarded Staff Management for Accounts & Sales (`[T5.3]`)
+**As an** Owner / Super Admin,  
+**I want** `Accounts & Sales` staff to be able to create/edit Projects & Building Floors and onboard/manage non-Owner staff (`Site Engineer`, `Project Owner`, `Accounts & Sales`) in **Staff & Roles** (`/users`), while strictly blocking them from creating, promoting anyone to, editing, or deactivating `Owner` accounts,  
+**So that** routine project setup and team onboarding don't bottleneck on the Owner while preserving absolute protection over `Owner` admin accounts.

@@ -154,3 +154,8 @@ This document tracks completed milestones and delivered business capabilities fo
 ### `[T5.2]` Cleaner Currency & Quantity Input Controls (`2026-12-20 21:22 IST`)
 - Removed distracting up/down spinner arrows and accidental mouse-wheel value changes on all rupee amount, rate, tax, discount, retention, and payout fields across **Material & GRN**, **Vendors**, **Contractors**, **Unit Sales Matrix**, **Cost Sheets**, and **Buyer Collections**.
 - Updated quantity steppers (**BOQ Estimates**, **Reorder Thresholds**, **PO Quantities**, **Gate GRN Quantities**, **Daily Consumption**, and **Vendor Bill Quantities**) to increment/decrement cleanly by `1` instead of `0.01`.
+
+### `[T5.4]` Multi-Item Purchase Orders (`2026-12-20 22:30 IST`)
+- Upgraded **Raise PO** in **Material & GRN** (`/inventory`) so procurement teams can include multiple materials in a single **Purchase Order** with per-item quantities, unit rates, subtotals, and a live PO Grand Total.
+- Updated **Gate GRN** receiving so selecting a multi-item PO automatically filters the material selector to only the materials ordered on that PO, tracks received vs. ordered quantities per line item, and marks the PO as **Received** only when every line item is fulfilled.
+- Connected multi-item POs seamlessly with **Vendors** (`/vendors`) 3-way matched billing and the **Payables Ledger** so vendor invoices automatically pick up each material's exact PO rate and calculate supplier payables accurately while keeping rates hidden from Site Engineers.

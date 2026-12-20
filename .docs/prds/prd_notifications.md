@@ -17,6 +17,8 @@ with Owner-managed per-event rules, a central delivery audit log (`notification_
 - `NOTIF-6`: Non-Blocking Dispatch, Delivery Audit Log & Resend (see [notifications_story.md](../user_stories/notifications_story.md))
 - `NOTIF-7`: Scheduled Reminders & Daily Owner Digest (see [notifications_story.md](../user_stories/notifications_story.md))
 - `NOTIF-8`: Strict RBAC & Confidentiality on Notification Logs & Settings (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-9`: Internal Recipient Role Targeting with Owner Fallback (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-10`: Strict Official-Only Channel Policy for Customer Communications (see [notifications_story.md](../user_stories/notifications_story.md))
 
 **Acceptance Criteria:**
 
@@ -60,3 +62,15 @@ with Owner-managed per-event rules, a central delivery audit log (`notification_
    - When they query notification logs or settings endpoints
    - Then financial/sales/buyer/payout notification logs are excluded (or `/notifications` settings return `403 Forbidden`), and only `Owner` can mutate `notification_rules` or provider settings
    - And Mobile OTP login is not implemented.
+
+8. **Internal Recipient Role Targeting & Project Owner Fallback (`[T4.2]`)**
+   - Given an internal team notification rule or 1-click internal send targets `project_owner` (or any combination of `owner`, `accounts_sales`, `project_owner`, `site_engineer`)
+   - When resolving recipients for a project
+   - Then active `Project Owner` users assigned to that project receive the message
+   - And if no active `Project Owner` is assigned to that project, the resolver automatically falls back to the primary active `Owner` account.
+
+9. **Strict Official-Only Channel Policy for Customer (`buyer`) Messages (`[T4.3]`)**
+   - Given a notification rule, dispatch, or resend targets a `buyer`-audience event (Cost Sheets, Token Holds, Bookings, Demand Letters, Payment Receipts, Legal Documents, or `customer_sales_update`)
+   - When a caller attempts to configure or dispatch it using `user_whatsapp` (Portal User's Personal WhatsApp)
+   - Then the backend rejects the request with `400 Bad Request`
+   - And the frontend hides `Portal User's WhatsApp` / `My WhatsApp` on customer rules, send modals, and customer audit logs, permitting only `spr_whatsapp_with_sms_fallback` or `sms`.

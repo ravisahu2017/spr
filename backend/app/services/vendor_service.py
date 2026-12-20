@@ -35,7 +35,11 @@ from app.services.contractor_service import (
     build_directory_party,
 )
 from app.services.master_service import MasterService
-from app.services.inventory_service import to_po_response
+from app.services.inventory_service import (
+    _po_effective_items,
+    _po_material_rate,
+    to_po_response,
+)
 from app.services.project_service import ProjectService
 from app.services.rbac_service import RBACService
 
@@ -57,7 +61,24 @@ def to_vendor_bill_response(bill: VendorBill, today: date | None = None) -> Vend
     paid = round(sum(p.amount_paid for p in (bill.payments or [])), 2)
     balance = round(max(0.0, bill.net_payable - paid), 2)
     po = bill.purchase_order
-    mat = po.material if po else None
+    linked_mats = list(
+        dict.fromkeys(
+            (link.grn.material.name, link.grn.material.unit)
+            for link in (bill.grn_links or [])
+            if link.grn and link.grn.material
+        )
+    )
+    if linked_mats:
+        material_name = ", ".join(name for name, _ in linked_mats)
+        material_unit = linked_mats[0][1] if len(linked_mats) == 1 else ""
+    elif po and po.items:
+        po_mats = [item.material for item in po.items if item.material]
+        material_name = ", ".join(m.name for m in po_mats) if po_mats else ""
+        material_unit = po_mats[0].unit if len(po_mats) == 1 else ""
+    else:
+        mat = po.material if po else None
+        material_name = mat.name if mat else ""
+        material_unit = mat.unit if mat else ""
     grn_links = [
         VendorBillGrnAllocationResponse(
             grn_id=link.grn_id,
@@ -81,8 +102,8 @@ def to_vendor_bill_response(bill: VendorBill, today: date | None = None) -> Vend
         vendor_name=bill.vendor.name if bill.vendor else "",
         purchase_order_id=bill.purchase_order_id,
         po_number=po.po_number if po else "",
-        material_name=mat.name if mat else "",
-        material_unit=mat.unit if mat else "",
+        material_name=material_name,
+        material_unit=material_unit,
         bill_type=VendorBillType(bill.bill_type),
         vendor_invoice_number=bill.vendor_invoice_number,
         bill_date=bill.bill_date,
@@ -500,7 +521,9 @@ class VendorService:
                 continue
             if not (po.vendor and po.vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value):
                 continue
-            po_val = round(po.ordered_quantity * po.unit_rate, 2)
+            po_val = round(
+                sum(qty * rate for _, _, qty, rate, _ in _po_effective_items(po)), 2
+            )
             total_po_value = round(total_po_value + po_val, 2)
             active_pos_count += 1
             row = ensure_supplier_row(po.vendor)
@@ -508,6 +531,8 @@ class VendorService:
 
         eligible_grns: list[EligibleGrnForBillingResponse] = []
         total_verified_grn_value = 0.0
+        raw_po_rec = self.grns.sum_by_po_and_material(project_id)
+        received_by_po_mat = raw_po_rec if isinstance(raw_po_rec, dict) else {}
 
         for grn in grns:
             if grn.purchase_order_id is None:
@@ -517,13 +542,14 @@ class VendorService:
                 continue
             already_billed = billed_by_grn.get(grn.id, 0.0)
             remaining_qty = round(max(0.0, grn.received_quantity - already_billed), 3)
+            po_rate = _po_material_rate(linked_po, grn.material_id)
 
             if (
                 grn.verification_status == GRNVerificationStatus.VERIFIED.value
                 and linked_po.vendor
                 and linked_po.vendor.vendor_type == VendorType.MATERIAL_SUPPLIER.value
             ):
-                grn_val = round(grn.received_quantity * linked_po.unit_rate, 2)
+                grn_val = round(grn.received_quantity * po_rate, 2)
                 total_verified_grn_value = round(total_verified_grn_value + grn_val, 2)
                 row = ensure_supplier_row(linked_po.vendor)
                 row["verified_grn_value"] = round(
@@ -548,7 +574,7 @@ class VendorService:
                     received_quantity=grn.received_quantity,
                     already_billed_quantity=already_billed,
                     remaining_billable_quantity=remaining_qty,
-                    po_unit_rate=linked_po.unit_rate,
+                    po_unit_rate=po_rate,
                 )
             )
 
@@ -618,7 +644,12 @@ class VendorService:
             ),
             overdue_bills_count=sum(1 for b in bill_responses if b.is_overdue),
             vendor_ledger=vendor_ledger,
-            purchase_orders=[to_po_response(po, include_rates=True) for po in pos],
+            purchase_orders=[
+                to_po_response(
+                    po, include_rates=True, received_by_material=received_by_po_mat.get(po.id)
+                )
+                for po in pos
+            ],
             eligible_grns=eligible_grns,
             bills=bill_responses,
             payments=[to_vendor_payment_response(p) for p in payments],

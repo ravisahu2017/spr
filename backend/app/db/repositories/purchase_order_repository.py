@@ -2,6 +2,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.models.purchase_order import PurchaseOrder
+from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.repositories.base import BaseRepository
 
 
@@ -24,6 +25,9 @@ class PurchaseOrderRepository(BaseRepository[PurchaseOrder]):
                 selectinload(PurchaseOrder.material),
                 selectinload(PurchaseOrder.vendor),
                 selectinload(PurchaseOrder.created_by),
+                selectinload(PurchaseOrder.items).selectinload(
+                    PurchaseOrderItem.material
+                ),
             )
             .where(PurchaseOrder.id == po_id)
         )
@@ -36,6 +40,9 @@ class PurchaseOrderRepository(BaseRepository[PurchaseOrder]):
                 selectinload(PurchaseOrder.material),
                 selectinload(PurchaseOrder.vendor),
                 selectinload(PurchaseOrder.created_by),
+                selectinload(PurchaseOrder.items).selectinload(
+                    PurchaseOrderItem.material
+                ),
             )
             .where(PurchaseOrder.project_id == project_id)
             .order_by(PurchaseOrder.id.desc())

@@ -6,6 +6,7 @@ from app.db.models.goods_receipt_note import GoodsReceiptNote
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.purchase_order import PurchaseOrder
+from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.repositories.base import BaseRepository
 
 
@@ -39,7 +40,13 @@ class MaterialRepository(BaseRepository[Material]):
 
     def count_references(self, material_id: int) -> int:
         total = 0
-        for model in (BOQBudget, PurchaseOrder, GoodsReceiptNote, MaterialConsumption):
+        for model in (
+            BOQBudget,
+            PurchaseOrder,
+            PurchaseOrderItem,
+            GoodsReceiptNote,
+            MaterialConsumption,
+        ):
             total += int(
                 self.db.scalar(
                     select(func.count(model.id)).where(model.material_id == material_id)

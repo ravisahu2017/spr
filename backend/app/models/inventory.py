@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.purchase_order import POStatus
@@ -47,19 +47,68 @@ class BOQBudgetUpsertRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=255)
 
 
-class PurchaseOrderCreateRequest(BaseModel):
-    """Payload for Accounts/Owner to raise a supplier Purchase Order."""
+class PurchaseOrderItemCreateRequest(BaseModel):
+    """Single material line item inside a Purchase Order creation request."""
 
     material_id: int
-    vendor_id: int
     ordered_quantity: float = Field(gt=0)
+    unit_rate: float = Field(default=0.0, ge=0)
+
+
+class PurchaseOrderCreateRequest(BaseModel):
+    """Payload for Accounts/Owner to raise a single- or multi-item supplier Purchase Order."""
+
+    vendor_id: int
+    items: list[PurchaseOrderItemCreateRequest] = Field(default_factory=list)
+    material_id: int | None = None
+    ordered_quantity: float | None = Field(default=None, gt=0)
     unit_rate: float = Field(default=0.0, ge=0)
     expected_delivery_date: date | None = None
     notes: str | None = Field(default=None, max_length=1000)
 
+    @model_validator(mode="after")
+    def _normalize_and_validate_items(self) -> "PurchaseOrderCreateRequest":
+        if not self.items:
+            if self.material_id is None or self.ordered_quantity is None:
+                raise ValueError(
+                    "Provide at least one PO line item (items[] or material_id and ordered_quantity)."
+                )
+            self.items = [
+                PurchaseOrderItemCreateRequest(
+                    material_id=self.material_id,
+                    ordered_quantity=self.ordered_quantity,
+                    unit_rate=self.unit_rate,
+                )
+            ]
+        seen_materials: set[int] = set()
+        for item in self.items:
+            if item.material_id in seen_materials:
+                raise ValueError(
+                    "Duplicate material in Purchase Order line items. Combine quantities onto a single line."
+                )
+            seen_materials.add(item.material_id)
+
+        self.material_id = self.items[0].material_id
+        self.ordered_quantity = round(sum(i.ordered_quantity for i in self.items), 3)
+        self.unit_rate = self.items[0].unit_rate
+        return self
+
+
+class PurchaseOrderItemResponse(BaseModel):
+    """Serialized line item inside a Purchase Order (rates hidden from Site Engineers)."""
+
+    id: int
+    material_id: int
+    material_name: str
+    material_unit: str
+    ordered_quantity: float
+    received_quantity: float = 0.0
+    unit_rate: float | None = None
+    line_total: float | None = None
+
 
 class PurchaseOrderResponse(BaseModel):
-    """Serialized Purchase Order (unit_rate hidden from Site Engineers)."""
+    """Serialized Purchase Order (unit_rate & totals hidden from Site Engineers)."""
 
     id: int
     po_number: str
@@ -71,6 +120,8 @@ class PurchaseOrderResponse(BaseModel):
     vendor_name: str
     ordered_quantity: float
     unit_rate: float | None = None
+    total_amount: float | None = None
+    items: list[PurchaseOrderItemResponse] = Field(default_factory=list)
     expected_delivery_date: date | None = None
     status: POStatus
     created_by_name: str

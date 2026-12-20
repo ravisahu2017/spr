@@ -51,3 +51,10 @@ Primary Roles: **Owner / Super Admin**, **Site Engineer** (GRN & Consumption; no
 **As an** Owner or Accounts & Sales team member,  
 **I want** automatic Low Stock and BOQ Overrun alerts surfaced on the inventory board and Owner Dashboard,  
 **So that** procurement reorders happen before site work stalls and excess consumption is investigated promptly.
+
+---
+
+### `INV-8`: Multi-Item Purchase Orders & Line-Level Fulfillment (`[T5.4]`)
+**As an** Owner, Project Owner, or Accounts & Sales team member,  
+**I want** to add multiple material line items (each with its own material, ordered quantity, and unit rate) inside a single Purchase Order—and have Gate GRN recording, PO status (`ordered` / `partially_received` / `received`), 3-way matched Vendor Billing, and Payables totals track accurately per line item while still hiding rates and totals from `Site Engineer`,  
+**So that** a single supplier order for Cement + Steel + Aggregates does not require raising separate POs.

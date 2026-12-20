@@ -16,6 +16,7 @@ import {
   Search,
   Send,
   ShoppingCart,
+  Trash2,
   TrendingDown,
   Truck,
   X,
@@ -100,6 +101,7 @@ export function InventoryManagerClient({
 }) {
   const { activeProjectId } = useActiveProject();
   const lastProjectIdRef = useRef<number>(initialBoard?.project_id ?? 0);
+  const poItemsEndRef = useRef<HTMLDivElement | null>(null);
   const [board, setBoard] = useState<ProjectInventoryBoard | null>(
     initialBoard
   );
@@ -131,8 +133,21 @@ export function InventoryManagerClient({
   const [vendorId, setVendorId] = useState(() =>
     String(suppliers.find((s) => s.is_active)?.id ?? "")
   );
-  const [orderedQty, setOrderedQty] = useState("200");
-  const [unitRate, setUnitRate] = useState("390");
+  const [poItems, setPoItems] = useState<
+    Array<{
+      rowId: string;
+      materialId: string;
+      orderedQty: string;
+      unitRate: string;
+    }>
+  >(() => [
+    {
+      rowId: "row-1",
+      materialId: String(materials[0]?.id ?? ""),
+      orderedQty: "200",
+      unitRate: "390",
+    },
+  ]);
   const [expectedDate, setExpectedDate] = useState("");
   const [poId, setPoId] = useState("");
   const [receivedQty, setReceivedQty] = useState("200");
@@ -202,12 +217,84 @@ export function InventoryManagerClient({
     void handleSelectProject(activeProjectId);
   }, [activeProjectId, handleSelectProject]);
 
+  useEffect(() => {
+    if (!modalMode) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [modalMode]);
+
   const openModal = (mode: "boq" | "po" | "grn" | "consumption") => {
     setModalError(null);
     setNotes("");
     setChallanFile(null);
+    if (mode === "po") {
+      setPoItems([
+        {
+          rowId: `row-${Date.now()}`,
+          materialId: String(materials[0]?.id ?? ""),
+          orderedQty: "200",
+          unitRate: "390",
+        },
+      ]);
+      setExpectedDate("");
+    }
+    if (mode === "grn") {
+      setPoId("");
+      setMatId(String(materials[0]?.id ?? ""));
+    }
     setModalMode(mode);
   };
+
+  const addPoRow = () => {
+    const usedIds = new Set(poItems.map((r) => r.materialId));
+    const nextMat =
+      materials.find((m) => !usedIds.has(String(m.id))) ?? materials[0];
+    setPoItems((prev) => [
+      ...prev,
+      {
+        rowId: `row-${Date.now()}-${prev.length + 1}`,
+        materialId: String(nextMat?.id ?? ""),
+        orderedQty: "100",
+        unitRate: "0",
+      },
+    ]);
+    requestAnimationFrame(() => {
+      poItemsEndRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    });
+  };
+
+  const removePoRow = (rowId: string) => {
+    setPoItems((prev) =>
+      prev.length > 1 ? prev.filter((r) => r.rowId !== rowId) : prev
+    );
+  };
+
+  const updatePoRow = (
+    rowId: string,
+    patch: Partial<{
+      materialId: string;
+      orderedQty: string;
+      unitRate: string;
+    }>
+  ) => {
+    setPoItems((prev) =>
+      prev.map((r) => (r.rowId === rowId ? { ...r, ...patch } : r))
+    );
+  };
+
+  const poGrandTotal = useMemo(() => {
+    return poItems.reduce(
+      (sum, r) =>
+        sum + (Number(r.orderedQty) || 0) * (Number(r.unitRate) || 0),
+      0
+    );
+  }, [poItems]);
 
   const handleBoqSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,14 +325,27 @@ export function InventoryManagerClient({
       setModalError("Select an active Vendor from the Vendors directory first.");
       return;
     }
+    if (poItems.length === 0) {
+      setModalError("Add at least one material line item.");
+      return;
+    }
+    const chosenMatIds = poItems.map((r) => Number(r.materialId));
+    if (new Set(chosenMatIds).size !== chosenMatIds.length) {
+      setModalError(
+        "Duplicate material found in line items. Combine quantities on one line."
+      );
+      return;
+    }
     setSaving(true);
     setModalError(null);
     try {
       await createPurchaseOrder(board.project_id, {
-        material_id: Number(matId),
         vendor_id: Number(vendorId),
-        ordered_quantity: Number(orderedQty),
-        unit_rate: Number(unitRate) || 0,
+        items: poItems.map((r) => ({
+          material_id: Number(r.materialId),
+          ordered_quantity: Number(r.orderedQty),
+          unit_rate: Number(r.unitRate) || 0,
+        })),
         expected_delivery_date: expectedDate || null,
         notes: notes || null,
       });
@@ -626,23 +726,83 @@ export function InventoryManagerClient({
                   {board.purchase_orders.map((po) => {
                     const badge = PO_BADGE[po.status];
                     const sup = suppliers.find((s) => s.id === po.vendor_id);
+                    const lines =
+                      po.items && po.items.length > 0
+                        ? po.items
+                        : [
+                            {
+                              id: po.id,
+                              material_id: po.material_id,
+                              material_name: po.material_name,
+                              material_unit: po.material_unit,
+                              ordered_quantity: po.ordered_quantity,
+                              received_quantity: 0,
+                              unit_rate: po.unit_rate,
+                              line_total:
+                                po.unit_rate !== null
+                                  ? po.ordered_quantity * po.unit_rate
+                                  : null,
+                            },
+                          ];
+                    const itemSummary = lines
+                      .map(
+                        (li) =>
+                          `${li.material_name} - ${li.ordered_quantity} ${li.material_unit}`
+                      )
+                      .join(", ");
                     return (
-                      <tr key={po.id}>
+                      <tr key={po.id} className="align-top">
                         <td className="py-3 pr-4 font-mono text-xs font-semibold">
                           {po.po_number}
+                          {lines.length > 1 && (
+                            <span className="mt-1 block text-[10px] font-normal text-spr-text-muted">
+                              {lines.length} items
+                            </span>
+                          )}
                         </td>
-                        <td className="py-3 pr-4">{po.material_name}</td>
+                        <td className="py-3 pr-4">
+                          <div className="space-y-1">
+                            {lines.map((li) => (
+                              <div key={li.id} className="text-xs font-medium">
+                                {li.material_name}
+                              </div>
+                            ))}
+                          </div>
+                        </td>
                         <td className="py-3 pr-4 text-spr-text-secondary">
                           {po.vendor_name}
                         </td>
                         <td className="py-3 pr-4 font-mono text-xs">
-                          {po.ordered_quantity} {po.material_unit}
+                          <div className="space-y-1">
+                            {lines.map((li) => (
+                              <div key={li.id}>
+                                {li.ordered_quantity} {li.material_unit}
+                                {li.received_quantity > 0 && (
+                                  <span className="ml-1 text-[10px] text-spr-text-muted">
+                                    (Rec: {li.received_quantity})
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
                         </td>
                         {showRates && (
                           <td className="py-3 pr-4 font-mono text-xs">
-                            {po.unit_rate !== null
-                              ? `₹${po.unit_rate.toLocaleString("en-IN")}`
-                              : "-"}
+                            <div className="space-y-1">
+                              {lines.map((li) => (
+                                <div key={li.id}>
+                                  {li.unit_rate !== null
+                                    ? `₹${li.unit_rate.toLocaleString("en-IN")}`
+                                    : "-"}
+                                </div>
+                              ))}
+                              {po.total_amount !== null && lines.length > 1 && (
+                                <div className="border-t border-spr-border/60 pt-1 text-[11px] font-semibold text-spr-text-primary">
+                                  Total: ₹
+                                  {po.total_amount.toLocaleString("en-IN")}
+                                </div>
+                              )}
+                            </div>
                           </td>
                         )}
                         <td className="py-3 pr-4">
@@ -666,7 +826,7 @@ export function InventoryManagerClient({
                                 recipientRole: "vendor",
                                 referenceType: "purchase_order",
                                 referenceId: po.id,
-                                initialMessage: `SPR Infra Homes PO ${po.po_number} (${board.project_name}): ${po.material_name} - ${po.ordered_quantity} ${po.material_unit}.${po.expected_delivery_date ? ` Expected delivery: ${po.expected_delivery_date}.` : ""}`,
+                                initialMessage: `SPR Infra Homes PO ${po.po_number} (${board.project_name}): ${itemSummary}.${po.expected_delivery_date ? ` Expected delivery: ${po.expected_delivery_date}.` : ""}`,
                               })
                             }
                             className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
@@ -863,9 +1023,13 @@ export function InventoryManagerClient({
       {/* Action Modals */}
       {modalMode && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
-          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
+          <div
+            className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-spr-border bg-spr-surface shadow-xl sm:max-h-[88dvh] sm:rounded-2xl ${
+              modalMode === "po" ? "sm:max-w-2xl" : "sm:max-w-lg"
+            }`}
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-spr-border px-4 py-3.5 sm:px-6 sm:py-4">
+              <h2 className="text-base font-semibold sm:text-lg">
                 {modalMode === "boq"
                   ? "Set BOQ Material Budget"
                   : modalMode === "po"
@@ -885,14 +1049,15 @@ export function InventoryManagerClient({
             </div>
 
             {modalError && (
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
+              <div className="mx-4 mt-3 flex shrink-0 items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error sm:mx-6">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{modalError}</span>
               </div>
             )}
 
             {modalMode === "boq" && (
-              <form onSubmit={handleBoqSubmit} className="mt-4 space-y-3">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+                <form onSubmit={handleBoqSubmit} className="space-y-3">
                 <select
                   value={matId}
                   onChange={(e) => setMatId(e.target.value)}
@@ -965,106 +1130,211 @@ export function InventoryManagerClient({
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   Save BOQ Budget
                 </button>
-              </form>
+                </form>
+              </div>
             )}
 
             {modalMode === "po" && (
-              <form onSubmit={handlePoSubmit} className="mt-4 space-y-3">
-                <select
-                  value={matId}
-                  onChange={(e) => setMatId(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                >
-                  {materials.map((m) => (
-                    <option key={m.id} value={String(m.id)}>
-                      {m.name} ({m.unit})
-                    </option>
-                  ))}
-                </select>
-                <div className="space-y-1">
-                  <select
-                    required
-                    value={vendorId}
-                    onChange={(e) => setVendorId(e.target.value)}
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  >
-                    <option value="">Select Material Vendor</option>
-                    {activeSuppliers.map((s) => (
-                      <option key={s.id} value={String(s.id)}>
-                        {s.name}
-                        {s.supplied_categories ? ` · ${s.supplied_categories}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                  {activeSuppliers.length === 0 && (
-                    <p className="text-xs text-spr-warning">
-                      No active material suppliers found. Add one in the Vendors tab first.
-                    </p>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2">
+              <form
+                onSubmit={handlePoSubmit}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              >
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Order Qty *
+                      Material Vendor *
                     </label>
-                    <input
-                      type="number"
-                      min={1}
-                      step="1"
+                    <select
                       required
-                      value={orderedQty}
-                      onChange={(e) => setOrderedQty(e.target.value)}
-                      placeholder="Qty"
+                      value={vendorId}
+                      onChange={(e) => setVendorId(e.target.value)}
                       className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                    />
+                    >
+                      <option value="">Select Material Vendor</option>
+                      {activeSuppliers.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          {s.name}
+                          {s.supplied_categories
+                            ? ` · ${s.supplied_categories}`
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                    {activeSuppliers.length === 0 && (
+                      <p className="text-xs text-spr-warning">
+                        No active material suppliers found. Add one in the
+                        Vendors tab first.
+                      </p>
+                    )}
                   </div>
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Unit Rate (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={unitRate}
-                      onChange={(e) => setUnitRate(e.target.value)}
-                      onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Rate ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                    />
+
+                  <div className="rounded-xl border border-spr-border bg-spr-page/50">
+                    <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-xl border-b border-spr-border bg-spr-elevated/95 px-3 py-2 backdrop-blur-sm">
+                      <span className="text-xs font-semibold text-spr-text-primary">
+                        PO Line Items ({poItems.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={addPoRow}
+                        className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-accent hover:bg-spr-elevated"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add Item
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5 p-3">
+                      {poItems.map((row, idx) => {
+                        const lineVal =
+                          (Number(row.orderedQty) || 0) *
+                          (Number(row.unitRate) || 0);
+                        return (
+                          <div
+                            key={row.rowId}
+                            className="space-y-2 rounded-xl border border-spr-border bg-spr-surface p-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-medium text-spr-text-muted">
+                                Item #{idx + 1}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-spr-text-secondary">
+                                  ₹{lineVal.toLocaleString("en-IN")}
+                                </span>
+                                {poItems.length > 1 && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove item ${idx + 1}`}
+                                    onClick={() => removePoRow(row.rowId)}
+                                    className="rounded-md border border-spr-error/30 bg-spr-error/10 p-1 text-spr-error hover:bg-spr-error/20"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                              <div className="space-y-1 sm:col-span-6">
+                                <label className="block text-[11px] font-medium text-spr-text-secondary sm:sr-only">
+                                  Material
+                                </label>
+                                <select
+                                  value={row.materialId}
+                                  onChange={(e) =>
+                                    updatePoRow(row.rowId, {
+                                      materialId: e.target.value,
+                                    })
+                                  }
+                                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
+                                >
+                                  {materials.map((m) => (
+                                    <option key={m.id} value={String(m.id)}>
+                                      {m.name} ({m.unit})
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 sm:col-span-6">
+                                <div className="space-y-1">
+                                  <label className="block text-[11px] font-medium text-spr-text-secondary">
+                                    Order Qty *
+                                  </label>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    step="1"
+                                    required
+                                    value={row.orderedQty}
+                                    onChange={(e) =>
+                                      updatePoRow(row.rowId, {
+                                        orderedQty: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Qty"
+                                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="block text-[11px] font-medium text-spr-text-secondary">
+                                    Unit Rate (₹)
+                                  </label>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={row.unitRate}
+                                    onChange={(e) =>
+                                      updatePoRow(row.rowId, {
+                                        unitRate: e.target.value,
+                                      })
+                                    }
+                                    onWheel={(e) => e.currentTarget.blur()}
+                                    placeholder="Rate ₹"
+                                    className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div ref={poItemsEndRef} />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-spr-text-secondary">
-                      Expected Delivery
-                    </label>
-                    <input
-                      type="date"
-                      value={expectedDate}
-                      onChange={(e) => setExpectedDate(e.target.value)}
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                    />
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Expected Delivery
+                      </label>
+                      <input
+                        type="date"
+                        value={expectedDate}
+                        onChange={(e) => setExpectedDate(e.target.value)}
+                        className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Remarks
+                      </label>
+                      <input
+                        type="text"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      />
+                    </div>
                   </div>
                 </div>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="PO remarks (optional)"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                />
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
-                >
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Issue Purchase Order
-                </button>
+
+                <div className="shrink-0 space-y-2.5 border-t border-spr-border bg-spr-surface px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+                  <div className="flex items-center justify-between rounded-lg bg-spr-subtle px-3 py-1.5 text-xs">
+                    <span className="font-medium text-spr-text-secondary">
+                      PO Grand Total ({poItems.length}{" "}
+                      {poItems.length === 1 ? "Item" : "Items"})
+                    </span>
+                    <span className="font-mono text-sm font-semibold text-spr-text-primary">
+                      ₹{poGrandTotal.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
+                  >
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Issue Purchase Order ({poItems.length}{" "}
+                    {poItems.length === 1 ? "Item" : "Items"})
+                  </button>
+                </div>
               </form>
             )}
 
             {modalMode === "grn" && (
-              <form onSubmit={handleGrnSubmit} className="mt-4 space-y-3">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+                <form onSubmit={handleGrnSubmit} className="space-y-3">
                 <select
                   value={poId}
                   onChange={(e) => {
@@ -1074,7 +1344,13 @@ export function InventoryManagerClient({
                       (p) => String(p.id) === selectedPoId
                     );
                     if (matched) {
-                      setMatId(String(matched.material_id));
+                      const nextItem =
+                        matched.items?.find(
+                          (it) => it.received_quantity < it.ordered_quantity
+                        ) ?? matched.items?.[0];
+                      setMatId(
+                        String(nextItem ? nextItem.material_id : matched.material_id)
+                      );
                     }
                   }}
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
@@ -1084,8 +1360,10 @@ export function InventoryManagerClient({
                     .filter((p) => p.status !== "cancelled")
                     .map((p) => (
                       <option key={p.id} value={String(p.id)}>
-                        {p.po_number} · {p.vendor_name} · {p.material_name} (
-                        {p.ordered_quantity} {p.material_unit})
+                        {p.po_number} · {p.vendor_name} ·{" "}
+                        {p.items && p.items.length > 1
+                          ? `${p.items.length} items`
+                          : `${p.material_name} (${p.ordered_quantity} ${p.material_unit})`}
                       </option>
                     ))}
                 </select>
@@ -1094,11 +1372,39 @@ export function InventoryManagerClient({
                   onChange={(e) => setMatId(e.target.value)}
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 >
-                  {materials.map((m) => (
-                    <option key={m.id} value={String(m.id)}>
-                      {m.name} ({m.unit})
-                    </option>
-                  ))}
+                  {(() => {
+                    const linkedPo = board.purchase_orders.find(
+                      (p) => String(p.id) === poId
+                    );
+                    if (linkedPo) {
+                      const poLines =
+                        linkedPo.items && linkedPo.items.length > 0
+                          ? linkedPo.items
+                          : [
+                              {
+                                id: linkedPo.id,
+                                material_id: linkedPo.material_id,
+                                material_name: linkedPo.material_name,
+                                material_unit: linkedPo.material_unit,
+                                ordered_quantity: linkedPo.ordered_quantity,
+                                received_quantity: 0,
+                                unit_rate: linkedPo.unit_rate,
+                                line_total: null,
+                              },
+                            ];
+                      return poLines.map((li) => (
+                        <option key={li.material_id} value={String(li.material_id)}>
+                          {li.material_name} ({li.material_unit}) — Ordered:{" "}
+                          {li.ordered_quantity} · Recv: {li.received_quantity}
+                        </option>
+                      ));
+                    }
+                    return materials.map((m) => (
+                      <option key={m.id} value={String(m.id)}>
+                        {m.name} ({m.unit})
+                      </option>
+                    ));
+                  })()}
                 </select>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
@@ -1178,14 +1484,16 @@ export function InventoryManagerClient({
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   Submit Gate GRN
                 </button>
-              </form>
+                </form>
+              </div>
             )}
 
             {modalMode === "consumption" && (
-              <form
-                onSubmit={handleConsumptionSubmit}
-                className="mt-4 space-y-3"
-              >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+                <form
+                  onSubmit={handleConsumptionSubmit}
+                  className="space-y-3"
+                >
                 <select
                   value={matId}
                   onChange={(e) => setMatId(e.target.value)}
@@ -1264,7 +1572,8 @@ export function InventoryManagerClient({
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   Log Daily Consumption
                 </button>
-              </form>
+                </form>
+              </div>
             )}
           </div>
         </div>

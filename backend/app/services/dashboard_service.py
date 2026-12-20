@@ -18,7 +18,7 @@ from app.models.dashboard import (
     ProjectProgressSummary,
 )
 from app.services.contractor_service import ContractorService
-from app.services.inventory_service import InventoryService
+from app.services.inventory_service import InventoryService, _po_effective_items
 from app.services.rbac_service import RBACService
 from app.services.vendor_service import VendorService
 
@@ -76,14 +76,19 @@ class DashboardService:
             boq_budget = round(
                 sum(b.estimated_quantity * b.estimated_unit_rate for b in boqs), 2
             )
-            po_rate_by_id = {po.id: po.unit_rate for po in pos}
+            po_rate_by_item = {
+                (po.id, mat_id): rate
+                for po in pos
+                for _, mat_id, _, rate, _ in _po_effective_items(po)
+            }
             boq_rate_by_mat = {b.material_id: b.estimated_unit_rate for b in boqs}
             grn_spend = round(
                 sum(
                     g.received_quantity
                     * (
-                        po_rate_by_id.get(g.purchase_order_id)
-                        if g.purchase_order_id and po_rate_by_id.get(g.purchase_order_id)
+                        po_rate_by_item.get((g.purchase_order_id, g.material_id))
+                        if g.purchase_order_id
+                        and po_rate_by_item.get((g.purchase_order_id, g.material_id))
                         else boq_rate_by_mat.get(g.material_id, 0.0)
                     )
                     for g in grns

@@ -69,6 +69,20 @@ Primary Roles: **Owner / Super Admin** (full provider config, event rules, templ
 
 ---
 
+### `NOTIF-9`: Internal Recipient Role Targeting with Owner Fallback (`[T4.2]`)
+**As a** staff member or Owner configuring internal alerts,  
+**I want** to target specific internal roles (`Owner`, `Accounts Member`, `Project Owner`, `Site Engineer`) in both event rules and 1-click send modals—automatically falling back to the primary `Owner` when a project has no dedicated `Project Owner` assigned,  
+**So that** internal updates always reach the exact person responsible for that project.
+
+---
+
+### `NOTIF-10`: Strict Official-Only Channel Policy for Customer Communications (`[T4.3]`)
+**As an** Owner / Super Admin,  
+**I want** all buyer/prospect-facing notifications (`Cost Sheets`, `Token Holds`, `Bookings`, `Demand Letters`, `Payment Receipts`, `Legal Documents`, and custom `customer_sales_update` messages) to be strictly restricted to **Official SPR WhatsApp (with SMS fallback)** or **Direct SMS**—disallowing **Portal User's Personal WhatsApp** at both API and UI layers,  
+**So that** every customer communication goes out under SPR Infra Homes' official brand and remains centrally auditable.
+
+---
+
 ## Part 2: Complete Map of Communication Touchpoints Across All ERP Flows
 
 > **Default Rule:** Internal team / system-user communications default to **`User's WhatsApp`**. Official buyer-facing communications default to **`SPR WhatsApp (SMS fallback)`**. Every rule can be switched between all 3 modes by the Owner.

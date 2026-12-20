@@ -32,6 +32,7 @@ from app.db.models.payment_plan_template import PaymentPlanTemplate, PaymentPlan
 from app.db.models.project import Project, ProjectStatus
 from app.db.models.project_milestone import MilestoneStatus, ProjectMilestone
 from app.db.models.purchase_order import POStatus, PurchaseOrder
+from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.models.site_photo import SitePhoto
 from app.db.models.site_progress_log import SiteProgressLog
 from app.db.models.unit import Unit, UnitStatus, UnitType
@@ -93,6 +94,7 @@ __all__ = [
     "ProjectMilestone",
     "ProjectStatus",
     "PurchaseOrder",
+    "PurchaseOrderItem",
     "SUPPLIER_VENDOR_TYPES",
     "ScheduleItemStatus",
     "SitePhoto",

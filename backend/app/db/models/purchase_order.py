@@ -49,3 +49,9 @@ class PurchaseOrder(TimestampMixin, Base):
     material = relationship("Material")
     vendor = relationship("VendorContractor")
     created_by = relationship("User")
+    items = relationship(
+        "PurchaseOrderItem",
+        back_populates="purchase_order",
+        cascade="all, delete-orphan",
+        order_by="PurchaseOrderItem.id",
+    )

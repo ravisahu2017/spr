@@ -58,6 +58,8 @@ from app.models.inventory import (
     MaterialUpdateRequest,
     ProjectInventoryBoardResponse,
     PurchaseOrderCreateRequest,
+    PurchaseOrderItemCreateRequest,
+    PurchaseOrderItemResponse,
     PurchaseOrderResponse,
 )
 from app.models.master import (
@@ -187,6 +189,8 @@ __all__ = [
     "ProjectUpdateRequest",
     "ProjectVendorBoardResponse",
     "PurchaseOrderCreateRequest",
+    "PurchaseOrderItemCreateRequest",
+    "PurchaseOrderItemResponse",
     "PurchaseOrderResponse",
     "RoleCapabilities",
     "SitePhotoResponse",

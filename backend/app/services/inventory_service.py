@@ -9,6 +9,7 @@ from app.db.models.master_option import MasterCategory
 from app.db.models.material import Material
 from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.purchase_order import POStatus, PurchaseOrder
+from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.models.user import User, UserRole
 from app.db.models.vendor_contractor import VendorType
 from app.db.repositories.boq_budget_repository import BOQBudgetRepository
@@ -32,6 +33,7 @@ from app.models.inventory import (
     MaterialUpdateRequest,
     ProjectInventoryBoardResponse,
     PurchaseOrderCreateRequest,
+    PurchaseOrderItemResponse,
     PurchaseOrderResponse,
 )
 from app.services.master_service import MasterService
@@ -56,18 +58,97 @@ def to_material_response(material: Material) -> MaterialResponse:
     )
 
 
-def to_po_response(po: PurchaseOrder, include_rates: bool) -> PurchaseOrderResponse:
+def _po_effective_items(
+    po: PurchaseOrder,
+) -> list[tuple[int, int, float, float, Material | None]]:
+    """Return `(item_id, material_id, ordered_quantity, unit_rate, material)` rows for a PO."""
+    if po.items:
+        return [
+            (
+                item.id,
+                item.material_id,
+                float(item.ordered_quantity),
+                float(item.unit_rate),
+                item.material,
+            )
+            for item in po.items
+        ]
+    return [
+        (
+            po.id or 0,
+            po.material_id,
+            float(po.ordered_quantity),
+            float(po.unit_rate),
+            po.material,
+        )
+    ]
+
+
+def _po_material_rate(po: PurchaseOrder, material_id: int) -> float:
+    """Resolve the ordered PO unit rate for a specific material line."""
+    for _, mat_id, _, unit_rate, _ in _po_effective_items(po):
+        if mat_id == material_id:
+            return unit_rate
+    return float(po.unit_rate)
+
+
+def to_po_response(
+    po: PurchaseOrder,
+    include_rates: bool,
+    received_by_material: dict[int, float] | None = None,
+) -> PurchaseOrderResponse:
+    rec_map = received_by_material or {}
+    raw_items = _po_effective_items(po)
+    item_responses: list[PurchaseOrderItemResponse] = []
+    total_qty = 0.0
+    total_val = 0.0
+
+    for item_id, mat_id, qty, rate, mat in raw_items:
+        total_qty = round(total_qty + qty, 3)
+        total_val = round(total_val + qty * rate, 2)
+        item_responses.append(
+            PurchaseOrderItemResponse(
+                id=item_id,
+                material_id=mat_id,
+                material_name=mat.name if mat else "",
+                material_unit=mat.unit if mat else "",
+                ordered_quantity=qty,
+                received_quantity=round(float(rec_map.get(mat_id, 0.0)), 3),
+                unit_rate=rate if include_rates else None,
+                line_total=round(qty * rate, 2) if include_rates else None,
+            )
+        )
+
+    first_item = item_responses[0] if item_responses else None
+    summary_name = (
+        first_item.material_name
+        if first_item
+        else (po.material.name if po.material else "")
+    )
+    if len(item_responses) > 1 and summary_name:
+        summary_name = f"{summary_name} (+{len(item_responses) - 1} more)"
+
     return PurchaseOrderResponse(
         id=po.id,
         po_number=po.po_number,
         project_id=po.project_id,
-        material_id=po.material_id,
-        material_name=po.material.name if po.material else "",
-        material_unit=po.material.unit if po.material else "",
+        material_id=first_item.material_id if first_item else po.material_id,
+        material_name=summary_name,
+        material_unit=(
+            first_item.material_unit
+            if first_item
+            else (po.material.unit if po.material else "")
+        ),
         vendor_id=po.vendor_id,
         vendor_name=po.vendor.name if po.vendor else po.vendor_name,
-        ordered_quantity=po.ordered_quantity,
-        unit_rate=po.unit_rate if include_rates else None,
+        ordered_quantity=total_qty if item_responses else po.ordered_quantity,
+        unit_rate=(
+            first_item.unit_rate
+            if (include_rates and first_item)
+            else (po.unit_rate if include_rates else None)
+        ),
+        total_amount=total_val if include_rates else None,
+        items=item_responses,
         expected_delivery_date=po.expected_delivery_date,
         status=POStatus(po.status),
         created_by_name=po.created_by.full_name if po.created_by else "Staff",
@@ -293,8 +374,12 @@ class InventoryService:
         project = self.projects.get(project_id)
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
-        if not self.materials.get(payload.material_id):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found.")
+        for item in payload.items:
+            if not self.materials.get(item.material_id):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Material #{item.material_id} not found.",
+                )
 
         vendor = self.vendors.get(payload.vendor_id)
         if not vendor:
@@ -310,23 +395,32 @@ class InventoryService:
                 detail=f"Vendor '{vendor.name}' is inactive and cannot receive new Purchase Orders.",
             )
 
+        first_item = payload.items[0]
+        total_qty = round(sum(i.ordered_quantity for i in payload.items), 3)
         seq = self.pos.count_for_project(project_id) + 1
         po_number = f"PO-{project.code}-{seq:04d}"
-        created = self.pos.create(
-            PurchaseOrder(
-                po_number=po_number,
-                project_id=project_id,
-                material_id=payload.material_id,
-                vendor_id=vendor.id,
-                vendor_name=vendor.name,
-                ordered_quantity=payload.ordered_quantity,
-                unit_rate=payload.unit_rate,
-                expected_delivery_date=payload.expected_delivery_date,
-                status=POStatus.ORDERED.value,
-                created_by_user_id=user.id,
-                notes=payload.notes.strip() if payload.notes else None,
-            )
+        po_model = PurchaseOrder(
+            po_number=po_number,
+            project_id=project_id,
+            material_id=first_item.material_id,
+            vendor_id=vendor.id,
+            vendor_name=vendor.name,
+            ordered_quantity=total_qty,
+            unit_rate=first_item.unit_rate,
+            expected_delivery_date=payload.expected_delivery_date,
+            status=POStatus.ORDERED.value,
+            created_by_user_id=user.id,
+            notes=payload.notes.strip() if payload.notes else None,
         )
+        po_model.items = [
+            PurchaseOrderItem(
+                material_id=item.material_id,
+                ordered_quantity=item.ordered_quantity,
+                unit_rate=item.unit_rate,
+            )
+            for item in payload.items
+        ]
+        created = self.pos.create(po_model)
         return self.pos.get_with_relations(created.id) or created
 
     def record_grn(
@@ -373,16 +467,23 @@ class InventoryService:
 
         linked_po: PurchaseOrder | None = None
         if purchase_order_id is not None:
-            linked_po = self.pos.get(purchase_order_id)
+            linked_po = (
+                self.pos.get_with_relations(purchase_order_id)
+                if isinstance(self.db, Session)
+                else self.pos.get(purchase_order_id)
+            )
             if not linked_po or linked_po.project_id != project_id:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Linked Purchase Order not found for this project.",
                 )
-            if linked_po.material_id != material_id:
+            po_material_ids = {
+                mat_id for _, mat_id, *_ in _po_effective_items(linked_po)
+            }
+            if material_id not in po_material_ids:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="GRN material does not match linked Purchase Order material.",
+                    detail="GRN material does not match any line item on linked Purchase Order.",
                 )
 
         storage_key = storage.save_bytes(
@@ -418,13 +519,32 @@ class InventoryService:
     def _refresh_po_status(self, po: PurchaseOrder) -> None:
         if po.status == POStatus.CANCELLED.value:
             return
-        total_received = self.grns.sum_for_po(po.id)
-        if total_received <= 0:
-            new_status = POStatus.ORDERED
-        elif total_received >= po.ordered_quantity:
-            new_status = POStatus.RECEIVED
+        items = _po_effective_items(po)
+        if len(items) > 1:
+            rec_by_mat = self.grns.sum_by_material_for_po(po.id)
+            if not isinstance(rec_by_mat, dict):
+                rec_by_mat = {}
+            any_received = any(
+                rec_by_mat.get(mat_id, 0.0) > 0 for _, mat_id, *_ in items
+            )
+            all_fulfilled = all(
+                rec_by_mat.get(mat_id, 0.0) >= qty
+                for _, mat_id, qty, *_ in items
+            )
+            if not any_received:
+                new_status = POStatus.ORDERED
+            elif all_fulfilled:
+                new_status = POStatus.RECEIVED
+            else:
+                new_status = POStatus.PARTIALLY_RECEIVED
         else:
-            new_status = POStatus.PARTIALLY_RECEIVED
+            total_received = self.grns.sum_for_po(po.id)
+            if total_received <= 0:
+                new_status = POStatus.ORDERED
+            elif total_received >= po.ordered_quantity:
+                new_status = POStatus.RECEIVED
+            else:
+                new_status = POStatus.PARTIALLY_RECEIVED
         self.pos.update(po, {"status": new_status.value})
 
     def verify_grn(
@@ -446,7 +566,11 @@ class InventoryService:
             },
         )
         if updated.purchase_order_id:
-            po = self.pos.get(updated.purchase_order_id)
+            po = (
+                self.pos.get_with_relations(updated.purchase_order_id)
+                if isinstance(self.db, Session)
+                else self.pos.get(updated.purchase_order_id)
+            )
             if po:
                 self._refresh_po_status(po)
         if (
@@ -594,9 +718,11 @@ class InventoryService:
         ordered_by_mat: dict[int, float] = {}
         for po in pos:
             if po.status != POStatus.CANCELLED.value:
-                ordered_by_mat[po.material_id] = (
-                    ordered_by_mat.get(po.material_id, 0.0) + po.ordered_quantity
-                )
+                for _, mat_id, qty, *_ in _po_effective_items(po):
+                    ordered_by_mat[mat_id] = ordered_by_mat.get(mat_id, 0.0) + qty
+
+        raw_po_rec = self.grns.sum_by_po_and_material(project_id)
+        received_by_po_mat = raw_po_rec if isinstance(raw_po_rec, dict) else {}
 
         grn_by_mat = self.grns.sum_by_material(project_id)
         consumed_by_mat = self.consumptions.sum_by_material(project_id)
@@ -670,7 +796,10 @@ class InventoryService:
             boq_overrun_alerts_count=overrun_count,
             pending_grns_count=pending_grns,
             stock_items=stock_items,
-            purchase_orders=[to_po_response(po, include_rates) for po in pos],
+            purchase_orders=[
+                to_po_response(po, include_rates, received_by_po_mat.get(po.id))
+                for po in pos
+            ],
             grns=[to_grn_response(grn) for grn in grns],
             recent_consumptions=[to_consumption_response(c) for c in consumptions],
         )

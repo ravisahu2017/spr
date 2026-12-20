@@ -1207,6 +1207,11 @@ export function VendorsManagerClient({
                     {activePos.map((po) => (
                       <option key={po.id} value={String(po.id)}>
                         {po.po_number} · {po.vendor_name}
+                        {po.items && po.items.length > 1
+                          ? ` (${po.items.length} items)`
+                          : po.material_name
+                            ? ` (${po.material_name})`
+                            : ""}
                       </option>
                     ))}
                   </select>
@@ -1257,9 +1262,11 @@ export function VendorsManagerClient({
                                 <strong className="font-mono">
                                   {grn.grn_number}
                                 </strong>{" "}
-                                · {GRN_STATUS_LABELS[grn.verification_status]} ·
+                                · {grn.material_name} ·{" "}
+                                {GRN_STATUS_LABELS[grn.verification_status]} ·
                                 Bal: {grn.remaining_billable_quantity}{" "}
-                                {grn.material_unit}
+                                {grn.material_unit} @ ₹
+                                {grn.po_unit_rate.toLocaleString("en-IN")}
                               </span>
                             </label>
                             {checked && (

@@ -18,7 +18,7 @@ Single source of truth for Sprint 1 → Sprint 5 execution, task approval, statu
 | **Sprint 2 — Inventory, Sales & Docs** | 8 | 17 | 8 / 17 | `completed` (`T2.1`–`T2.8` done · Sprint 2 Complete) |
 | **Sprint 3 — Client Feedback & UX Enhancements** | 4 | 9 | 4 / 9 | `completed` (`T3.1`–`T3.4` done · Sprint 3 Complete) |
 | **Sprint 4 — Central Notifications (WhatsApp & SMS)** | 3 | 9 | 3 / 9 | `completed` (`T4.1`–`T4.3` done · Sprint 4 Complete) |
-| **Sprint 5 — Staff Access & UX Improvements** | 4 | 9 | 2 / 4 | `in progress` (`T5.1`–`T5.2` done · `T5.4` in progress · `T5.3` pending) |
+| **Sprint 5 — Staff Access & UX Improvements** | 4 | 9 | 3 / 4 | `in progress` (`T5.1`–`T5.2`, `T5.4` done · `T5.3` pending) |
 | **Deferred — Public Website** | 1 | 2 | 0 / 0 | Deferred per developer |
 
 ---
@@ -120,6 +120,8 @@ Single source of truth for Sprint 1 → Sprint 5 execution, task approval, statu
 
 ## Sprint 3: Client Feedback & UX Enhancements
 
+> **Stories:** [`ux_navigation_story.md`](./user_stories/ux_navigation_story.md) · [`master_data_story.md`](./user_stories/master_data_story.md)
+
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
 | **`[T3.1]`** | `completed` | **Domain Jargon Glossary & Interactive Tooltips Across ERP UI** | `[T3.1] Domain Jargon Glossary & Interactive Tooltips Across ERP UI` | Plain-English hover/tap tooltips explaining real-estate & procurement acronyms (`BOQ`, `PO`, `GRN`, `PLC`, `SBA`, `CLP`, `TDS`, `3-Way Match`, `Retention`, `Milestone Gate`, `KYC`, `BBA`, `NOC`, etc.) across all ERP screens | `2026-12-16 19:01 IST` |
@@ -161,7 +163,7 @@ Single source of truth for Sprint 1 → Sprint 5 execution, task approval, statu
 
 ## Sprint 5: Staff Access & UX Improvements
 
-> **Stories:** [`auth_rbac_story.md`](./user_stories/auth_rbac_story.md)
+> **Specs:** [`auth_rbac_story.md`](./user_stories/auth_rbac_story.md) · [`ux_navigation_story.md`](./user_stories/ux_navigation_story.md) · [`material_inventory_story.md`](./user_stories/material_inventory_story.md) · [`prd_accounts_sales_rbac_expansion.md`](./prds/prd_accounts_sales_rbac_expansion.md) · [`prd_multi_item_purchase_orders.md`](./prds/prd_multi_item_purchase_orders.md)
 
 | ID | Status | Task / Subtask | Commit Title | Deliverables | Completed At |
 | :--- | :---: | :--- | :--- | :--- | :--- |
@@ -174,10 +176,10 @@ Single source of truth for Sprint 1 → Sprint 5 execution, task approval, statu
 | **`[T5.3]`** | `not picked` | **Grant `Accounts & Sales` Project Setup & Staff Management Access** | `[T5.3] Grant Accounts & Sales Project Setup & Staff Management Access` | Allow `Accounts & Sales` to manage Projects & Building Floors and manage Staff & Roles (`/users`) with privilege-escalation protection on `Owner` accounts | `-` |
 | ↳ `[T5.3.1]` | `not picked` | Backend RBAC Updates for Project/Floor Setup & Guarded Staff Management | `[T5.3.1] Backend RBAC Updates for Project/Floor Setup & Guarded Staff Management` | Enable `can_manage_users=True` for `ACCOUNTS_SALES` in `rbac_service.py`; allow `ACCOUNTS_SALES` in `project_service.py` (create/edit/delete project & floors) and `user_service.py`/`users.py` (list/create/edit staff); block `ACCOUNTS_SALES` from creating, promoting to, editing, or deactivating `Owner` accounts + unit tests | `-` |
 | ↳ `[T5.3.2]` | `not picked` | Frontend Sidebar, Projects & Staff UI Updates + FAQ Sync | `[T5.3.2] Frontend Sidebar, Projects & Staff UI Updates + FAQ Sync` | Expose `Staff & Roles` (`/users`) in `loggedInShell.tsx` & `/users/page.tsx` for `accounts_sales`; enable Project & Floor create/edit/delete controls for `accounts_sales`; hide `Owner` role mutation options for non-Owner; update `/dashboard` capabilities & `faq_seed_data.py` + ESLint/Next build & pytest | `-` |
-| **`[T5.4]`** | `in progress` | **Multi-Item Purchase Orders (`PurchaseOrderItem` Line Items, GRN & 3-Way Match Support)** | `[T5.4] Multi-Item Purchase Orders (PurchaseOrderItem Line Items, GRN & 3-Way Match Support)` | Allow raising a single Purchase Order with multiple material line items, updating Gate GRN fulfillment, 3-way matched Vendor Billing, and Payables Ledger seamlessly | `-` |
-| ↳ `[T5.4.1]` | `in progress` | Backend `PurchaseOrderItem` Model, Migration Backfill & Multi-Item PO/GRN APIs | `[T5.4.1] Backend PurchaseOrderItem Model, Migration Backfill & Multi-Item PO/GRN APIs` | Add `PurchaseOrderItem` table (`purchase_order_id`, `material_id`, `ordered_quantity`, `unit_rate`, unique `(po_id, material_id)`), Alembic migration backfilling existing single-item POs, multi-item `POST /api/v1/inventory/projects/{id}/pos` accepting `items[]`, line-level GRN fulfillment & PO status (`ordered`/`partially_received`/`received`), rate redaction for `site_engineer` + unit tests | `-` |
-| ↳ `[T5.4.2]` | `in progress` | Backend Vendor 3-Way Match, Payables Ledger & Dashboard Multi-Item PO Integration | `[T5.4.2] Backend Vendor 3-Way Match, Payables Ledger & Dashboard Multi-Item PO Integration` | Update `vendor_service.py` & `dashboard_service.py` so `total_po_value`, `eligible_grns` (`po_unit_rate` matched by `(po_id, material_id)`), and 3-way matched `VendorBill` validation compute accurately across multi-item POs + unit tests | `-` |
-| ↳ `[T5.4.3]` | `in progress` | Frontend Multi-Item PO Builder, PO List, Filtered Gate GRN Picker & Vendor UI | `[T5.4.3] Frontend Multi-Item PO Builder, PO List, Filtered Gate GRN Picker & Vendor UI` | Upgrade Raise PO modal in `InventoryManagerClient.tsx` with dynamic `+ Add Item` / remove rows & live grand total, display line items in PO list, filter Gate GRN Material dropdown to selected PO's items, update `VendorsManagerClient.tsx` & `db_er_diagram.txt` + ESLint/Next build | `-` |
+| **`[T5.4]`** | `completed` | **Multi-Item Purchase Orders (`PurchaseOrderItem` Line Items, GRN & 3-Way Match Support)** | `[T5.4] Multi-Item Purchase Orders (PurchaseOrderItem Line Items, GRN & 3-Way Match Support)` | Allow raising a single Purchase Order with multiple material line items, updating Gate GRN fulfillment, 3-way matched Vendor Billing, and Payables Ledger seamlessly | `2026-12-20 22:30 IST` |
+| ↳ `[T5.4.1]` | `completed` | Backend `PurchaseOrderItem` Model, Migration Backfill & Multi-Item PO/GRN APIs | `[T5.4.1] Backend PurchaseOrderItem Model, Migration Backfill & Multi-Item PO/GRN APIs` | Add `PurchaseOrderItem` table (`purchase_order_id`, `material_id`, `ordered_quantity`, `unit_rate`, unique `(po_id, material_id)`), Alembic migration backfilling existing single-item POs, multi-item `POST /api/v1/inventory/projects/{id}/pos` accepting `items[]`, line-level GRN fulfillment & PO status (`ordered`/`partially_received`/`received`), rate redaction for `site_engineer` + unit tests | `2026-12-20 22:30 IST` |
+| ↳ `[T5.4.2]` | `completed` | Backend Vendor 3-Way Match, Payables Ledger & Dashboard Multi-Item PO Integration | `[T5.4.2] Backend Vendor 3-Way Match, Payables Ledger & Dashboard Multi-Item PO Integration` | Update `vendor_service.py` & `dashboard_service.py` so `total_po_value`, `eligible_grns` (`po_unit_rate` matched by `(po_id, material_id)`), and 3-way matched `VendorBill` validation compute accurately across multi-item POs + unit tests | `2026-12-20 22:30 IST` |
+| ↳ `[T5.4.3]` | `completed` | Frontend Multi-Item PO Builder, PO List, Filtered Gate GRN Picker & Vendor UI | `[T5.4.3] Frontend Multi-Item PO Builder, PO List, Filtered Gate GRN Picker & Vendor UI` | Upgrade Raise PO modal in `InventoryManagerClient.tsx` with dynamic `+ Add Item` / remove rows & live grand total, display line items in PO list, filter Gate GRN Material dropdown to selected PO's items, update `VendorsManagerClient.tsx` & `db_er_diagram.txt` + ESLint/Next build | `2026-12-20 22:30 IST` |
 
 ---
 

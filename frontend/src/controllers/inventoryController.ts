@@ -78,10 +78,12 @@ export async function upsertBoqBudget(
 export async function createPurchaseOrder(
   projectId: number,
   payload: {
-    material_id: number;
     vendor_id: number;
-    ordered_quantity: number;
-    unit_rate: number;
+    items: Array<{
+      material_id: number;
+      ordered_quantity: number;
+      unit_rate: number;
+    }>;
     expected_delivery_date?: string | null;
     notes?: string | null;
   }

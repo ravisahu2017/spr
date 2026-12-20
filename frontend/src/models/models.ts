@@ -196,6 +196,17 @@ export interface LiveStockItem {
   boq_variance_qty: number;
 }
 
+export interface PurchaseOrderLineItem {
+  id: number;
+  material_id: number;
+  material_name: string;
+  material_unit: string;
+  ordered_quantity: number;
+  received_quantity: number;
+  unit_rate: number | null;
+  line_total: number | null;
+}
+
 export interface PurchaseOrderItem {
   id: number;
   po_number: string;
@@ -207,6 +218,8 @@ export interface PurchaseOrderItem {
   vendor_name: string;
   ordered_quantity: number;
   unit_rate: number | null;
+  total_amount: number | null;
+  items: PurchaseOrderLineItem[];
   expected_delivery_date: string | null;
   status: POStatus;
   created_by_name: string;

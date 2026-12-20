@@ -334,3 +334,192 @@ def test_inventory_endpoints_require_auth() -> None:
         assert res.status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_multi_item_po_lifecycle_grn_fulfillment_and_rate_redaction(
+    local_storage: LocalStorageService,
+) -> None:
+    from pydantic import ValidationError
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.db.base import Base
+    from app.db.models.project import Project, ProjectStatus
+    from app.db.models.vendor_contractor import VendorContractor
+    from app.models.inventory import PurchaseOrderItemCreateRequest
+    from app.services.inventory_service import to_po_response
+
+    # Duplicate material_id in items[] fails Pydantic validation
+    with pytest.raises(ValidationError):
+        PurchaseOrderCreateRequest(
+            vendor_id=1,
+            items=[
+                PurchaseOrderItemCreateRequest(
+                    material_id=1, ordered_quantity=10, unit_rate=100
+                ),
+                PurchaseOrderItemCreateRequest(
+                    material_id=1, ordered_quantity=5, unit_rate=120
+                ),
+            ],
+        )
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    db = SessionLocal()
+    try:
+        owner = User(
+            full_name="Owner Admin",
+            phone="9999000001",
+            role=UserRole.OWNER.value,
+            password_hash="scrypt$00$00",
+            assigned_project_ids=[],
+            is_active=True,
+        )
+        eng = User(
+            full_name="Site Engineer",
+            phone="9999000002",
+            role=UserRole.SITE_ENGINEER.value,
+            password_hash="scrypt$00$00",
+            assigned_project_ids=[],
+            is_active=True,
+        )
+        proj = Project(
+            name="SPR Multi PO Greens",
+            code="SPR-MP",
+            plot_address="Sector 18, Ghaziabad",
+            total_plot_area_sqft=15000.0,
+            total_floors=3,
+            status=ProjectStatus.UNDER_CONSTRUCTION.value,
+        )
+        mat_cem = Material(
+            code="MAT-CEM",
+            name="PPC Cement",
+            category="Cement",
+            unit="bags",
+            default_reorder_level=50.0,
+            is_active=True,
+        )
+        mat_stl = Material(
+            code="MAT-STL",
+            name="TMT Steel 12mm",
+            category="Steel",
+            unit="MT",
+            default_reorder_level=5.0,
+            is_active=True,
+        )
+        mat_aac = Material(
+            code="MAT-AAC",
+            name="AAC Block",
+            category="Masonry",
+            unit="pcs",
+            default_reorder_level=100.0,
+            is_active=True,
+        )
+        supplier = VendorContractor(
+            name="GZB Multi Traders",
+            vendor_type=VendorType.MATERIAL_SUPPLIER.value,
+            phone="9811000011",
+            credit_terms_days=30,
+            is_active=True,
+        )
+        db.add_all([owner, eng, proj, mat_cem, mat_stl, mat_aac, supplier])
+        db.commit()
+        for obj in (owner, eng, proj, mat_cem, mat_stl, mat_aac, supplier):
+            db.refresh(obj)
+
+        service = InventoryService(db)
+        storage = local_storage
+
+        po = service.create_purchase_order(
+            proj.id,
+            PurchaseOrderCreateRequest(
+                vendor_id=supplier.id,
+                items=[
+                    PurchaseOrderItemCreateRequest(
+                        material_id=mat_cem.id, ordered_quantity=100.0, unit_rate=390.0
+                    ),
+                    PurchaseOrderItemCreateRequest(
+                        material_id=mat_stl.id, ordered_quantity=5.0, unit_rate=55000.0
+                    ),
+                ],
+                notes="Combined cement & steel order",
+            ),
+            owner,
+        )
+        assert len(po.items) == 2
+        assert po.ordered_quantity == 105.0
+        assert po.status == POStatus.ORDERED.value
+
+        # Site engineer gets redacted unit_rate & total_amount
+        eng_resp = to_po_response(po, include_rates=False)
+        assert eng_resp.total_amount is None
+        assert eng_resp.unit_rate is None
+        assert all(i.unit_rate is None and i.line_total is None for i in eng_resp.items)
+
+        owner_resp = to_po_response(po, include_rates=True)
+        assert owner_resp.total_amount == 314000.0  # 100*390 + 5*55000
+
+        # Material not in PO is rejected
+        with pytest.raises(HTTPException) as bad_mat_exc:
+            service.record_grn(
+                project_id=proj.id,
+                material_id=mat_aac.id,
+                received_quantity=50.0,
+                challan_number="CH-BAD",
+                vehicle_number="UP14AA1111",
+                purchase_order_id=po.id,
+                notes=None,
+                filename="slip.jpg",
+                content_type="image/jpeg",
+                photo_bytes=b"img",
+                user=eng,
+                storage=storage,
+            )
+        assert bad_mat_exc.value.status_code == 400
+
+        # Receiving 100% of Cement ONLY keeps PO partially_received until Steel arrives
+        service.record_grn(
+            project_id=proj.id,
+            material_id=mat_cem.id,
+            received_quantity=100.0,
+            challan_number="CH-CEM-1",
+            vehicle_number="UP14AA2222",
+            purchase_order_id=po.id,
+            notes=None,
+            filename="cem.jpg",
+            content_type="image/jpeg",
+            photo_bytes=b"img1",
+            user=eng,
+            storage=storage,
+        )
+        po_mid = service.pos.get_with_relations(po.id)
+        assert po_mid is not None and po_mid.status == POStatus.PARTIALLY_RECEIVED.value
+
+        # Receiving Steel 5 MT completes all line items -> RECEIVED
+        service.record_grn(
+            project_id=proj.id,
+            material_id=mat_stl.id,
+            received_quantity=5.0,
+            challan_number="CH-STL-1",
+            vehicle_number="UP14AA3333",
+            purchase_order_id=po.id,
+            notes=None,
+            filename="stl.jpg",
+            content_type="image/jpeg",
+            photo_bytes=b"img2",
+            user=eng,
+            storage=storage,
+        )
+        po_done = service.pos.get_with_relations(po.id)
+        assert po_done is not None and po_done.status == POStatus.RECEIVED.value
+
+        board = service.get_project_inventory_board(proj.id, owner)
+        assert board.purchase_orders[0].items[0].received_quantity == 100.0
+        assert board.purchase_orders[0].items[1].received_quantity == 5.0
+    finally:
+        db.close()
