@@ -4,10 +4,10 @@
 Add a dedicated, role-aware **Help / FAQ** section (`/faq`) in the authenticated staff portal that helps **Owner**, **Site Engineer**, and **Accounts & Sales** users quickly learn and execute real actions across SPR Infra Homes ERP (Sprint 1 + Sprint 2 workflows), complete with search, module filters, step-by-step instructions, and direct navigation links to the target action screens.
 
 **User Stories being improved:**  
-- `FAQ-1`: Step-by-Step Action Guides for Every ERP Workflow (see [faq_story.md](./faq_story.md))
-- `FAQ-2`: Instant Keyword Search & Module Filtering (see [faq_story.md](./faq_story.md))
-- `FAQ-3`: Direct Deep-Link Action Jump (see [faq_story.md](./faq_story.md))
-- `FAQ-4`: Role-Aware Visibility & Owner FAQ Management (see [faq_story.md](./faq_story.md))
+- `FAQ-1`: Step-by-Step Action Guides for Every ERP Workflow (see [faq_story.md](../user_stories/faq_story.md))
+- `FAQ-2`: Instant Keyword Search & Module Filtering (see [faq_story.md](../user_stories/faq_story.md))
+- `FAQ-3`: Direct Deep-Link Action Jump (see [faq_story.md](../user_stories/faq_story.md))
+- `FAQ-4`: Role-Aware Visibility & Owner FAQ Management (see [faq_story.md](../user_stories/faq_story.md))
 
 **Acceptance Criteria:**
 

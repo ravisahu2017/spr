@@ -4,11 +4,11 @@
 Enable **Owner** and **Accounts & Sales** users to build accurate, itemized unit Cost Sheets (Base Price, Negotiated Rate/Discount, PLC, Parking, Maintenance Deposit, configurable GST %, Total Payable), export 1-click branded **SPR Infra Homes** PDF quotes, and assign **Construction-Linked (CLP)** or **Time-Linked** payment schedules directly linked to Sprint 1 `ProjectMilestone` records—while keeping all pricing and schedules strictly hidden from `Site Engineer` users.
 
 **User Stories being improved:**  
-- `CSH-1`: Dynamic Unit Cost Sheet Builder (see [cost_sheet_payment_plan_story.md](./cost_sheet_payment_plan_story.md))
-- `CSH-2`: 1-Click Branded Cost Sheet PDF Export (see [cost_sheet_payment_plan_story.md](./cost_sheet_payment_plan_story.md))
-- `CSH-3`: Reusable Payment Plan Templates (CLP & Time-Linked) (see [cost_sheet_payment_plan_story.md](./cost_sheet_payment_plan_story.md))
-- `CSH-4`: Unit Payment Schedule Assignment & Milestone Linkage (see [cost_sheet_payment_plan_story.md](./cost_sheet_payment_plan_story.md))
-- `CSH-5`: Strict RBAC Isolation from Site Engineers (see [cost_sheet_payment_plan_story.md](./cost_sheet_payment_plan_story.md))
+- `CSH-1`: Dynamic Unit Cost Sheet Builder (see [cost_sheet_payment_plan_story.md](../user_stories/cost_sheet_payment_plan_story.md))
+- `CSH-2`: 1-Click Branded Cost Sheet PDF Export (see [cost_sheet_payment_plan_story.md](../user_stories/cost_sheet_payment_plan_story.md))
+- `CSH-3`: Reusable Payment Plan Templates (CLP & Time-Linked) (see [cost_sheet_payment_plan_story.md](../user_stories/cost_sheet_payment_plan_story.md))
+- `CSH-4`: Unit Payment Schedule Assignment & Milestone Linkage (see [cost_sheet_payment_plan_story.md](../user_stories/cost_sheet_payment_plan_story.md))
+- `CSH-5`: Strict RBAC Isolation from Site Engineers (see [cost_sheet_payment_plan_story.md](../user_stories/cost_sheet_payment_plan_story.md))
 
 **Acceptance Criteria:**
 

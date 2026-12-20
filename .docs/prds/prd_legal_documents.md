@@ -4,10 +4,10 @@
 Provide **Owner** and **Accounts & Sales** users with a Legal Document Center (`/documents`) that auto-populates and generates editable `.docx` and print-ready `.pdf` versions of SPR Infra Homes' 5 standard real-estate documents—**Booking Form & Token Receipt (Bayana Patra)**, **Allotment Letter**, **Builder-Buyer Agreement (BBA)**, **Bank Home Loan NOC**, and **Possession Letter**—from live Buyer KYC, Unit, Cost Sheet, and Payment records, tracked in a versioned `GeneratedDocument` audit register, while staying strictly hidden from `Site Engineer` users.
 
 **User Stories being improved:**  
-- `DOC-1`: Auto-Populated 5 Core Legal Document Templates (`.docx` & `.pdf`) (see [legal_documents_story.md](./legal_documents_story.md))
-- `DOC-2`: Document Version History & Audit Register (see [legal_documents_story.md](./legal_documents_story.md))
-- `DOC-3`: Readiness Guardrails Before Document Generation (see [legal_documents_story.md](./legal_documents_story.md))
-- `DOC-4`: Strict RBAC Isolation from Site Engineers (see [legal_documents_story.md](./legal_documents_story.md))
+- `DOC-1`: Auto-Populated 5 Core Legal Document Templates (`.docx` & `.pdf`) (see [legal_documents_story.md](../user_stories/legal_documents_story.md))
+- `DOC-2`: Document Version History & Audit Register (see [legal_documents_story.md](../user_stories/legal_documents_story.md))
+- `DOC-3`: Readiness Guardrails Before Document Generation (see [legal_documents_story.md](../user_stories/legal_documents_story.md))
+- `DOC-4`: Strict RBAC Isolation from Site Engineers (see [legal_documents_story.md](../user_stories/legal_documents_story.md))
 
 **Acceptance Criteria:**
 

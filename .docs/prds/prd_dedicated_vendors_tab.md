@@ -4,13 +4,13 @@
 Introduce a dedicated `Vendors` tab in the staff portal for material suppliers (`material_supplier`), link Purchase Orders (`PurchaseOrder`) directly to registered vendor records instead of free-text names, and establish a GRN-gated Vendor Billing, Approval, and Payables Ledger workflow (3-way match: `PO -> Verified GRN -> Vendor Bill -> Payment`).
 
 **User Stories being improved:**  
-- `VS-1`: Material Vendor Directory & Supply Profile (see [vendor_story.md](./vendor_story.md))
-- `VS-2`: Vendor-Linked Purchase Order (PO) Issuance (see [vendor_story.md](./vendor_story.md))
-- `VS-3`: Gate Receipt (GRN) Logging & Verification (see [vendor_story.md](./vendor_story.md))
-- `VS-4`: 3-Way Matched Vendor Invoice / Bill Recording (see [vendor_story.md](./vendor_story.md))
-- `VS-5`: Owner Approval for Vendor Bills & PO Advances (see [vendor_story.md](./vendor_story.md))
-- `VS-6`: Vendor Payment Disbursements & Credit Term Tracking (see [vendor_story.md](./vendor_story.md))
-- `VS-7`: Vendor Payables Ledger & RBAC Confidentiality (see [vendor_story.md](./vendor_story.md))
+- `VS-1`: Material Vendor Directory & Supply Profile (see [vendor_story.md](../user_stories/vendor_story.md))
+- `VS-2`: Vendor-Linked Purchase Order (PO) Issuance (see [vendor_story.md](../user_stories/vendor_story.md))
+- `VS-3`: Gate Receipt (GRN) Logging & Verification (see [vendor_story.md](../user_stories/vendor_story.md))
+- `VS-4`: 3-Way Matched Vendor Invoice / Bill Recording (see [vendor_story.md](../user_stories/vendor_story.md))
+- `VS-5`: Owner Approval for Vendor Bills & PO Advances (see [vendor_story.md](../user_stories/vendor_story.md))
+- `VS-6`: Vendor Payment Disbursements & Credit Term Tracking (see [vendor_story.md](../user_stories/vendor_story.md))
+- `VS-7`: Vendor Payables Ledger & RBAC Confidentiality (see [vendor_story.md](../user_stories/vendor_story.md))
 
 **Acceptance Criteria:**
 

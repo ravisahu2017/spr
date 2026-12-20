@@ -4,12 +4,12 @@
 Provide **Owner** and **Accounts & Sales** users with a real-time, color-coded floor-by-floor Unit Inventory Matrix (`/inventory-sales`) covering `1–5 BHK` flats and `Commercial Shops`, complete with unit master configuration, transactional anti-double-booking locks, time-bound `On Hold / Token` auto-expiry, and strict RBAC isolation hiding all unit sales/pricing data from `Site Engineer` users.
 
 **User Stories being improved:**  
-- `US-1`: Floor-Wise Unit Master Setup (see [unit_inventory_story.md](./unit_inventory_story.md))
-- `US-2`: Color-Coded Floor-by-Floor Inventory Matrix (see [unit_inventory_story.md](./unit_inventory_story.md))
-- `US-3`: Soft Token Hold with Auto-Expiry & Countdown (see [unit_inventory_story.md](./unit_inventory_story.md))
-- `US-4`: Anti-Double-Booking Protection (see [unit_inventory_story.md](./unit_inventory_story.md))
-- `US-5`: Controlled Unit Lifecycle Transitions & Manual Hold Release (see [unit_inventory_story.md](./unit_inventory_story.md))
-- `US-6`: Strict RBAC Isolation from Site Engineers (see [unit_inventory_story.md](./unit_inventory_story.md))
+- `US-1`: Floor-Wise Unit Master Setup (see [unit_inventory_story.md](../user_stories/unit_inventory_story.md))
+- `US-2`: Color-Coded Floor-by-Floor Inventory Matrix (see [unit_inventory_story.md](../user_stories/unit_inventory_story.md))
+- `US-3`: Soft Token Hold with Auto-Expiry & Countdown (see [unit_inventory_story.md](../user_stories/unit_inventory_story.md))
+- `US-4`: Anti-Double-Booking Protection (see [unit_inventory_story.md](../user_stories/unit_inventory_story.md))
+- `US-5`: Controlled Unit Lifecycle Transitions & Manual Hold Release (see [unit_inventory_story.md](../user_stories/unit_inventory_story.md))
+- `US-6`: Strict RBAC Isolation from Site Engineers (see [unit_inventory_story.md](../user_stories/unit_inventory_story.md))
 
 **Acceptance Criteria:**
 

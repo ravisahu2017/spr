@@ -9,14 +9,14 @@ Build a centralized **Notifications** module for **SPR Infra Homes ERP** that ro
 with Owner-managed per-event rules, a central delivery audit log (`notification_logs`), 1-click **Send / Share** controls on key ERP screens, and strict RBAC confidentiality. **Mobile OTP sign-in is explicitly out of scope** (Owner creates staff accounts directly).
 
 **User Stories being improved:**  
-- `NOTIF-1`: Central 3-Mode Notification Dispatcher (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-2`: Owner Event Rules & Channel Selection (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-3`: Zero-Cost Internal Team Messaging via Portal User's WhatsApp (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-4`: Automatic SPR WhatsApp with SMS Fallback for Official Communications (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-5`: 1-Click Mode Override & Document Sharing (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-6`: Non-Blocking Dispatch, Delivery Audit Log & Resend (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-7`: Scheduled Reminders & Daily Owner Digest (see [notifications_story.md](./notifications_story.md))
-- `NOTIF-8`: Strict RBAC & Confidentiality on Notification Logs & Settings (see [notifications_story.md](./notifications_story.md))
+- `NOTIF-1`: Central 3-Mode Notification Dispatcher (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-2`: Owner Event Rules & Channel Selection (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-3`: Zero-Cost Internal Team Messaging via Portal User's WhatsApp (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-4`: Automatic SPR WhatsApp with SMS Fallback for Official Communications (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-5`: 1-Click Mode Override & Document Sharing (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-6`: Non-Blocking Dispatch, Delivery Audit Log & Resend (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-7`: Scheduled Reminders & Daily Owner Digest (see [notifications_story.md](../user_stories/notifications_story.md))
+- `NOTIF-8`: Strict RBAC & Confidentiality on Notification Logs & Settings (see [notifications_story.md](../user_stories/notifications_story.md))
 
 **Acceptance Criteria:**
 

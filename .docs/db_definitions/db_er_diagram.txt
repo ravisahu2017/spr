@@ -128,7 +128,7 @@ Notation (Crow's Foot):
 | PK id                      INTEGER    |          | PK id                      INTEGER    |
 | UQ po_number               VARCHAR    |          | FK project_id              INTEGER    |--> projects.id (CASCADE)
 | FK project_id              INTEGER    |          | FK floor_id                INTEGER    |--> building_floors.id (SET NULL)
-| FK material_id             INTEGER    |          | FK material_id             INTEGER    |
+| FK material_id             INTEGER    | (summary)| FK material_id             INTEGER    |
 | FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT, nullable)
 |    vendor_name             VARCHAR    |          |    consumption_date        DATE       |
 |    ordered_quantity        FLOAT      |          |    quantity_consumed       FLOAT      |
@@ -138,6 +138,19 @@ Notation (Crow's Foot):
 | FK created_by_user_id      INTEGER    |--> users.id (RESTRICT)
 |    notes                   TEXT       |
 +---------------------------------------+
+     || 1
+     ||
+     o< 0..N (CASCADE)
++---------------------------------------+
+| purchase_order_items                  |
++---------------------------------------+
+| PK id                      INTEGER    |
+| UQ* FK purchase_order_id   INTEGER    |
+| UQ* FK material_id         INTEGER    |--> materials.id (RESTRICT)
+|    ordered_quantity        FLOAT      |
+|    unit_rate               FLOAT      |
++---------------------------------------+
+   (UQ* on purchase_order_id + material_id)
      ||
      || 1 (SET NULL, nullable)
      o< 0..N

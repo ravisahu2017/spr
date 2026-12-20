@@ -4,9 +4,9 @@
 Isolate labor/execution contractors into a dedicated `Contractors` experience by removing material suppliers (`material_supplier`) from the Contractors tab, directory creation options, and contractor ledger aggregations, ensuring the Contractors module strictly governs Work Orders, Milestone-Gated Bills, Retention, and Contractor Payouts.
 
 **User Stories being improved:**  
-- `CS-1`: Contractor Directory & Trade Onboarding (see [contractor_story.md](./contractor_story.md))
-- `CS-2`: Project Work Order Issuance (see [contractor_story.md](./contractor_story.md))
-- `CS-7`: Contractor Ledger & RBAC Confidentiality (see [contractor_story.md](./contractor_story.md))
+- `CS-1`: Contractor Directory & Trade Onboarding (see [contractor_story.md](../user_stories/contractor_story.md))
+- `CS-2`: Project Work Order Issuance (see [contractor_story.md](../user_stories/contractor_story.md))
+- `CS-7`: Contractor Ledger & RBAC Confidentiality (see [contractor_story.md](../user_stories/contractor_story.md))
 
 **Acceptance Criteria:**
 

@@ -4,11 +4,11 @@
 Connect Sprint 1 construction completion directly to Sprint 2 revenue collection by automatically flagging booked Construction-Linked Payment (CLP) buyers when a linked milestone reaches `100%` completion/verification, generating branded **Payment Demand Letter PDFs**, managing **Buyer KYC** and **split-mode payment collections** (`Cheque`, `NEFT/RTGS`, `UPI`, `Cash`), issuing sequential **Payment Receipt PDFs**, and surfacing overdue balances in `/collections`—while keeping all buyer collection data strictly hidden from `Site Engineer` users.
 
 **User Stories being improved:**  
-- `COL-1`: Milestone-Triggered Payment Demand Letters (see [buyer_collections_story.md](./buyer_collections_story.md))
-- `COL-2`: Buyer KYC & Co-Applicant Profile Management (see [buyer_collections_story.md](./buyer_collections_story.md))
-- `COL-3`: Split-Mode Buyer Payment Recording (see [buyer_collections_story.md](./buyer_collections_story.md))
-- `COL-4`: Sequential Numbered Payment Receipt PDFs (see [buyer_collections_story.md](./buyer_collections_story.md))
-- `COL-5`: Buyer Collection Ledger & Overdue Tracking (see [buyer_collections_story.md](./buyer_collections_story.md))
+- `COL-1`: Milestone-Triggered Payment Demand Letters (see [buyer_collections_story.md](../user_stories/buyer_collections_story.md))
+- `COL-2`: Buyer KYC & Co-Applicant Profile Management (see [buyer_collections_story.md](../user_stories/buyer_collections_story.md))
+- `COL-3`: Split-Mode Buyer Payment Recording (see [buyer_collections_story.md](../user_stories/buyer_collections_story.md))
+- `COL-4`: Sequential Numbered Payment Receipt PDFs (see [buyer_collections_story.md](../user_stories/buyer_collections_story.md))
+- `COL-5`: Buyer Collection Ledger & Overdue Tracking (see [buyer_collections_story.md](../user_stories/buyer_collections_story.md))
 
 **Acceptance Criteria:**
 
