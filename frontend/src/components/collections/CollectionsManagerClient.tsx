@@ -358,7 +358,7 @@ export function CollectionsManagerClient({
             type="button"
             disabled={!board || syncingDemands}
             onClick={handleSyncDemands}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 text-spr-accent ${syncingDemands ? "animate-spin" : ""}`}
@@ -369,7 +369,7 @@ export function CollectionsManagerClient({
             type="button"
             disabled={!board || board.unit_ledger.length === 0}
             onClick={() => openKycModal()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
           >
             <UserCheck className="h-3.5 w-3.5" />
             Buyer KYC
@@ -378,7 +378,7 @@ export function CollectionsManagerClient({
             type="button"
             disabled={!board || board.unit_ledger.length === 0}
             onClick={() => openPaymentModal()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             Record Payment
@@ -853,10 +853,15 @@ export function CollectionsManagerClient({
 
       {/* Modals */}
       {modalMode && board && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="collections-modal-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4"
+        >
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
+              <h2 id="collections-modal-title" className="text-lg font-semibold">
                 {modalMode === "kyc" ? (
                   <TermTooltip
                     term="kyc"
@@ -897,14 +902,14 @@ export function CollectionsManagerClient({
                     </option>
                   ))}
                 </select>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     required
                     value={kName}
                     onChange={(e) => setKName(e.target.value)}
                     placeholder="Primary Buyer Full Name *"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="tel"
@@ -912,30 +917,30 @@ export function CollectionsManagerClient({
                     value={kPhone}
                     onChange={(e) => setKPhone(e.target.value)}
                     placeholder="Mobile Number *"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <input
                     type="email"
                     value={kEmail}
                     onChange={(e) => setKEmail(e.target.value)}
                     placeholder="Email"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     value={kPan}
                     onChange={(e) => setKPan(e.target.value)}
                     placeholder="PAN"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                   <input
                     type="text"
                     value={kAadhaar}
                     onChange={(e) => setKAadhaar(e.target.value)}
                     placeholder="Aadhaar Last-4"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 <textarea
@@ -945,27 +950,27 @@ export function CollectionsManagerClient({
                   placeholder="Residential Address"
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <input
                     type="text"
                     value={kCoName}
                     onChange={(e) => setKCoName(e.target.value)}
                     placeholder="Co-Applicant Name"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="tel"
                     value={kCoPhone}
                     onChange={(e) => setKCoPhone(e.target.value)}
                     placeholder="Co-App Phone"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     value={kCoPan}
                     onChange={(e) => setKCoPan(e.target.value)}
                     placeholder="Co-App PAN"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>
                 <input
@@ -1026,13 +1031,13 @@ export function CollectionsManagerClient({
                   ))}
                 </select>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <input
                     type="date"
                     required
                     value={pDate}
                     onChange={(e) => setPDate(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="number"
@@ -1043,17 +1048,17 @@ export function CollectionsManagerClient({
                     onChange={(e) => setPAmount(e.target.value)}
                     onWheel={(e) => e.currentTarget.blur()}
                     placeholder="Amount Received ₹ *"
-                    className="no-spinner rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <select
                     value={pMode}
                     onChange={(e) =>
                       setPMode(e.target.value as ContractorPaymentMode)
                     }
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
                     {effectivePaymentModes.map((opt) => (
                       <option key={opt.code} value={opt.code}>
@@ -1066,14 +1071,14 @@ export function CollectionsManagerClient({
                     value={pRef}
                     onChange={(e) => setPRef(e.target.value)}
                     placeholder="Cheque # / UTR"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     value={pBank}
                     onChange={(e) => setPBank(e.target.value)}
                     placeholder="Bank Name"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
 

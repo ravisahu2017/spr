@@ -560,11 +560,19 @@ export function UsersDirectoryClient({
         </div>
       </section>
       {editingUser ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-user-access-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-5 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
-                <h3 className="inline-flex items-center gap-1.5 text-base font-semibold text-spr-text-primary">
+                <h3
+                  id="edit-user-access-modal-title"
+                  className="inline-flex items-center gap-1.5 text-base font-semibold text-spr-text-primary"
+                >
                   <ShieldCheck className="h-4 w-4 text-spr-accent" />
                   Edit Access — {editingUser.full_name}
                 </h3>
@@ -574,6 +582,7 @@ export function UsersDirectoryClient({
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setEditingUser(null)}
                 className="rounded-lg border border-spr-border bg-spr-subtle p-1 text-spr-text-secondary hover:text-spr-text-primary"
               >

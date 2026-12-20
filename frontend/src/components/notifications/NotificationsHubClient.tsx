@@ -504,8 +504,8 @@ export function NotificationsHubClient({
                 key={log.id}
                 className="rounded-2xl border border-spr-border bg-spr-surface p-4 text-xs"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-spr-text-primary">
                         {log.recipient_name}
@@ -524,18 +524,18 @@ export function NotificationsHubClient({
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1.5 text-xs text-spr-text-secondary">
+                    <p className="mt-1.5 break-words text-xs text-spr-text-secondary">
                       {log.message_text}
                     </p>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1">
+                  <div className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st.className}`}
+                      className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st.className}`}
                     >
                       {st.label}
                     </span>
-                    <span className="text-[11px] text-spr-text-muted">
+                    <span className="whitespace-nowrap text-[11px] text-spr-text-muted">
                       {CHANNEL_MODE_META[log.channel_mode].shortLabel} ·{" "}
                       {formatIst(log.created_at)}
                     </span>

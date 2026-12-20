@@ -810,17 +810,17 @@ export function UnitSalesMatrixClient({
                         className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${meta.cardClass}`}
                       >
                         <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-base font-bold text-spr-text-primary">
                                 {unit.unit_number}
                               </span>
-                              <span className="ml-2 rounded-md bg-spr-surface px-1.5 py-0.5 text-[11px] font-semibold text-spr-text-secondary">
+                              <span className="shrink-0 whitespace-nowrap rounded-md bg-spr-surface px-1.5 py-0.5 text-[11px] font-semibold text-spr-text-secondary">
                                 {unitTypeLabel(unit.unit_type)}
                               </span>
                             </div>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                             >
                               {meta.label}
                             </span>
@@ -875,10 +875,18 @@ export function UnitSalesMatrixClient({
       {(modalMode === "create_unit" ||
         modalMode === "batch_units" ||
         modalMode === "edit_unit") && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unit-form-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-spr-border pb-3">
-              <h2 className="text-lg font-bold text-spr-text-primary">
+              <h2
+                id="unit-form-modal-title"
+                className="text-lg font-bold text-spr-text-primary"
+              >
                 {modalMode === "create_unit"
                   ? "Add Unit to Floor"
                   : modalMode === "batch_units"
@@ -887,6 +895,7 @@ export function UnitSalesMatrixClient({
               </h2>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setModalMode(null)}
                 className="rounded-lg p-1 text-spr-text-muted hover:bg-spr-subtle"
               >
@@ -922,7 +931,7 @@ export function UnitSalesMatrixClient({
               )}
 
               {modalMode === "batch_units" ? (
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold text-spr-text-secondary">
                       Prefix
@@ -933,7 +942,7 @@ export function UnitSalesMatrixClient({
                       onChange={(e) => setBPrefix(e.target.value)}
                       required
                       placeholder="e.g. 3 or G-"
-                      className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
@@ -945,8 +954,9 @@ export function UnitSalesMatrixClient({
                       min={1}
                       value={bStart}
                       onChange={(e) => setBStart(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       required
-                      className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                      className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
@@ -959,8 +969,9 @@ export function UnitSalesMatrixClient({
                       max={30}
                       value={bCount}
                       onChange={(e) => setBCount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       required
-                      className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                      className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -980,7 +991,7 @@ export function UnitSalesMatrixClient({
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
                     Configuration
@@ -988,7 +999,7 @@ export function UnitSalesMatrixClient({
                   <select
                     value={fUnitType}
                     onChange={(e) => setFUnitType(e.target.value as UnitType)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   >
                     {unitTypeOptions.map((opt) => (
                       <option key={opt.code} value={opt.code}>
@@ -1004,7 +1015,7 @@ export function UnitSalesMatrixClient({
                   <select
                     value={fFacing}
                     onChange={(e) => setFFacing(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   >
                     <option value="">Standard / Unspecified</option>
                     {facingOptions.map((opt) => (
@@ -1016,7 +1027,7 @@ export function UnitSalesMatrixClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
                     <TermTooltip
@@ -1031,8 +1042,9 @@ export function UnitSalesMatrixClient({
                     step="0.01"
                     value={fCarpet}
                     onChange={(e) => setFCarpet(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     required
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1049,13 +1061,14 @@ export function UnitSalesMatrixClient({
                     step="0.01"
                     value={fSba}
                     onChange={(e) => setFSba(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     required
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
                     Rate / sq.ft (₹)
@@ -1068,7 +1081,7 @@ export function UnitSalesMatrixClient({
                     onChange={(e) => setFRate(e.target.value)}
                     onWheel={(e) => e.currentTarget.blur()}
                     required
-                    className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1082,7 +1095,7 @@ export function UnitSalesMatrixClient({
                     value={fPlc}
                     onChange={(e) => setFPlc(e.target.value)}
                     onWheel={(e) => e.currentTarget.blur()}
-                    className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1096,7 +1109,7 @@ export function UnitSalesMatrixClient({
                     value={fParking}
                     onChange={(e) => setFParking(e.target.value)}
                     onWheel={(e) => e.currentTarget.blur()}
-                    className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -1137,16 +1150,24 @@ export function UnitSalesMatrixClient({
 
       {/* Unit Detail & Lifecycle Transition Modal */}
       {modalMode === "unit_detail" && selectedUnit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unit-detail-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-6 shadow-xl">
             <div className="flex items-start justify-between border-b border-spr-border pb-3">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-bold text-spr-text-primary">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2
+                    id="unit-detail-modal-title"
+                    className="text-xl font-bold text-spr-text-primary"
+                  >
                     Unit {selectedUnit.unit_number}
                   </h2>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_META[selectedUnit.status].badgeClass}`}
+                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_META[selectedUnit.status].badgeClass}`}
                   >
                     {STATUS_META[selectedUnit.status].label}
                   </span>

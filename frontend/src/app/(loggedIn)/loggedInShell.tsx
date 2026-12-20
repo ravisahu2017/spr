@@ -332,7 +332,7 @@ function LoggedInShellInner({
         </aside>
 
         {/* Mobile Header & Drawer */}
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-2 border-b border-spr-border bg-spr-surface px-3 py-2.5 lg:hidden">
             {activeProjects.length > 0 ? (
               <div className="min-w-0 flex-1 sm:max-w-xs">
@@ -394,7 +394,7 @@ function LoggedInShellInner({
             </div>
           )}
 
-          <main className="mx-auto w-full max-w-[var(--theme-content-width)] flex-1 px-4 py-6 sm:px-6">
+          <main className="mx-auto w-full min-w-0 max-w-[var(--theme-content-width)] flex-1 px-4 py-6 sm:px-6">
             <ErrorBoundary>{children}</ErrorBoundary>
           </main>
         </div>

@@ -881,14 +881,19 @@ export function ConstructionTrackerClient({
 
       {/* Mobile-First Progress Log Modal */}
       {activeMilestone && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="log-progress-modal-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4"
+        >
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-spr-text-muted">
                   {activeMilestone.floor_name ?? "Project-Wide"}
                 </p>
-                <h2 className="text-lg font-semibold">
+                <h2 id="log-progress-modal-title" className="text-lg font-semibold">
                   Log Progress: {activeMilestone.stage_name}
                 </h2>
               </div>
@@ -944,74 +949,98 @@ export function ConstructionTrackerClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs text-spr-text-muted">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1 sm:col-span-2">
+                  <label
+                    htmlFor="progress-log-date"
+                    className="block text-xs text-spr-text-muted"
+                  >
                     Log Date
                   </label>
                   <input
+                    id="progress-log-date"
                     type="date"
                     required
                     value={logDate}
                     onChange={(e) => setLogDate(e.target.value)}
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs text-spr-text-muted">
+                  <label
+                    htmlFor="progress-masons"
+                    className="block text-xs text-spr-text-muted"
+                  >
                     Masons
                   </label>
                   <input
+                    id="progress-masons"
                     type="number"
                     min={0}
                     value={masons}
                     onChange={(e) => setMasons(e.target.value)}
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs text-spr-text-muted">
+                  <label
+                    htmlFor="progress-helpers"
+                    className="block text-xs text-spr-text-muted"
+                  >
                     Helpers
                   </label>
                   <input
+                    id="progress-helpers"
                     type="number"
                     min={0}
                     value={helpers}
                     onChange={(e) => setHelpers(e.target.value)}
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs text-spr-text-muted">
+                  <label
+                    htmlFor="progress-electricians"
+                    className="block text-xs text-spr-text-muted"
+                  >
                     Electricians
                   </label>
                   <input
+                    id="progress-electricians"
                     type="number"
                     min={0}
                     value={electricians}
                     onChange={(e) => setElectricians(e.target.value)}
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs text-spr-text-muted">
+                  <label
+                    htmlFor="progress-plumbers"
+                    className="block text-xs text-spr-text-muted"
+                  >
                     Plumbers
                   </label>
                   <input
+                    id="progress-plumbers"
                     type="number"
                     min={0}
                     value={plumbers}
                     onChange={(e) => setPlumbers(e.target.value)}
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs text-spr-text-muted">
+                <label
+                  htmlFor="progress-work-notes"
+                  className="block text-xs text-spr-text-muted"
+                >
                   Site Work Notes
                 </label>
                 <textarea
+                  id="progress-work-notes"
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -1065,7 +1094,12 @@ export function ConstructionTrackerClient({
 
       {/* Site Photo Lightbox */}
       {selectedPhoto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Site photo preview"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4"
+        >
           <div className="w-full max-w-2xl rounded-2xl border border-spr-border bg-spr-surface p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>

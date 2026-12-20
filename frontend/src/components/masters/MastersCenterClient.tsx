@@ -603,7 +603,7 @@ export function MastersCenterClient({
                 setSearch("");
                 clearFeedback();
               }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                 isActive
                   ? "bg-spr-accent text-spr-text-inverse"
                   : "border border-spr-border bg-spr-subtle text-spr-text-secondary hover:text-spr-text-primary"
@@ -659,7 +659,7 @@ export function MastersCenterClient({
           <button
             type="button"
             onClick={() => setShowInactive((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1.5 text-xs font-medium text-spr-text-secondary hover:text-spr-text-primary"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1.5 text-xs font-medium text-spr-text-secondary hover:text-spr-text-primary"
           >
             {showInactive ? (
               <Eye className="h-3.5 w-3.5" />
@@ -671,7 +671,7 @@ export function MastersCenterClient({
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center gap-1 rounded-lg bg-spr-accent px-3 py-1.5 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg bg-spr-accent px-3 py-1.5 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
           >
             <Plus className="h-3.5 w-3.5" />
             Add New
@@ -1006,15 +1006,24 @@ export function MastersCenterClient({
       {optionModalMode &&
       activeTab !== "materials" &&
       activeTab !== "stages" ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="master-option-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="w-full max-w-md rounded-2xl border border-spr-border bg-spr-surface p-5 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
+              <h3 id="master-option-modal-title" className="text-sm font-semibold">
                 {optionModalMode === "create"
                   ? `Add ${activeTabMeta.label} Option`
                   : `Edit ${activeTabMeta.label} Option`}
               </h3>
-              <button type="button" onClick={() => setOptionModalMode(null)}>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setOptionModalMode(null)}
+              >
                 <X className="h-4 w-4 text-spr-text-secondary" />
               </button>
             </div>
@@ -1106,13 +1115,22 @@ export function MastersCenterClient({
 
       {/* Add/Edit Material Modal */}
       {matModalMode ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="master-material-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="w-full max-w-md rounded-2xl border border-spr-border bg-spr-surface p-5 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
+              <h3 id="master-material-modal-title" className="text-sm font-semibold">
                 {matModalMode === "create" ? "Add Material" : "Edit Material"}
               </h3>
-              <button type="button" onClick={() => setMatModalMode(null)}>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setMatModalMode(null)}
+              >
                 <X className="h-4 w-4 text-spr-text-secondary" />
               </button>
             </div>
@@ -1216,15 +1234,24 @@ export function MastersCenterClient({
 
       {/* Add/Edit Stage Modal */}
       {stageModalMode ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="master-stage-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="w-full max-w-md rounded-2xl border border-spr-border bg-spr-surface p-5 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
+              <h3 id="master-stage-modal-title" className="text-sm font-semibold">
                 {stageModalMode === "create"
                   ? "Add Construction Stage"
                   : "Edit Construction Stage"}
               </h3>
-              <button type="button" onClick={() => setStageModalMode(null)}>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setStageModalMode(null)}
+              >
                 <X className="h-4 w-4 text-spr-text-secondary" />
               </button>
             </div>
@@ -1242,7 +1269,7 @@ export function MastersCenterClient({
                   className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
                     Scope *
@@ -1252,7 +1279,7 @@ export function MastersCenterClient({
                     onChange={(e) =>
                       setStageScope(e.target.value as StageScope)
                     }
-                    className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                   >
                     <option value="floor">Per Floor</option>
                     <option value="project">Project-Wide</option>
@@ -1268,7 +1295,8 @@ export function MastersCenterClient({
                     max={1000}
                     value={stageOrder}
                     onChange={(e) => setStageOrder(e.target.value)}
-                    className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="no-spinner h-9 w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                   />
                 </div>
               </div>

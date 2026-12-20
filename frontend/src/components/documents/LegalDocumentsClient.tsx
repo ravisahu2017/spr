@@ -326,8 +326,8 @@ export function LegalDocumentsClient({
                 Generated Document Audit Register ({center.documents.length})
               </h2>
               <p className="text-xs text-spr-text-muted">
-                Every generated `.docx` and `.pdf` is archived with incremental
-                versioning per unit & template.
+                Every generated .docx (Word) and .pdf document is archived with
+                incremental versioning per unit &amp; template.
               </p>
             </div>
           </div>
@@ -463,10 +463,18 @@ export function LegalDocumentsClient({
 
       {/* Generator Modal */}
       {modalOpen && center && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="legal-doc-modal-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4"
+        >
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <h2
+                id="legal-doc-modal-title"
+                className="flex items-center gap-2 text-lg font-semibold"
+              >
                 <FileCheck2 className="h-5 w-5 text-spr-accent" />
                 Generate Legal Document
               </h2>
@@ -488,13 +496,13 @@ export function LegalDocumentsClient({
             )}
 
             <form onSubmit={handleGenerate} className="mt-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                 <select
                   value={docType}
                   onChange={(e) =>
                     setDocType(e.target.value as LegalDocumentType)
                   }
-                  className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 >
                   {TEMPLATE_CARDS.map((t) => (
                     <option key={t.type} value={t.type}>
@@ -507,7 +515,7 @@ export function LegalDocumentsClient({
                   required
                   value={unitId}
                   onChange={(e) => setUnitId(e.target.value)}
-                  className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 >
                   {center.units.map((u) => (
                     <option key={u.unit_id} value={String(u.unit_id)}>
@@ -559,7 +567,7 @@ export function LegalDocumentsClient({
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                 <div>
                   <label className="block text-[11px] font-medium text-spr-text-secondary">
                     Issue Date
@@ -569,7 +577,7 @@ export function LegalDocumentsClient({
                     required
                     value={issueDate}
                     onChange={(e) => setIssueDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 {docType === "possession_letter" && (
@@ -581,7 +589,7 @@ export function LegalDocumentsClient({
                       type="date"
                       value={possessionDate}
                       onChange={(e) => setPossessionDate(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 )}
@@ -601,14 +609,14 @@ export function LegalDocumentsClient({
                     placeholder="Bank / HFC Name (e.g. SBI, HDFC Bank)"
                     className="w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
                   />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                     <input
                       type="text"
                       required
                       value={bankBranch}
                       onChange={(e) => setBankBranch(e.target.value)}
                       placeholder="Branch Name / City"
-                      className="rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
                     />
                     <input
                       type="text"
@@ -616,7 +624,7 @@ export function LegalDocumentsClient({
                       value={loanRef}
                       onChange={(e) => setLoanRef(e.target.value)}
                       placeholder="Loan App / Sanction Ref #"
-                      className="rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
                     />
                   </div>
                 </div>

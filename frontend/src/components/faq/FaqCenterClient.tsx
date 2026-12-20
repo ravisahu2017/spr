@@ -493,14 +493,23 @@ export function FaqCenterClient({
 
       {/* Owner Create / Edit FAQ Modal */}
       {modalOpen && isOwner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="faq-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+        >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-spr-border pb-3">
-              <h2 className="text-lg font-bold text-spr-text-primary">
+              <h2
+                id="faq-modal-title"
+                className="text-lg font-bold text-spr-text-primary"
+              >
                 {editingItem ? "Edit FAQ Guide" : "Add Custom SOP / FAQ"}
               </h2>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setModalOpen(false)}
                 className="rounded-lg p-1 text-spr-text-muted hover:bg-spr-subtle"
               >
@@ -558,7 +567,7 @@ export function FaqCenterClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
                     Module
@@ -566,7 +575,7 @@ export function FaqCenterClient({
                   <select
                     value={fModule}
                     onChange={(e) => setFModule(e.target.value as FaqModule)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   >
                     {(Object.keys(MODULE_LABELS) as FaqModule[]).map((mod) => (
                       <option key={mod} value={mod}>
@@ -585,7 +594,8 @@ export function FaqCenterClient({
                     max={10000}
                     value={fSortOrder}
                     onChange={(e) => setFSortOrder(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="no-spinner mt-1 h-10 w-full rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>
               </div>

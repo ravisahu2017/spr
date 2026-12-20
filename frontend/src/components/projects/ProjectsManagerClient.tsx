@@ -12,6 +12,7 @@ import {
   MapPin,
   Plus,
   Search,
+  X,
 } from "lucide-react";
 import { createProject } from "@/controllers/projectController";
 import { useActiveProject } from "@/context/ActiveProjectContext";
@@ -138,7 +139,11 @@ export function ProjectsManagerClient({
             onClick={() => setShowCreateForm((prev) => !prev)}
             className="inline-flex items-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse transition hover:bg-spr-accent-hover"
           >
-            <Plus className="h-4 w-4" />
+            {showCreateForm ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Plus className="h-4 w-4" />
+            )}
             {showCreateForm ? "Close Form" : "New Project"}
           </button>
         )}
@@ -181,40 +186,60 @@ export function ProjectsManagerClient({
           )}
 
           <form onSubmit={handleCreate} className="mt-4 space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Project name (e.g. SPR Lotus Towers)"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
-              />
-              <input
-                type="text"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Project code (e.g. SPR-LT)"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase text-spr-text-primary placeholder:text-spr-text-muted"
-              />
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
-              >
-                <option value="planning">Planning</option>
-                <option value="under_construction">Under Construction</option>
-                <option value="completed">Completed</option>
-              </select>
-              <input
-                type="text"
-                required
-                value={plotAddress}
-                onChange={(e) => setPlotAddress(e.target.value)}
-                placeholder="Plot address in Ghaziabad"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted sm:col-span-2"
-              />
+            <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Project Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Project name (e.g. SPR Lotus Towers)"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Project Code *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Project code (e.g. SPR-LT)"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase text-spr-text-primary placeholder:text-spr-text-muted"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Project Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as ProjectStatus)}
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                >
+                  <option value="planning">Planning</option>
+                  <option value="under_construction">Under Construction</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Plot Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={plotAddress}
+                  onChange={(e) => setPlotAddress(e.target.value)}
+                  placeholder="Plot address in Ghaziabad"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
+                />
+              </div>
               <div className="space-y-1">
                 <label className="block text-[11px] font-medium text-spr-text-secondary">
                   Plot Area (sq.ft) *
@@ -227,7 +252,7 @@ export function ProjectsManagerClient({
                   value={plotArea}
                   onChange={(e) => setPlotArea(e.target.value)}
                   placeholder="Plot area (sq.ft)"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
                 />
               </div>
               <div className="space-y-1">
@@ -242,7 +267,7 @@ export function ProjectsManagerClient({
                   value={totalFloors}
                   onChange={(e) => setTotalFloors(e.target.value)}
                   placeholder="Upper floors (N)"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
                 />
               </div>
               <div className="space-y-1">
@@ -256,38 +281,43 @@ export function ProjectsManagerClient({
                   value={unitsPerFloor}
                   onChange={(e) => setUnitsPerFloor(e.target.value)}
                   placeholder="Planned units / floor"
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] text-spr-text-muted">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
                   Start Date
                 </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] text-spr-text-muted">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
                   Target Completion
                 </label>
                 <input
                   type="date"
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary"
                 />
               </div>
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief configuration notes (optional)"
-                className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
-              />
+              <div className="space-y-1 sm:col-span-2">
+                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                  Brief Configuration Notes
+                </label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Brief configuration notes (optional)"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
+                />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 text-sm text-spr-text-secondary">

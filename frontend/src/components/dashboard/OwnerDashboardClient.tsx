@@ -313,15 +313,15 @@ export function OwnerDashboardClient({
       </section>
 
       {/* Two-Column Stock Summary + Pending Contractor Bills */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
-          <div className="mb-4 flex items-center justify-between">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-spr-border bg-spr-surface p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">
               Live On-Site Material Stock (Key Items & Alerts)
             </h2>
             <Link
               href="/inventory"
-              className="inline-flex items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
             >
               Open Inventory <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -336,11 +336,11 @@ export function OwnerDashboardClient({
               {data.key_stock_summary.map((item) => (
                 <div
                   key={`${item.project_id}-${item.material_id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-spr-border bg-spr-subtle px-3.5 py-2.5 text-sm"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-spr-border bg-spr-subtle px-3.5 py-2.5 text-sm"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{item.material_name}</p>
-                    <p className="text-xs text-spr-text-muted">
+                    <p className="truncate text-xs text-spr-text-muted">
                       {item.project_code} · Threshold: {item.low_stock_threshold}{" "}
                       {item.unit}
                     </p>
@@ -366,14 +366,14 @@ export function OwnerDashboardClient({
           )}
         </section>
 
-        <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
-          <div className="mb-4 flex items-center justify-between">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-spr-border bg-spr-surface p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">
               Pending Contractor &amp; Vendor Bills
             </h2>
             <Link
               href="/contractors"
-              className="inline-flex items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
             >
               Contractors <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -393,10 +393,10 @@ export function OwnerDashboardClient({
                       ? `/vendors?projectId=${bill.project_id}`
                       : `/contractors?projectId=${bill.project_id}`
                   }
-                  className="flex items-center justify-between gap-3 rounded-xl border border-spr-border bg-spr-subtle px-3.5 py-2.5 text-sm transition hover:bg-spr-elevated"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-spr-border bg-spr-subtle px-3.5 py-2.5 text-sm transition hover:bg-spr-elevated"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-semibold">
                         {bill.bill_number}
                       </span>
@@ -406,13 +406,13 @@ export function OwnerDashboardClient({
                     </div>
                     <p className="truncate font-medium">{bill.vendor_name}</p>
                     {bill.milestone_label && (
-                      <p className="inline-flex items-center gap-1 text-[11px] text-spr-text-muted">
+                      <p className="flex max-w-full items-center gap-1 text-[11px] text-spr-text-muted">
                         {bill.milestone_gate_passed ? (
-                          <ShieldCheck className="h-3 w-3 text-spr-success" />
+                          <ShieldCheck className="h-3 w-3 shrink-0 text-spr-success" />
                         ) : (
-                          <Lock className="h-3 w-3 text-spr-warning" />
+                          <Lock className="h-3 w-3 shrink-0 text-spr-warning" />
                         )}
-                        {bill.milestone_label}
+                        <span className="truncate">{bill.milestone_label}</span>
                       </p>
                     )}
                   </div>
@@ -501,7 +501,12 @@ export function OwnerDashboardClient({
 
       {/* Lightbox Modal */}
       {selectedPhoto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Site progress photo preview"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4"
+        >
           <div className="w-full max-w-2xl rounded-2xl border border-spr-border bg-spr-surface p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>

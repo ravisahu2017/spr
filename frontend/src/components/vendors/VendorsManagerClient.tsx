@@ -948,8 +948,8 @@ export function VendorsManagerClient({
                   s.is_active ? "" : "opacity-70"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{s.name}</h3>
                       <span
@@ -967,7 +967,7 @@ export function VendorsManagerClient({
                       {s.city} · Credit: Net {s.credit_terms_days} days
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                     <span className="font-mono text-xs text-spr-text-secondary">
                       {s.phone}
                     </span>
@@ -1014,10 +1014,15 @@ export function VendorsManagerClient({
 
       {/* Modals */}
       {modalMode && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vendor-modal-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4"
+        >
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-spr-border bg-spr-surface p-6 sm:rounded-2xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
+              <h2 id="vendor-modal-title" className="text-lg font-semibold">
                 {modalMode === "supplier"
                   ? editingSupplier
                     ? `Edit Supplier (${editingSupplier.name})`
@@ -1057,7 +1062,7 @@ export function VendorsManagerClient({
                   placeholder="Supplier / Company Name"
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       Phone *
@@ -1068,7 +1073,7 @@ export function VendorsManagerClient({
                       value={sPhone}
                       onChange={(e) => setSPhone(e.target.value)}
                       placeholder="Phone"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1085,71 +1090,72 @@ export function VendorsManagerClient({
                       max={365}
                       value={sCreditTerms}
                       onChange={(e) => setSCreditTerms(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Credit Terms (Days)"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     value={sCategories}
                     onChange={(e) => setSCategories(e.target.value)}
                     placeholder="Supplied Categories (e.g. Cement, Steel)"
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="email"
                     value={sEmail}
                     onChange={(e) => setSEmail(e.target.value)}
                     placeholder="Email (optional)"
-                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <input
                     type="text"
                     value={sContact}
                     onChange={(e) => setSContact(e.target.value)}
                     placeholder="Contact Person"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     value={sPan}
                     onChange={(e) => setSPan(e.target.value)}
                     placeholder="PAN"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                   <input
                     type="text"
                     value={sGst}
                     onChange={(e) => setSGst(e.target.value)}
                     placeholder="GSTIN"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <input
                     type="text"
                     value={sBankName}
                     onChange={(e) => setSBankName(e.target.value)}
                     placeholder="Bank Name"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     value={sAccountNo}
                     onChange={(e) => setSAccountNo(e.target.value)}
                     placeholder="Account #"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     value={sIfsc}
                     onChange={(e) => setSIfsc(e.target.value)}
                     placeholder="IFSC"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>
                 <input
@@ -1184,13 +1190,13 @@ export function VendorsManagerClient({
 
             {modalMode === "bill" && (
               <form onSubmit={handleCreateBill} className="mt-4 space-y-3">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <select
                     value={bType}
                     onChange={(e) =>
                       setBType(e.target.value as VendorBillType)
                     }
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
                     <option value="invoice">3-Way Matched Invoice</option>
                     <option value="advance">PO Advance Request</option>
@@ -1202,7 +1208,7 @@ export function VendorsManagerClient({
                       setBPoId(e.target.value);
                       setGrnQtys({});
                     }}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
                     {activePos.map((po) => (
                       <option key={po.id} value={String(po.id)}>
@@ -1296,25 +1302,25 @@ export function VendorsManagerClient({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     required
                     value={bInvoiceNo}
                     onChange={(e) => setBInvoiceNo(e.target.value)}
                     placeholder="Vendor Invoice / Ref #"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="date"
                     required
                     value={bDate}
                     onChange={(e) => setBDate(e.target.value)}
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       Base Amount (₹) *
@@ -1328,7 +1334,7 @@ export function VendorsManagerClient({
                       onChange={(e) => setBBase(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Base Amount ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1343,12 +1349,12 @@ export function VendorsManagerClient({
                       onChange={(e) => setBGst(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="GST ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       <TermTooltip term="tds" label="TDS (₹)" align="left" />
@@ -1361,7 +1367,7 @@ export function VendorsManagerClient({
                       onChange={(e) => setBTds(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="TDS ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1380,7 +1386,7 @@ export function VendorsManagerClient({
                       onChange={(e) => setBDebit(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Debit Note ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1399,7 +1405,7 @@ export function VendorsManagerClient({
                       onChange={(e) => setBAdvance(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Advance Adj ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1439,7 +1445,7 @@ export function VendorsManagerClient({
                   <span className="font-semibold">{payBill.vendor_name}</span>{" "}
                   · Balance due: {formatINR(payBill.balance_remaining)}
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       Payment Date *
@@ -1449,7 +1455,7 @@ export function VendorsManagerClient({
                       required
                       value={pDate}
                       onChange={(e) => setPDate(e.target.value)}
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1466,17 +1472,17 @@ export function VendorsManagerClient({
                       onChange={(e) => setPAmount(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Amount ₹"
-                      className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <select
                     value={pMode}
                     onChange={(e) =>
                       setPMode(e.target.value as ContractorPaymentMode)
                     }
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
                     {effectivePaymentModes.map((opt) => (
                       <option key={opt.code} value={opt.code}>
@@ -1489,7 +1495,7 @@ export function VendorsManagerClient({
                     value={pRef}
                     onChange={(e) => setPRef(e.target.value)}
                     placeholder="UTR / Cheque #"
-                    className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
                 <input

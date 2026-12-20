@@ -1022,14 +1022,19 @@ export function InventoryManagerClient({
 
       {/* Action Modals */}
       {modalMode && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inventory-modal-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4"
+        >
           <div
             className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-spr-border bg-spr-surface shadow-xl sm:max-h-[88dvh] sm:rounded-2xl ${
               modalMode === "po" ? "sm:max-w-2xl" : "sm:max-w-lg"
             }`}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-spr-border px-4 py-3.5 sm:px-6 sm:py-4">
-              <h2 className="text-base font-semibold sm:text-lg">
+              <h2 id="inventory-modal-title" className="text-base font-semibold sm:text-lg">
                 {modalMode === "boq"
                   ? "Set BOQ Material Budget"
                   : modalMode === "po"
@@ -1213,10 +1218,10 @@ export function InventoryManagerClient({
                                 )}
                               </div>
                             </div>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                            <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-12">
                               <div className="space-y-1 sm:col-span-6">
-                                <label className="block text-[11px] font-medium text-spr-text-secondary sm:sr-only">
-                                  Material
+                                <label className="block text-[11px] font-medium text-spr-text-secondary">
+                                  Material *
                                 </label>
                                 <select
                                   value={row.materialId}
@@ -1225,7 +1230,7 @@ export function InventoryManagerClient({
                                       materialId: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
+                                  className="h-9 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
                                 >
                                   {materials.map((m) => (
                                     <option key={m.id} value={String(m.id)}>
@@ -1234,7 +1239,7 @@ export function InventoryManagerClient({
                                   ))}
                                 </select>
                               </div>
-                              <div className="grid grid-cols-2 gap-2 sm:col-span-6">
+                              <div className="grid grid-cols-2 items-end gap-2 sm:col-span-6">
                                 <div className="space-y-1">
                                   <label className="block text-[11px] font-medium text-spr-text-secondary">
                                     Order Qty *
@@ -1251,7 +1256,7 @@ export function InventoryManagerClient({
                                       })
                                     }
                                     placeholder="Qty"
-                                    className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
+                                    className="h-9 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
                                   />
                                 </div>
                                 <div className="space-y-1">
@@ -1270,7 +1275,7 @@ export function InventoryManagerClient({
                                     }
                                     onWheel={(e) => e.currentTarget.blur()}
                                     placeholder="Rate ₹"
-                                    className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
+                                    className="no-spinner h-9 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-1.5 text-xs"
                                   />
                                 </div>
                               </div>
@@ -1406,7 +1411,7 @@ export function InventoryManagerClient({
                     ));
                   })()}
                 </select>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       Received Qty *
@@ -1419,7 +1424,7 @@ export function InventoryManagerClient({
                       value={receivedQty}
                       onChange={(e) => setReceivedQty(e.target.value)}
                       placeholder="Recv Qty"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1436,7 +1441,7 @@ export function InventoryManagerClient({
                       value={challanNo}
                       onChange={(e) => setChallanNo(e.target.value)}
                       placeholder="Challan #"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1448,7 +1453,7 @@ export function InventoryManagerClient({
                       value={vehicleNo}
                       onChange={(e) => setVehicleNo(e.target.value)}
                       placeholder="Vehicle #"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1511,7 +1516,7 @@ export function InventoryManagerClient({
                     );
                   })}
                 </select>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       Date *
@@ -1521,7 +1526,7 @@ export function InventoryManagerClient({
                       required
                       value={consDate}
                       onChange={(e) => setConsDate(e.target.value)}
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1536,7 +1541,7 @@ export function InventoryManagerClient({
                       value={consQty}
                       onChange={(e) => setConsQty(e.target.value)}
                       placeholder="Qty Used"
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1546,7 +1551,7 @@ export function InventoryManagerClient({
                     <select
                       value={floorId}
                       onChange={(e) => setFloorId(e.target.value)}
-                      className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     >
                       <option value="">Project-Wide</option>
                       {floors.map((f) => (
@@ -1581,7 +1586,12 @@ export function InventoryManagerClient({
 
       {/* Challan Photo Preview Modal */}
       {previewPhotoUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delivery challan photo preview"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/75 p-4"
+        >
           <div className="w-full max-w-lg rounded-2xl border border-spr-border bg-spr-surface p-4">
             <div className="mb-3 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
@@ -1590,6 +1600,7 @@ export function InventoryManagerClient({
               </span>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setPreviewPhotoUrl(null)}
                 className="rounded-lg border border-spr-border bg-spr-subtle p-1"
               >

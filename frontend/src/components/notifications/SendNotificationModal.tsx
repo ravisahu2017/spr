@@ -227,11 +227,19 @@ export function SendNotificationModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="send-notification-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+    >
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-semibold text-spr-text-primary">
+            <h3
+              id="send-notification-modal-title"
+              className="text-base font-semibold text-spr-text-primary"
+            >
               {preset.title}
             </h3>
             <p className="text-xs text-spr-text-secondary">
@@ -242,6 +250,7 @@ export function SendNotificationModal({
           </div>
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
             className="rounded-lg border border-spr-border bg-spr-subtle p-1 text-spr-text-secondary hover:text-spr-text-primary"
           >

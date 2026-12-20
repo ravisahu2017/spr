@@ -170,11 +170,19 @@ export function PaymentPlanTemplatesModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-plan-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-spr-inverse/60 p-4"
+    >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-spr-border bg-spr-surface p-6 shadow-xl">
         <div className="flex items-center justify-between border-b border-spr-border pb-3">
           <div>
-            <h2 className="text-lg font-bold text-spr-text-primary">
+            <h2
+              id="payment-plan-modal-title"
+              className="text-lg font-bold text-spr-text-primary"
+            >
               <TermTooltip
                 term="clp"
                 label="Payment Plan Templates (CLP & Time-Linked)"
@@ -188,6 +196,7 @@ export function PaymentPlanTemplatesModal({
           </div>
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
             className="rounded-lg p-1 text-spr-text-muted hover:bg-spr-subtle"
           >
@@ -313,7 +322,7 @@ export function PaymentPlanTemplatesModal({
             {rows.map((row, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-[1.5fr_70px_1.2fr_auto] gap-2"
+                className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1.5fr_76px_1.2fr_auto]"
               >
                 <input
                   type="text"
@@ -321,7 +330,7 @@ export function PaymentPlanTemplatesModal({
                   value={row.label}
                   onChange={(e) => updateRow(idx, { label: e.target.value })}
                   placeholder="Installment Label"
-                  className="rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs"
+                  className="h-9 w-full rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="number"
@@ -333,8 +342,9 @@ export function PaymentPlanTemplatesModal({
                   onChange={(e) =>
                     updateRow(idx, { percentage: e.target.value })
                   }
+                  onWheel={(e) => e.currentTarget.blur()}
                   placeholder="%"
-                  className="rounded-lg border border-spr-border bg-spr-surface px-2 py-1.5 text-right font-mono text-xs"
+                  className="no-spinner h-9 w-full rounded-lg border border-spr-border bg-spr-surface px-2 py-1.5 text-right font-mono text-xs"
                 />
                 {planType === "clp" ? (
                   <select
@@ -344,7 +354,7 @@ export function PaymentPlanTemplatesModal({
                         construction_stage_name: e.target.value,
                       })
                     }
-                    className="rounded-lg border border-spr-border bg-spr-surface px-2 py-1.5 text-xs"
+                    className="h-9 w-full rounded-lg border border-spr-border bg-spr-surface px-2 py-1.5 text-xs"
                   >
                     <option value="">At Booking (Day 0)</option>
                     {stageOptions.map((st) => (
@@ -362,8 +372,9 @@ export function PaymentPlanTemplatesModal({
                     onChange={(e) =>
                       updateRow(idx, { days_from_booking: e.target.value })
                     }
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="Days offset"
-                    className="rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs"
+                    className="no-spinner h-9 w-full rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs"
                   />
                 )}
                 <button

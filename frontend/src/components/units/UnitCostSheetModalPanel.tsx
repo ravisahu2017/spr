@@ -257,24 +257,24 @@ export function UnitCostSheetModalPanel({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2">
           <input
             type="text"
             value={prospectName}
             onChange={(e) => setProspectName(e.target.value)}
             placeholder="Prospect / Buyer Name"
-            className="rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
+            className="h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
           />
           <input
             type="text"
             value={prospectPhone}
             onChange={(e) => setProspectPhone(e.target.value)}
             placeholder="Phone Number"
-            className="rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
+            className="h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-3">
           <div>
             <label className="block text-[11px] font-medium text-spr-text-secondary">
               Rate / sq.ft (₹)
@@ -287,7 +287,7 @@ export function UnitCostSheetModalPanel({
               value={negotiatedRate}
               onChange={(e) => setNegotiatedRate(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
-              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              className="no-spinner mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -301,7 +301,7 @@ export function UnitCostSheetModalPanel({
               value={discountAmount}
               onChange={(e) => setDiscountAmount(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
-              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              className="no-spinner mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -315,12 +315,12 @@ export function UnitCostSheetModalPanel({
               value={plcAmount}
               onChange={(e) => setPlcAmount(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
-              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              className="no-spinner mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-3">
           <div>
             <label className="block text-[11px] font-medium text-spr-text-secondary">
               Parking (₹)
@@ -332,7 +332,7 @@ export function UnitCostSheetModalPanel({
               value={parkingCharges}
               onChange={(e) => setParkingCharges(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
-              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              className="no-spinner mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -346,7 +346,7 @@ export function UnitCostSheetModalPanel({
               value={maintenanceDeposit}
               onChange={(e) => setMaintenanceDeposit(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
-              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              className="no-spinner mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
@@ -361,7 +361,7 @@ export function UnitCostSheetModalPanel({
               value={gstPercentage}
               onChange={(e) => setGstPercentage(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
-              className="no-spinner mt-1 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
+              className="no-spinner mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
         </div>
@@ -384,21 +384,31 @@ export function UnitCostSheetModalPanel({
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <input
-            type="date"
-            value={validUntil}
-            onChange={(e) => setValidUntil(e.target.value)}
-            title="Quote valid until"
-            className="rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
-          />
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Special quote remarks"
-            className="rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
-          />
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2">
+          <div>
+            <label className="block text-[11px] font-medium text-spr-text-secondary">
+              Quote Valid Until
+            </label>
+            <input
+              type="date"
+              value={validUntil}
+              onChange={(e) => setValidUntil(e.target.value)}
+              title="Quote valid until"
+              className="mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-spr-text-secondary">
+              Special Quote Remarks
+            </label>
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Special quote remarks"
+              className="mt-1 h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
+            />
+          </div>
         </div>
 
         {/* Live Pricing Preview */}
