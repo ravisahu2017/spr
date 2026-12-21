@@ -28,6 +28,7 @@ import {
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
+import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import {
   createPurchaseOrder,
   fetchProjectInventoryBoard,
@@ -439,7 +440,7 @@ export function InventoryManagerClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">
             Material Inventory & Anti-Pilferage Ledger
@@ -448,6 +449,47 @@ export function InventoryManagerClient({
             BOQ budgets and 3-step stock control (PO → Gate Photo GRN → Daily
             Consumption).
           </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {canManageProcurement && (
+            <>
+              <button
+                type="button"
+                onClick={() => openModal("boq")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
+              >
+                <Plus className="h-3.5 w-3.5 text-spr-accent" />
+                Set BOQ
+              </button>
+              <button
+                type="button"
+                onClick={() => openModal("po")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
+              >
+                <ShoppingCart className="h-3.5 w-3.5 text-spr-accent" />
+                Raise PO
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => openModal("grn")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-semibold text-spr-text-inverse shadow-xs transition hover:bg-spr-accent-hover"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            Record Gate GRN
+          </button>
+          {canLogConsumption && (
+            <button
+              type="button"
+              onClick={() => openModal("consumption")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
+            >
+              <TrendingDown className="h-3.5 w-3.5 text-spr-accent" />
+              Log Usage
+            </button>
+          )}
         </div>
       </div>
 
@@ -496,77 +538,28 @@ export function InventoryManagerClient({
         />
       </div>
 
-      {/* Action Buttons & Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { id: "stock", label: "Live Stock & BOQ", icon: Package },
-              { id: "pos", label: "Purchase Orders", icon: ShoppingCart },
-              { id: "grns", label: "Gate GRNs", icon: Truck },
-              { id: "consumption", label: "Daily Usage", icon: ClipboardList },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
-                  activeTab === tab.id
-                    ? "bg-spr-inverse text-spr-text-inverse"
-                    : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:bg-spr-subtle"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {canManageProcurement && (
-            <>
-              <button
-                type="button"
-                onClick={() => openModal("boq")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
-              >
-                <Plus className="h-3.5 w-3.5 text-spr-accent" />
-                Set BOQ
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal("po")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
-              >
-                <ShoppingCart className="h-3.5 w-3.5 text-spr-accent" />
-                Raise PO
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => openModal("grn")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
-          >
-            <Camera className="h-3.5 w-3.5" />
-            Record Gate GRN
-          </button>
-          {canLogConsumption && (
-            <button
-              type="button"
-              onClick={() => openModal("consumption")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-spr-inverse px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:opacity-90"
-            >
-              <TrendingDown className="h-3.5 w-3.5" />
-              Log Usage
-            </button>
-          )}
-        </div>
-      </div>
+      {/* Section View Tabs */}
+      <UnderlineTabs
+        ariaLabel="Inventory sections"
+        activeId={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "stock", label: "Live Stock & BOQ", icon: Package },
+          {
+            id: "pos",
+            label: "Purchase Orders",
+            icon: ShoppingCart,
+            count: board.purchase_orders.length,
+          },
+          {
+            id: "grns",
+            label: "Gate GRNs",
+            icon: Truck,
+            count: board.grns.length,
+          },
+          { id: "consumption", label: "Daily Usage", icon: ClipboardList },
+        ]}
+      />
 
       {loadingBoard ? (
         <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface p-8 text-sm text-spr-text-muted">

@@ -665,7 +665,11 @@ export function UnitSalesMatrixClient({
 
       {/* Filter Bar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Filter units by status"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-spr-border/70 bg-spr-subtle p-1"
+        >
           {(
             [
               ["all", "All Statuses"],
@@ -678,11 +682,12 @@ export function UnitSalesMatrixClient({
             <button
               key={val}
               type="button"
+              aria-pressed={statusFilter === val}
               onClick={() => setStatusFilter(val)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs transition ${
                 statusFilter === val
-                  ? "bg-spr-inverse text-spr-text-inverse"
-                  : "bg-spr-subtle text-spr-text-secondary hover:text-spr-text-primary"
+                  ? "bg-spr-surface font-semibold text-spr-text-primary shadow-xs"
+                  : "font-medium text-spr-text-secondary hover:text-spr-text-primary"
               }`}
             >
               {label}

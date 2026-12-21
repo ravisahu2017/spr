@@ -20,6 +20,7 @@ import {
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import {
   CHANNEL_MODE_META,
   fetchNotificationHubBoard,
@@ -341,47 +342,49 @@ export function NotificationsHubClient({
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
+      <UnderlineTabs
+        ariaLabel="Notifications sections"
+        activeId={activeTab}
+        onChange={setActiveTab}
+        tabs={
+          isOwner
+            ? [
+                {
+                  id: "logs",
+                  label: "Delivery Audit Log",
+                  icon: Bell,
+                  count: board.logs.length,
+                },
+                {
+                  id: "rules",
+                  label: "Rules & Channel Settings",
+                  icon: SlidersHorizontal,
+                  count: board.rules.length,
+                },
+              ]
+            : [
+                {
+                  id: "logs",
+                  label: "Delivery Audit Log",
+                  icon: Bell,
+                  count: board.logs.length,
+                },
+              ]
+        }
+        trailing={
           <button
             type="button"
-            onClick={() => setActiveTab("logs")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              activeTab === "logs"
-                ? "bg-spr-accent text-spr-text-inverse"
-                : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:text-spr-text-primary"
-            }`}
+            onClick={() => void reloadBoard()}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-secondary transition hover:bg-spr-subtle hover:text-spr-text-primary"
           >
-            <Bell className="h-3.5 w-3.5" />
-            Delivery Audit Log ({board.logs.length})
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
+            Refresh
           </button>
-          {isOwner ? (
-            <button
-              type="button"
-              onClick={() => setActiveTab("rules")}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                activeTab === "rules"
-                  ? "bg-spr-accent text-spr-text-inverse"
-                  : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:text-spr-text-primary"
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Rules & Channel Settings ({board.rules.length})
-            </button>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => void reloadBoard()}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-secondary hover:text-spr-text-primary"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-          />
-          Refresh
-        </button>
-      </div>
+        }
+      />
 
       {/* Alerts */}
       {errorMsg ? (

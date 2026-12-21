@@ -24,6 +24,7 @@ import {
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
+import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
   approveContractorBill,
@@ -470,7 +471,7 @@ export function ContractorsManagerClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">
             Contractors & Milestone Payouts
@@ -479,6 +480,42 @@ export function ContractorsManagerClient({
             PAN/GST directory, work orders, milestone-gated tranche approvals,
             and retention ledger.
           </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={openCreateVendorModal}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
+          >
+            <Plus className="h-3.5 w-3.5 text-spr-accent" />
+            Add Contractor
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setModalError(null);
+              setWoVendorId(String(vendors.find((v) => v.is_active)?.id ?? vendors[0]?.id ?? ""));
+              setModalMode("work_order");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
+          >
+            <Briefcase className="h-3.5 w-3.5 text-spr-accent" />
+            Issue Work Order
+          </button>
+          <button
+            type="button"
+            disabled={board.work_orders.length === 0}
+            onClick={() => {
+              setModalError(null);
+              setBWoId(String(board.work_orders[0]?.id ?? ""));
+              setModalMode("bill");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-semibold text-spr-text-inverse shadow-xs transition hover:bg-spr-accent-hover disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Draft Bill / Advance
+          </button>
         </div>
       </div>
 
@@ -527,72 +564,33 @@ export function ContractorsManagerClient({
         />
       </div>
 
-      {/* Tabs + Action Buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { id: "ledger", label: "Contractor Ledger", icon: IndianRupee },
-              { id: "bills", label: "Work Orders & Bills", icon: ClipboardList },
-              { id: "payments", label: "Payout History", icon: Banknote },
-              { id: "directory", label: "Directory", icon: Users },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
-                  activeTab === tab.id
-                    ? "bg-spr-inverse text-spr-text-inverse"
-                    : "border border-spr-border bg-spr-surface text-spr-text-secondary hover:bg-spr-subtle"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={openCreateVendorModal}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
-          >
-            <Plus className="h-3.5 w-3.5 text-spr-accent" />
-            Add Contractor
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setModalError(null);
-              setWoVendorId(String(vendors.find((v) => v.is_active)?.id ?? vendors[0]?.id ?? ""));
-              setModalMode("work_order");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle"
-          >
-            <Briefcase className="h-3.5 w-3.5 text-spr-accent" />
-            Issue Work Order
-          </button>
-          <button
-            type="button"
-            disabled={board.work_orders.length === 0}
-            onClick={() => {
-              setModalError(null);
-              setBWoId(String(board.work_orders[0]?.id ?? ""));
-              setModalMode("bill");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Draft Bill / Advance
-          </button>
-        </div>
-      </div>
+      {/* Section View Tabs */}
+      <UnderlineTabs
+        ariaLabel="Contractor sections"
+        activeId={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "ledger", label: "Contractor Ledger", icon: IndianRupee },
+          {
+            id: "bills",
+            label: "Work Orders & Bills",
+            icon: ClipboardList,
+            count: board.bills.length,
+          },
+          {
+            id: "payments",
+            label: "Payout History",
+            icon: Banknote,
+            count: board.payments.length,
+          },
+          {
+            id: "directory",
+            label: "Directory",
+            icon: Users,
+            count: vendors.length,
+          },
+        ]}
+      />
 
       {loadingBoard ? (
         <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface p-8 text-sm text-spr-text-muted">

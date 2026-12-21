@@ -232,7 +232,11 @@ export function ProjectSelector({
               />
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div
+              role="group"
+              aria-label="Filter projects by status"
+              className="inline-flex w-full items-center gap-1 rounded-xl border border-spr-border/70 bg-spr-subtle p-1"
+            >
               {(
                 [
                   { id: "all", label: "All" },
@@ -244,11 +248,12 @@ export function ProjectSelector({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={statusFilter === tab.id}
                   onClick={() => setStatusFilter(tab.id)}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                  className={`flex-1 rounded-lg px-2 py-1 text-[11px] transition ${
                     statusFilter === tab.id
-                      ? "bg-spr-inverse text-spr-text-inverse"
-                      : "bg-spr-subtle text-spr-text-secondary hover:text-spr-text-primary"
+                      ? "bg-spr-surface font-semibold text-spr-text-primary shadow-xs"
+                      : "font-medium text-spr-text-secondary hover:text-spr-text-primary"
                   }`}
                 >
                   {tab.label}
