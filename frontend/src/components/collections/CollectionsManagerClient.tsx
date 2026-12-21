@@ -17,12 +17,14 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { UserRole } from "@/models/models";
 import { useActiveProject } from "@/context/ActiveProjectContext";
 import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import {
@@ -83,11 +85,14 @@ export function CollectionsManagerClient({
   projects,
   initialBoard,
   masterOptions = [],
+  userRole = "accounts_sales",
 }: {
   projects: ProjectSummary[];
   initialBoard: ProjectCollectionBoard | null;
   masterOptions?: MasterOption[];
+  userRole?: UserRole;
 }) {
+  const isOwner = userRole === "owner";
   const paymentModeOptions = optionsByCategory(masterOptions, "payment_mode");
   const effectivePaymentModes =
     paymentModeOptions.length > 0
@@ -1049,33 +1054,51 @@ export function CollectionsManagerClient({
                 </div>
 
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
-                  <select
-                    value={pMode}
-                    onChange={(e) =>
-                      setPMode(e.target.value as ContractorPaymentMode)
-                    }
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  >
-                    {effectivePaymentModes.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={pRef}
-                    onChange={(e) => setPRef(e.target.value)}
-                    placeholder="Cheque # / UTR"
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    value={pBank}
-                    onChange={(e) => setPBank(e.target.value)}
-                    placeholder="Bank Name"
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Payment Mode *
+                      </label>
+                      <ManageMasterLink tab="payment_mode" isOwner={isOwner} />
+                    </div>
+                    <select
+                      value={pMode}
+                      onChange={(e) =>
+                        setPMode(e.target.value as ContractorPaymentMode)
+                      }
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    >
+                      {effectivePaymentModes.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Cheque # / UTR
+                    </label>
+                    <input
+                      type="text"
+                      value={pRef}
+                      onChange={(e) => setPRef(e.target.value)}
+                      placeholder="Cheque # / UTR"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Bank Name
+                    </label>
+                    <input
+                      type="text"
+                      value={pBank}
+                      onChange={(e) => setPBank(e.target.value)}
+                      placeholder="Bank Name"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
 
                 <input

@@ -27,6 +27,7 @@ import {
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import {
@@ -569,13 +570,20 @@ export function InventoryManagerClient({
       ) : activeTab === "stock" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold">
-              <TermTooltip
-                term="boq"
-                label="Live Stock vs. Budget"
-                align="left"
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-base font-semibold">
+                <TermTooltip
+                  term="boq"
+                  label="Live Stock vs. Budget"
+                  align="left"
+                />
+              </h2>
+              <ManageMasterLink
+                tab="materials"
+                isOwner={userRole === "owner"}
+                label="Edit materials"
               />
-            </h2>
+            </div>
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-spr-text-muted" />
               <input
@@ -1043,17 +1051,28 @@ export function InventoryManagerClient({
             {modalMode === "boq" && (
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
                 <form onSubmit={handleBoqSubmit} className="space-y-3">
-                <select
-                  value={matId}
-                  onChange={(e) => setMatId(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                >
-                  {materials.map((m) => (
-                    <option key={m.id} value={String(m.id)}>
-                      {m.name} ({m.unit})
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Material *
+                    </label>
+                    <ManageMasterLink
+                      tab="materials"
+                      isOwner={userRole === "owner"}
+                    />
+                  </div>
+                  <select
+                    value={matId}
+                    onChange={(e) => setMatId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    {materials.map((m) => (
+                      <option key={m.id} value={String(m.id)}>
+                        {m.name} ({m.unit})
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
@@ -1154,10 +1173,17 @@ export function InventoryManagerClient({
                   </div>
 
                   <div className="rounded-xl border border-spr-border bg-spr-page/50">
-                    <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-xl border-b border-spr-border bg-spr-elevated/95 px-3 py-2 backdrop-blur-sm">
-                      <span className="text-xs font-semibold text-spr-text-primary">
-                        PO Line Items ({poItems.length})
-                      </span>
+                    <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border-b border-spr-border bg-spr-elevated/95 px-3 py-2 backdrop-blur-sm">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs font-semibold text-spr-text-primary">
+                          PO Line Items ({poItems.length})
+                        </span>
+                        <ManageMasterLink
+                          tab="materials"
+                          isOwner={userRole === "owner"}
+                          label="Edit materials"
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={addPoRow}
@@ -1352,45 +1378,56 @@ export function InventoryManagerClient({
                       </option>
                     ))}
                 </select>
-                <select
-                  value={matId}
-                  onChange={(e) => setMatId(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                >
-                  {(() => {
-                    const linkedPo = board.purchase_orders.find(
-                      (p) => String(p.id) === poId
-                    );
-                    if (linkedPo) {
-                      const poLines =
-                        linkedPo.items && linkedPo.items.length > 0
-                          ? linkedPo.items
-                          : [
-                              {
-                                id: linkedPo.id,
-                                material_id: linkedPo.material_id,
-                                material_name: linkedPo.material_name,
-                                material_unit: linkedPo.material_unit,
-                                ordered_quantity: linkedPo.ordered_quantity,
-                                received_quantity: 0,
-                                unit_rate: linkedPo.unit_rate,
-                                line_total: null,
-                              },
-                            ];
-                      return poLines.map((li) => (
-                        <option key={li.material_id} value={String(li.material_id)}>
-                          {li.material_name} ({li.material_unit}) — Ordered:{" "}
-                          {li.ordered_quantity} · Recv: {li.received_quantity}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Material *
+                    </label>
+                    <ManageMasterLink
+                      tab="materials"
+                      isOwner={userRole === "owner"}
+                    />
+                  </div>
+                  <select
+                    value={matId}
+                    onChange={(e) => setMatId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    {(() => {
+                      const linkedPo = board.purchase_orders.find(
+                        (p) => String(p.id) === poId
+                      );
+                      if (linkedPo) {
+                        const poLines =
+                          linkedPo.items && linkedPo.items.length > 0
+                            ? linkedPo.items
+                            : [
+                                {
+                                  id: linkedPo.id,
+                                  material_id: linkedPo.material_id,
+                                  material_name: linkedPo.material_name,
+                                  material_unit: linkedPo.material_unit,
+                                  ordered_quantity: linkedPo.ordered_quantity,
+                                  received_quantity: 0,
+                                  unit_rate: linkedPo.unit_rate,
+                                  line_total: null,
+                                },
+                              ];
+                        return poLines.map((li) => (
+                          <option key={li.material_id} value={String(li.material_id)}>
+                            {li.material_name} ({li.material_unit}) — Ordered:{" "}
+                            {li.ordered_quantity} · Recv: {li.received_quantity}
+                          </option>
+                        ));
+                      }
+                      return materials.map((m) => (
+                        <option key={m.id} value={String(m.id)}>
+                          {m.name} ({m.unit})
                         </option>
                       ));
-                    }
-                    return materials.map((m) => (
-                      <option key={m.id} value={String(m.id)}>
-                        {m.name} ({m.unit})
-                      </option>
-                    ));
-                  })()}
-                </select>
+                    })()}
+                  </select>
+                </div>
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
@@ -1479,23 +1516,34 @@ export function InventoryManagerClient({
                   onSubmit={handleConsumptionSubmit}
                   className="space-y-3"
                 >
-                <select
-                  value={matId}
-                  onChange={(e) => setMatId(e.target.value)}
-                  className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                >
-                  {materials.map((m) => {
-                    const stockRow = board.stock_items.find(
-                      (s) => s.material_id === m.id
-                    );
-                    const avail = stockRow ? stockRow.live_stock_qty : 0;
-                    return (
-                      <option key={m.id} value={String(m.id)}>
-                        {m.name} (Avail: {avail} {m.unit})
-                      </option>
-                    );
-                  })}
-                </select>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Material *
+                    </label>
+                    <ManageMasterLink
+                      tab="materials"
+                      isOwner={userRole === "owner"}
+                    />
+                  </div>
+                  <select
+                    value={matId}
+                    onChange={(e) => setMatId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                  >
+                    {materials.map((m) => {
+                      const stockRow = board.stock_items.find(
+                        (s) => s.material_id === m.id
+                      );
+                      const avail = stockRow ? stockRow.live_stock_qty : 0;
+                      return (
+                        <option key={m.id} value={String(m.id)}>
+                          {m.name} (Avail: {avail} {m.unit})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-3">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-medium text-spr-text-secondary">

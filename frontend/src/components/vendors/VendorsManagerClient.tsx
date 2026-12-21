@@ -23,6 +23,7 @@ import {
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import { optionLabel, optionsByCategory } from "@/controllers/masterController";
@@ -1483,26 +1484,42 @@ export function VendorsManagerClient({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
-                  <select
-                    value={pMode}
-                    onChange={(e) =>
-                      setPMode(e.target.value as ContractorPaymentMode)
-                    }
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  >
-                    {effectivePaymentModes.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={pRef}
-                    onChange={(e) => setPRef(e.target.value)}
-                    placeholder="UTR / Cheque #"
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Payment Mode *
+                      </label>
+                      <ManageMasterLink
+                        tab="payment_mode"
+                        isOwner={userRole === "owner"}
+                      />
+                    </div>
+                    <select
+                      value={pMode}
+                      onChange={(e) =>
+                        setPMode(e.target.value as ContractorPaymentMode)
+                      }
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    >
+                      {effectivePaymentModes.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      UTR / Cheque #
+                    </label>
+                    <input
+                      type="text"
+                      value={pRef}
+                      onChange={(e) => setPRef(e.target.value)}
+                      placeholder="UTR / Cheque #"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <input
                   type="text"

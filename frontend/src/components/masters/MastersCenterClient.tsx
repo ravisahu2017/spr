@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowDown,
@@ -41,8 +42,9 @@ import {
   StageScope,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import { ManageMasterLink, MasterTabId } from "@/components/ui/ManageMasterLink";
 
-type TabId = "materials" | "stages" | MasterCategory;
+type TabId = MasterTabId;
 
 interface TabMeta {
   id: TabId;
@@ -135,12 +137,20 @@ export function MastersCenterClient({
   initialOptions,
   initialMaterials,
   initialStages,
+  initialTab = "materials",
 }: {
   initialOptions: MasterOption[];
   initialMaterials: MaterialItem[];
   initialStages: ConstructionStageItem[];
+  initialTab?: TabId;
 }) {
-  const [activeTab, setActiveTab] = useState<TabId>("materials");
+  const router = useRouter();
+  const [prevInitialTab, setPrevInitialTab] = useState<TabId>(initialTab);
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+  if (prevInitialTab !== initialTab) {
+    setPrevInitialTab(initialTab);
+    setActiveTab(initialTab);
+  }
   const [options, setOptions] = useState<MasterOption[]>(initialOptions);
   const [materials, setMaterials] = useState<MaterialItem[]>(initialMaterials);
   const [stages, setStages] = useState<ConstructionStageItem[]>(initialStages);
@@ -602,6 +612,7 @@ export function MastersCenterClient({
                 setActiveTab(tab.id);
                 setSearch("");
                 clearFeedback();
+                router.replace(`/masters?tab=${tab.id}`, { scroll: false });
               }}
               className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                 isActive
@@ -1177,15 +1188,25 @@ export function MastersCenterClient({
                   className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
-                    Category *
-                  </label>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-spr-text-secondary">
+                      Category *
+                    </label>
+                    <ManageMasterLink
+                      tab="material_category"
+                      isOwner
+                      onClick={() => {
+                        setMatModalMode(null);
+                        setActiveTab("material_category");
+                      }}
+                    />
+                  </div>
                   <select
                     value={matCategory}
                     onChange={(e) => setMatCategory(e.target.value)}
-                    className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                   >
                     {activeMaterialCategories.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -1195,13 +1216,23 @@ export function MastersCenterClient({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
-                    Unit *
-                  </label>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-spr-text-secondary">
+                      Unit *
+                    </label>
+                    <ManageMasterLink
+                      tab="material_unit"
+                      isOwner
+                      onClick={() => {
+                        setMatModalMode(null);
+                        setActiveTab("material_unit");
+                      }}
+                    />
+                  </div>
                   <select
                     value={matUnit}
                     onChange={(e) => setMatUnit(e.target.value)}
-                    className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                   >
                     {activeMaterialUnits.map((u) => (
                       <option key={u.code} value={u.code}>

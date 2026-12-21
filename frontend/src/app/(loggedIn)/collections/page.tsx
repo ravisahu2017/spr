@@ -64,6 +64,7 @@ export default async function CollectionsPage({
         projects={projects}
         initialBoard={initialBoard}
         masterOptions={masterOptions}
+        userRole={user.role}
       />
     </ErrorBoundary>
   );

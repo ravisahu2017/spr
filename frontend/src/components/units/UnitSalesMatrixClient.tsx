@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { PaymentPlanTemplatesModal } from "@/components/units/PaymentPlanTemplatesModal";
 import { UnitCostSheetModalPanel } from "@/components/units/UnitCostSheetModalPanel";
@@ -668,7 +669,7 @@ export function UnitSalesMatrixClient({
         <div
           role="group"
           aria-label="Filter units by status"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-spr-border/70 bg-spr-subtle p-1"
+          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-spr-border/70 bg-spr-subtle p-1 sm:shrink-0 sm:flex-nowrap"
         >
           {(
             [
@@ -730,6 +731,18 @@ export function UnitSalesMatrixClient({
               </option>
             ))}
           </select>
+          <span className="inline-flex shrink-0 items-center gap-2.5">
+            <ManageMasterLink
+              tab="unit_type"
+              isOwner={userRole === "owner"}
+              label="Edit types"
+            />
+            <ManageMasterLink
+              tab="unit_facing"
+              isOwner={userRole === "owner"}
+              label="Edit facings"
+            />
+          </span>
         </div>
       </div>
 
@@ -979,9 +992,15 @@ export function UnitSalesMatrixClient({
 
               <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-spr-text-secondary">
-                    Configuration
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-spr-text-secondary">
+                      Flat / Shop Type
+                    </label>
+                    <ManageMasterLink
+                      tab="unit_type"
+                      isOwner={userRole === "owner"}
+                    />
+                  </div>
                   <select
                     value={fUnitType}
                     onChange={(e) => setFUnitType(e.target.value as UnitType)}
@@ -995,9 +1014,15 @@ export function UnitSalesMatrixClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-spr-text-secondary">
-                    Facing
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-spr-text-secondary">
+                      Facing
+                    </label>
+                    <ManageMasterLink
+                      tab="unit_facing"
+                      isOwner={userRole === "owner"}
+                    />
+                  </div>
                   <select
                     value={fFacing}
                     onChange={(e) => setFFacing(e.target.value)}
@@ -1210,6 +1235,7 @@ export function UnitSalesMatrixClient({
                 unit={selectedUnit}
                 templates={templates}
                 masterOptions={masterOptions}
+                isOwner={userRole === "owner"}
               />
             ) : (
               <>
@@ -1334,9 +1360,15 @@ export function UnitSalesMatrixClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-spr-text-secondary">
-                    Hold Expiry Duration (Hours)
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-spr-text-secondary">
+                      Hold Expiry Duration (Hours)
+                    </label>
+                    <ManageMasterLink
+                      tab="hold_duration"
+                      isOwner={userRole === "owner"}
+                    />
+                  </div>
                   <select
                     value={hHoldHours}
                     onChange={(e) => setHHoldHours(e.target.value)}
@@ -1534,6 +1566,7 @@ export function UnitSalesMatrixClient({
         <PaymentPlanTemplatesModal
           templates={templates}
           activeStages={activeStages}
+          isOwner={userRole === "owner"}
           onTemplatesChange={setTemplates}
           onClose={() => setModalMode(null)}
         />

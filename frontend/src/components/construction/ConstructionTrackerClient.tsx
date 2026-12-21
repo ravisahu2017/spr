@@ -24,6 +24,7 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import {
   fetchProjectConstructionBoard,
   logSiteProgress,
@@ -395,6 +396,12 @@ export function ConstructionTrackerClient({
             Floor-wise work done %, daily worker counts, and site photos.
           </p>
         </div>
+        <ManageMasterLink
+          tab="stages"
+          isOwner={userRole === "owner"}
+          label="Edit work stages"
+          className="rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs shadow-xs hover:bg-spr-subtle hover:no-underline"
+        />
       </div>
 
       {successMsg && (

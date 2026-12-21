@@ -30,6 +30,7 @@ import {
   UnitSalesDetail,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 
 function formatInr(amount: number): string {
@@ -46,10 +47,12 @@ export function UnitCostSheetModalPanel({
   unit,
   templates,
   masterOptions = [],
+  isOwner = false,
 }: {
   unit: UnitItem;
   templates: PaymentPlanTemplateItem[];
   masterOptions?: MasterOption[];
+  isOwner?: boolean;
 }) {
   const dbGstSlabs = optionsByCategory(masterOptions, "gst_slab");
   const gstPresets =
@@ -382,6 +385,12 @@ export function UnitCostSheetModalPanel({
               {preset.label}
             </button>
           ))}
+          <ManageMasterLink
+            tab="gst_slab"
+            isOwner={isOwner}
+            label="Edit GST rates"
+            className="ml-auto"
+          />
         </div>
 
         <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2">

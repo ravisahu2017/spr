@@ -20,6 +20,7 @@ import {
   PaymentPlanType,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 
 const FALLBACK_STAGE_OPTIONS = [
@@ -50,11 +51,13 @@ interface DraftRow {
 export function PaymentPlanTemplatesModal({
   templates,
   activeStages = [],
+  isOwner = false,
   onTemplatesChange,
   onClose,
 }: {
   templates: PaymentPlanTemplateItem[];
   activeStages?: ConstructionStageItem[];
+  isOwner?: boolean;
   onTemplatesChange: (next: PaymentPlanTemplateItem[]) => void;
   onClose: () => void;
 }) {
@@ -319,6 +322,18 @@ export function PaymentPlanTemplatesModal({
           />
 
           <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-spr-text-secondary">
+                Installment Schedule (Total 100%)
+              </span>
+              {planType === "clp" && (
+                <ManageMasterLink
+                  tab="stages"
+                  isOwner={isOwner}
+                  label="Edit work stages"
+                />
+              )}
+            </div>
             {rows.map((row, idx) => (
               <div
                 key={idx}

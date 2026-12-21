@@ -6,10 +6,15 @@ import { fetchConstructionStages } from "@/controllers/constructionController";
 import { fetchMaterials } from "@/controllers/inventoryController";
 import { fetchMasterOptions } from "@/controllers/masterController";
 import { MastersCenterClient } from "@/components/masters/MastersCenterClient";
+import { isValidMasterTab } from "@/utils/masterTabs";
 
 export const dynamic = "force-dynamic";
 
-export default async function MastersPage() {
+export default async function MastersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const cookieStore = await cookies();
   const token = cookieStore.get("session_token")?.value;
   if (!token) {
@@ -34,11 +39,15 @@ export default async function MastersPage() {
     );
   }
 
-  const [initialOptions, initialMaterials, initialStages] = await Promise.all([
-    fetchMasterOptions({ includeInactive: true }, token),
-    fetchMaterials(token, true),
-    fetchConstructionStages(true, token),
-  ]);
+  const [{ tab }, initialOptions, initialMaterials, initialStages] =
+    await Promise.all([
+      searchParams,
+      fetchMasterOptions({ includeInactive: true }, token),
+      fetchMaterials(token, true),
+      fetchConstructionStages(true, token),
+    ]);
+
+  const initialTab = isValidMasterTab(tab) ? tab : "materials";
 
   return (
     <div className="space-y-4">
@@ -54,6 +63,7 @@ export default async function MastersPage() {
         initialOptions={initialOptions}
         initialMaterials={initialMaterials}
         initialStages={initialStages}
+        initialTab={initialTab}
       />
     </div>
   );

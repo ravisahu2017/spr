@@ -23,6 +23,7 @@ import {
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
@@ -887,9 +888,16 @@ export function ContractorsManagerClient({
         </section>
       ) : (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <h2 className="mb-4 text-base font-semibold">
-            Contractor List
-          </h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">
+              Contractor List
+            </h2>
+            <ManageMasterLink
+              tab="contractor_trade"
+              isOwner={userRole === "owner"}
+              label="Edit work types"
+            />
+          </div>
           <div className="grid gap-4 md:grid-cols-2">
             {vendors.map((v) => (
               <article
@@ -1014,26 +1022,42 @@ export function ContractorsManagerClient({
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
                 />
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
-                  <select
-                    disabled={Boolean(editingVendor)}
-                    value={vType}
-                    onChange={(e) => setVType(e.target.value as VendorType)}
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
-                  >
-                    {effectiveTradeOptions.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="tel"
-                    required
-                    value={vPhone}
-                    onChange={(e) => setVPhone(e.target.value)}
-                    placeholder="Phone"
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Work Type *
+                      </label>
+                      <ManageMasterLink
+                        tab="contractor_trade"
+                        isOwner={userRole === "owner"}
+                      />
+                    </div>
+                    <select
+                      disabled={Boolean(editingVendor)}
+                      value={vType}
+                      onChange={(e) => setVType(e.target.value as VendorType)}
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm disabled:opacity-60"
+                    >
+                      {effectiveTradeOptions.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={vPhone}
+                      onChange={(e) => setVPhone(e.target.value)}
+                      placeholder="Phone"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <input
@@ -1342,26 +1366,42 @@ export function ContractorsManagerClient({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
-                  <select
-                    value={pMode}
-                    onChange={(e) =>
-                      setPMode(e.target.value as ContractorPaymentMode)
-                    }
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  >
-                    {effectivePaymentModes.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={pRef}
-                    onChange={(e) => setPRef(e.target.value)}
-                    placeholder="UTR / Cheque / Ref #"
-                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Payment Mode *
+                      </label>
+                      <ManageMasterLink
+                        tab="payment_mode"
+                        isOwner={userRole === "owner"}
+                      />
+                    </div>
+                    <select
+                      value={pMode}
+                      onChange={(e) =>
+                        setPMode(e.target.value as ContractorPaymentMode)
+                      }
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    >
+                      {effectivePaymentModes.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      UTR / Cheque / Ref #
+                    </label>
+                    <input
+                      type="text"
+                      value={pRef}
+                      onChange={(e) => setPRef(e.target.value)}
+                      placeholder="UTR / Cheque / Ref #"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <button
                   type="submit"
