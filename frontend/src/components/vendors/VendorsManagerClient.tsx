@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Edit3,
+  Eye,
+  EyeOff,
   IndianRupee,
   Loader2,
   Plus,
@@ -129,6 +131,7 @@ export function VendorsManagerClient({
     useState<VendorContractor[]>(initialSuppliers);
   const [board, setBoard] = useState<ProjectVendorBoard | null>(initialBoard);
   const [activeTab, setActiveTab] = useState<VendorTab>("ledger");
+  const [showDeactivated, setShowDeactivated] = useState(false);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -645,7 +648,10 @@ export function VendorsManagerClient({
             id: "directory",
             label: "Supplier List",
             icon: Truck,
-            count: suppliers.length,
+            count: (showDeactivated
+              ? suppliers
+              : suppliers.filter((s) => s.is_active)
+            ).length,
           },
         ]}
       />
@@ -957,10 +963,56 @@ export function VendorsManagerClient({
         </section>
       )}
 
-      {activeTab === "directory" && (
+      {activeTab === "directory" && (() => {
+        const deactivatedCount = suppliers.filter((s) => !s.is_active).length;
+        const visibleSuppliers = showDeactivated
+          ? suppliers
+          : suppliers.filter((s) => s.is_active);
+        return (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <div className="grid gap-3 md:grid-cols-2">
-            {suppliers.map((s) => (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">Supplier List</h2>
+            <button
+              type="button"
+              aria-pressed={showDeactivated}
+              onClick={() => setShowDeactivated((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                showDeactivated
+                  ? "border-spr-accent/40 bg-spr-accent/10 text-spr-accent"
+                  : "border-spr-border bg-spr-subtle text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+              }`}
+            >
+              {showDeactivated ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+              {showDeactivated
+                ? "Hide deactivated"
+                : `Show deactivated (${deactivatedCount})`}
+            </button>
+          </div>
+          {visibleSuppliers.length === 0 ? (
+            <div className="rounded-xl border border-spr-border bg-spr-subtle p-6 text-center text-sm text-spr-text-secondary">
+              {deactivatedCount > 0
+                ? `All ${deactivatedCount} supplier(s) are currently deactivated.`
+                : "No material suppliers added yet."}
+              {deactivatedCount > 0 && !showDeactivated && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeactivated(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Show deactivated ({deactivatedCount})
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {visibleSuppliers.map((s) => (
               <article
                 key={s.id}
                 className={`rounded-xl border border-spr-border bg-spr-subtle p-4 ${
@@ -1027,9 +1079,11 @@ export function VendorsManagerClient({
                 </div>
               </article>
             ))}
-          </div>
+            </div>
+          )}
         </section>
-      )}
+        );
+      })()}
 
       {/* Modals */}
       {modalMode && (

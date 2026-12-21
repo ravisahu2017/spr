@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ClipboardList,
   Edit3,
+  Eye,
+  EyeOff,
   IndianRupee,
   Loader2,
   Lock,
@@ -148,6 +150,7 @@ export function ContractorsManagerClient({
   const [milestones, setMilestones] =
     useState<ProjectMilestone[]>(initialMilestones);
   const [activeTab, setActiveTab] = useState<ContractorTab>("ledger");
+  const [showDeactivated, setShowDeactivated] = useState(false);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -210,6 +213,10 @@ export function ContractorsManagerClient({
 
   const canApproveBills =
     userRole === "owner" || userRole === "project_owner";
+  const deactivatedCount = vendors.filter((v) => !v.is_active).length;
+  const visibleContractors = showDeactivated
+    ? vendors
+    : vendors.filter((v) => v.is_active);
 
   const reloadProject = useCallback(async (projectId: number) => {
     const [nextBoard, cBoard, nextVendors] = await Promise.all([
@@ -606,7 +613,7 @@ export function ContractorsManagerClient({
             id: "directory",
             label: "Contractor List",
             icon: Users,
-            count: vendors.length,
+            count: visibleContractors.length,
           },
         ]}
       />
@@ -910,14 +917,54 @@ export function ContractorsManagerClient({
             <h2 className="text-base font-semibold">
               Contractor List
             </h2>
-            <ManageMasterLink
-              tab="contractor_trade"
-              isOwner={userRole === "owner"}
-              label="Edit work types"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={showDeactivated}
+                onClick={() => setShowDeactivated((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                  showDeactivated
+                    ? "border-spr-accent/40 bg-spr-accent/10 text-spr-accent"
+                    : "border-spr-border bg-spr-subtle text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                }`}
+              >
+                {showDeactivated ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                {showDeactivated
+                  ? "Hide deactivated"
+                  : `Show deactivated (${deactivatedCount})`}
+              </button>
+              <ManageMasterLink
+                tab="contractor_trade"
+                isOwner={userRole === "owner"}
+                label="Edit work types"
+              />
+            </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {vendors.map((v) => (
+          {visibleContractors.length === 0 ? (
+            <div className="rounded-xl border border-spr-border bg-spr-subtle p-6 text-center text-sm text-spr-text-secondary">
+              {deactivatedCount > 0
+                ? `All ${deactivatedCount} contractor(s) are currently deactivated.`
+                : "No contractors added yet."}
+              {deactivatedCount > 0 && !showDeactivated && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeactivated(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Show deactivated ({deactivatedCount})
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {visibleContractors.map((v) => (
               <article
                 key={v.id}
                 className={`rounded-xl border border-spr-border bg-spr-subtle p-4 text-sm ${
@@ -983,7 +1030,8 @@ export function ContractorsManagerClient({
                 </div>
               </article>
             ))}
-          </div>
+            </div>
+          )}
         </section>
       )}
 

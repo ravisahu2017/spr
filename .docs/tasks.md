@@ -18,7 +18,7 @@ Single source of truth for Sprint 1 → Sprint 5 execution, task approval, statu
 | **Sprint 2 — Inventory, Sales & Docs** | 8 | 17 | 8 / 17 | `completed` (`T2.1`–`T2.8` done · Sprint 2 Complete) |
 | **Sprint 3 — Client Feedback & UX Enhancements** | 4 | 9 | 4 / 9 | `completed` (`T3.1`–`T3.4` done · Sprint 3 Complete) |
 | **Sprint 4 — Central Notifications (WhatsApp & SMS)** | 3 | 9 | 3 / 9 | `completed` (`T4.1`–`T4.3` done · Sprint 4 Complete) |
-| **Sprint 5 — Staff Access & UX Improvements** | 10 | 21 | 8 / 10 | `in progress` (`T5.1`–`T5.2`, `T5.4`–`T5.8`, `T5.10` done · `T5.9` in progress · `T5.3` pending) |
+| **Sprint 5 — Staff Access & UX Improvements** | 11 | 22 | 8 / 11 | `in progress` (`T5.1`–`T5.2`, `T5.4`–`T5.8`, `T5.10` done · `T5.9` in progress · `T5.3`, `T5.11` pending) |
 | **Deferred — Public Website** | 1 | 2 | 0 / 0 | Deferred per developer |
 
 ---
@@ -200,6 +200,8 @@ Single source of truth for Sprint 1 → Sprint 5 execution, task approval, statu
 | **`[T5.10]`** | `completed` | **Simple-English Definition Tooltips on All 20 ERP KPI Tiles** | `[T5.10] Simple-English Definition Tooltips on All 20 ERP KPI Tiles` | Add clear, simple-English calculation tooltips (`<TermTooltip />`) to every KPI tile across `/dashboard`, `/inventory`, `/contractors`, `/vendors`, and `/collections` so Owners and staff understand every number on hover/tap | `2026-12-21 11:34 IST` |
 | ↳ `[T5.10.1]` | `completed` | Add Simple-English KPI Definitions to `glossary.ts` | `[T5.10.1] Add Simple-English KPI Definitions to glossary.ts` | Add concise, jargon-free calculation definitions in `frontend/src/utils/glossary.ts` covering all 20 KPI tiles across Overview, Material & Gate Entries, Contractors, Material Suppliers, and Buyer Payments | `2026-12-21 11:34 IST` |
 | ↳ `[T5.10.2]` | `completed` | Wire KPI Tooltips Across All 5 ERP Screens & Verify Desktop/Mobile Popovers | `[T5.10.2] Wire KPI Tooltips Across All 5 ERP Screens & Verify Desktop/Mobile Popovers` | Attach `<TermTooltip />` to every `<KpiCard />` header in `OwnerDashboardClient.tsx`, `InventoryManagerClient.tsx`, `ContractorsManagerClient.tsx`, `VendorsManagerClient.tsx`, and `CollectionsManagerClient.tsx` with clean edge alignment + ESLint, production `next build`, and Desktop/Mobile QA verification | `2026-12-21 11:34 IST` |
+| **`[T5.11]`** | `in progress` | **Hide Deactivated Contractors & Vendors by Default with Compact Toggle** | `[T5.11] Hide Deactivated Contractors & Vendors by Default with Compact Toggle` | Hide inactive contractors (`/contractors`) and material suppliers (`/vendors`) from their directory views by default, with a small `Show deactivated (N)` / `Hide deactivated` toggle button in each directory header so users can still view and reactivate them anytime | `-` |
+| ↳ `[T5.11.1]` | `in progress` | Add Default Active Filter & Compact Show/Hide Deactivated Toggle in Contractors & Vendors Directories | `[T5.11.1] Add Default Active Filter & Compact Show/Hide Deactivated Toggle in Contractors & Vendors` | Filter out `is_active === false` entries by default in `ContractorsManagerClient.tsx` and `VendorsManagerClient.tsx`, add a compact `Show deactivated (N)` / `Hide deactivated` toggle button in both directory headers (plus clean empty state when only inactive records exist), keep tab badge count accurate + ESLint, production `next build`, and Desktop/Mobile QA verification | `-` |
 
 ---
 
