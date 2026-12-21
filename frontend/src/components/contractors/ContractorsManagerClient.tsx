@@ -22,6 +22,7 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
@@ -490,42 +491,40 @@ export function ContractorsManagerClient({
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
-            Active Work Orders
-          </p>
-          <p className="mt-1 text-2xl font-semibold">
-            {board.active_work_orders_count}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
-            Total Paid to Contractors
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-spr-success">
-            {formatInr(board.total_paid_amount)}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
+        <KpiCard
+          variant="tint-indigo"
+          size="sm"
+          label="Active Work Orders"
+          value={board.active_work_orders_count}
+          icon={<Briefcase className="h-4 w-4" />}
+        />
+        <KpiCard
+          variant="solid-emerald"
+          size="sm"
+          label="Total Paid to Contractors"
+          value={formatInr(board.total_paid_amount)}
+          icon={<Banknote className="h-4 w-4" />}
+        />
+        <KpiCard
+          variant="solid-indigo"
+          size="sm"
+          label={
             <TermTooltip
               term="retention"
               label="Retention Money Held"
               align="left"
             />
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-spr-info">
-            {formatInr(board.total_retention_held)}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
-            Approved Net Payable
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-spr-warning">
-            {formatInr(board.total_net_payable)}
-          </p>
-        </div>
+          }
+          value={formatInr(board.total_retention_held)}
+          icon={<ShieldCheck className="h-4 w-4" />}
+        />
+        <KpiCard
+          variant="solid-terracotta"
+          size="sm"
+          label="Approved Net Payable"
+          value={formatInr(board.total_net_payable)}
+          icon={<IndianRupee className="h-4 w-4" />}
+        />
       </div>
 
       {/* Tabs + Action Buttons */}
@@ -610,53 +609,53 @@ export function ContractorsManagerClient({
               No work orders or bills recorded for this project yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
-                    <th className="py-2.5 pr-4">Contractor</th>
-                    <th className="py-2.5 pr-4">Contract Value</th>
-                    <th className="py-2.5 pr-4">Gross Billed</th>
-                    <th className="py-2.5 pr-4">Advances Paid</th>
-                    <th className="py-2.5 pr-4">
+                  <tr className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
+                    <th className="py-3 pl-4 pr-4">Contractor</th>
+                    <th className="py-3 pr-4">Contract Value</th>
+                    <th className="py-3 pr-4">Gross Billed</th>
+                    <th className="py-3 pr-4">Advances Paid</th>
+                    <th className="py-3 pr-4">
                       <TermTooltip
                         term="retention"
                         label="Retention Held"
                         align="left"
                       />
                     </th>
-                    <th className="py-2.5 pr-4">Total Paid</th>
-                    <th className="py-2.5">Net Payable</th>
+                    <th className="py-3 pr-4">Total Paid</th>
+                    <th className="py-3 pr-4">Net Payable</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">
                   {board.vendor_ledger.map((row) => (
-                    <tr key={row.vendor_id}>
-                      <td className="py-3 pr-4">
-                        <p className="font-medium">{row.vendor_name}</p>
+                    <tr key={row.vendor_id} className="hover:bg-spr-subtle/50">
+                      <td className="py-3 pl-4 pr-4">
+                        <p className="font-semibold">{row.vendor_name}</p>
                         <p className="text-xs text-spr-text-muted">
                           {tradeLabel(row.vendor_type)}
                         </p>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs font-semibold tabular-nums">
                         {formatInr(row.total_contract_value)}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums">
                         {formatInr(row.total_gross_billed)}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums">
                         {formatInr(row.advances_paid)}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs text-spr-info">
+                      <td className="py-3 pr-4 font-mono text-xs font-semibold tabular-nums text-spr-info">
                         {formatInr(row.retention_held_balance)}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs text-spr-success">
+                      <td className="py-3 pr-4 font-mono text-xs font-bold tabular-nums text-spr-success">
                         {formatInr(row.total_paid)}
                       </td>
-                      <td className="py-3 font-mono text-xs font-semibold">
+                      <td className="py-3 pr-4 font-mono text-xs font-extrabold tabular-nums text-spr-text-primary">
                         {formatInr(row.net_balance_payable)}
                         {row.pending_approval_amount > 0 && (
-                          <span className="block text-[10px] font-normal text-spr-warning">
+                          <span className="block text-[10px] font-medium text-spr-warning">
                             +{formatInr(row.pending_approval_amount)} pending
                           </span>
                         )}
@@ -822,17 +821,17 @@ export function ContractorsManagerClient({
               No contractor payouts recorded yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
-                    <th className="py-2.5 pr-4">Payment #</th>
-                    <th className="py-2.5 pr-4">Date</th>
-                    <th className="py-2.5 pr-4">Contractor</th>
-                    <th className="py-2.5 pr-4">Bill #</th>
-                    <th className="py-2.5 pr-4">Mode / Ref</th>
-                    <th className="py-2.5 pr-4">Amount Paid</th>
-                    <th className="py-2.5 text-right">Notify</th>
+                  <tr className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
+                    <th className="py-3 pl-4 pr-4">Payment #</th>
+                    <th className="py-3 pr-4">Date</th>
+                    <th className="py-3 pr-4">Contractor</th>
+                    <th className="py-3 pr-4">Bill #</th>
+                    <th className="py-3 pr-4">Mode / Ref</th>
+                    <th className="py-3 pr-4">Amount Paid</th>
+                    <th className="py-3 pr-4 text-right">Notify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">

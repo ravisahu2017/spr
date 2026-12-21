@@ -22,6 +22,7 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   downloadDemandLetterPdf,
@@ -399,44 +400,40 @@ export function CollectionsManagerClient({
           Create a project first to track demand letters and buyer collections.
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-              Total Receivable ({board.booked_units_count})
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold">
-              {formatInr(board.total_receivable)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-              Total Collected
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold text-spr-success">
-              {formatInr(board.total_collected)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-              Pending Balance
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
-              {formatInr(board.pending_balance)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-              Overdue Demands
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold text-spr-error">
-              {formatInr(board.overdue_amount)}
-              {board.overdue_demands_count > 0 && (
-                <span className="ml-1 text-xs">
-                  ({board.overdue_demands_count})
-                </span>
-              )}
-            </p>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard
+            variant="solid-indigo"
+            size="sm"
+            label={`Total Receivable (${board.booked_units_count})`}
+            value={formatInr(board.total_receivable)}
+            icon={<FileText className="h-4 w-4" />}
+          />
+          <KpiCard
+            variant="solid-emerald"
+            size="sm"
+            label="Total Collected"
+            value={formatInr(board.total_collected)}
+            icon={<Banknote className="h-4 w-4" />}
+          />
+          <KpiCard
+            variant="solid-terracotta"
+            size="sm"
+            label="Pending Balance"
+            value={formatInr(board.pending_balance)}
+            icon={<IndianRupee className="h-4 w-4" />}
+          />
+          <KpiCard
+            variant={board.overdue_demands_count > 0 ? "tint-error" : "tint-success"}
+            size="sm"
+            label="Overdue Demands"
+            value={formatInr(board.overdue_amount)}
+            subtitle={
+              board.overdue_demands_count > 0
+                ? `${board.overdue_demands_count} overdue demand(s)`
+                : "All demands on schedule"
+            }
+            icon={<AlertTriangle className="h-4 w-4" />}
+          />
         </div>
       )}
 
@@ -492,30 +489,30 @@ export function CollectionsManagerClient({
               unit as Booked in Unit Sales Matrix to track buyer collections.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                <thead className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
                   <tr>
-                    <th className="py-2 pr-4">Unit</th>
-                    <th className="py-2 pr-4">
+                    <th className="py-3 pl-4 pr-4">Unit</th>
+                    <th className="py-3 pr-4">
                       <TermTooltip
                         term="kyc"
                         label="Buyer / Co-Applicant KYC"
                         align="left"
                       />
                     </th>
-                    <th className="py-2 pr-4 text-right">Agreed Cost</th>
-                    <th className="py-2 pr-4 text-right">Demanded</th>
-                    <th className="py-2 pr-4 text-right">Collected</th>
-                    <th className="py-2 pr-4 text-right">Balance Due</th>
-                    <th className="py-2 text-right">Actions</th>
+                    <th className="py-3 pr-4 text-right">Agreed Cost</th>
+                    <th className="py-3 pr-4 text-right">Demanded</th>
+                    <th className="py-3 pr-4 text-right">Collected</th>
+                    <th className="py-3 pr-4 text-right">Balance Due</th>
+                    <th className="py-3 pr-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">
                   {board.unit_ledger.map((row) => (
-                    <tr key={row.unit_id}>
-                      <td className="py-3 pr-4">
-                        <span className="font-mono font-semibold text-spr-accent">
+                    <tr key={row.unit_id} className="hover:bg-spr-subtle/50">
+                      <td className="py-3 pl-4 pr-4">
+                        <span className="font-mono font-bold text-spr-accent">
                           {row.unit_number}
                         </span>
                         <p className="text-xs text-spr-text-muted">
@@ -523,7 +520,7 @@ export function CollectionsManagerClient({
                         </p>
                       </td>
                       <td className="py-3 pr-4">
-                        <p className="font-medium">{row.buyer_name}</p>
+                        <p className="font-semibold">{row.buyer_name}</p>
                         {row.co_applicant_name && (
                           <p className="text-xs text-spr-text-muted">
                             Co: {row.co_applicant_name}
@@ -536,19 +533,19 @@ export function CollectionsManagerClient({
                           </span>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-semibold tabular-nums">
                         {formatInr(row.total_unit_cost)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono">
+                      <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums">
                         {formatInr(row.total_demanded)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono text-spr-success">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-bold tabular-nums text-spr-success">
                         {formatInr(row.total_collected)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono font-semibold text-spr-warning">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-extrabold tabular-nums text-spr-warning">
                         {formatInr(row.balance_due)}
                       </td>
-                      <td className="py-3 text-right">
+                      <td className="py-3 pr-4 text-right">
                         <div className="inline-flex gap-1.5">
                           <button
                             type="button"
@@ -705,24 +702,24 @@ export function CollectionsManagerClient({
               No buyer payment receipts recorded yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                <thead className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
                   <tr>
-                    <th className="py-2 pr-4">Receipt #</th>
-                    <th className="py-2 pr-4">Date</th>
-                    <th className="py-2 pr-4">Unit / Buyer</th>
-                    <th className="py-2 pr-4">Mode & Ref</th>
-                    <th className="py-2 pr-4 text-right">Amount</th>
-                    <th className="py-2 text-right">PDF</th>
+                    <th className="py-3 pl-4 pr-4">Receipt #</th>
+                    <th className="py-3 pr-4">Date</th>
+                    <th className="py-3 pr-4">Unit / Buyer</th>
+                    <th className="py-3 pr-4">Mode & Ref</th>
+                    <th className="py-3 pr-4 text-right">Amount</th>
+                    <th className="py-3 pr-4 text-right">PDF</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">
                   {board.payments.map((p) => {
                     const dlKey = `receipt-${p.id}`;
                     return (
-                      <tr key={p.id}>
-                        <td className="py-3 pr-4 font-mono text-xs font-semibold text-spr-accent">
+                      <tr key={p.id} className="hover:bg-spr-subtle/50">
+                        <td className="py-3 pl-4 pr-4 font-mono text-xs font-bold text-spr-accent">
                           {p.receipt_number}
                         </td>
                         <td className="py-3 pr-4 text-xs">{p.payment_date}</td>

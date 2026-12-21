@@ -216,8 +216,8 @@ function LoggedInShellInner({
           compact ? "py-1.5 text-[13px]" : "py-2 text-sm"
         } ${
           active
-            ? "bg-spr-inverse text-spr-text-inverse"
-            : "text-spr-text-secondary hover:bg-spr-subtle hover:text-spr-text-primary"
+            ? "bg-spr-accent font-semibold text-spr-text-inverse shadow-sm"
+            : "text-spr-sidebar-muted hover:bg-spr-sidebar-surface hover:text-spr-sidebar-text"
         }`}
       >
         <Icon className="h-4 w-4 shrink-0" />
@@ -236,10 +236,10 @@ function LoggedInShellInner({
       </nav>
 
       {/* Project-Scoped Workspace Container */}
-      <div className="space-y-2 rounded-2xl border border-spr-border bg-spr-page/70 p-2.5">
+      <div className="space-y-2 rounded-2xl border border-spr-sidebar-border bg-spr-sidebar-surface/90 p-2.5">
         {activeProjects.length > 0 && includeProjectPicker && (
           <div className="space-y-1">
-            <span className="block px-1 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+            <span className="block px-1 text-[10px] font-semibold uppercase tracking-wider text-spr-sidebar-muted">
               Active Project
             </span>
             <ProjectSelector
@@ -248,11 +248,12 @@ function LoggedInShellInner({
               onSelect={setActiveProjectId}
               align="left"
               compact
+              tone="sidebar"
             />
           </div>
         )}
         {activeProject && !includeProjectPicker && (
-          <p className="truncate px-1 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+          <p className="truncate px-1 text-[10px] font-semibold uppercase tracking-wider text-spr-sidebar-muted">
             Project · {activeProject.code}
           </p>
         )}
@@ -261,7 +262,7 @@ function LoggedInShellInner({
           {visibleConstructionNav.length > 0 && (
             <div className="space-y-0.5">
               {visibleSalesNav.length > 0 && (
-                <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+                <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-spr-sidebar-muted">
                   Construction
                 </span>
               )}
@@ -272,8 +273,8 @@ function LoggedInShellInner({
           )}
 
           {visibleSalesNav.length > 0 && (
-            <div className="space-y-0.5 border-t border-spr-border/70 pt-2">
-              <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-spr-text-muted">
+            <div className="space-y-0.5 border-t border-spr-sidebar-border pt-2">
+              <span className="block px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-spr-sidebar-muted">
                 Sales &amp; Legal
               </span>
               {visibleSalesNav.map((item) =>
@@ -296,34 +297,36 @@ function LoggedInShellInner({
     <ThemeProvider theme="spr-employees">
       <div className="min-h-screen bg-spr-page text-spr-text-primary lg:flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-spr-border bg-spr-surface p-3.5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
+        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-spr-sidebar-border bg-spr-sidebar p-3.5 text-spr-sidebar-text lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
           <div className="space-y-4">
             <Link href="/dashboard" className="flex items-center gap-2.5 px-1.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-spr-inverse text-spr-text-inverse">
-                <Building2 className="h-4 w-4 text-spr-accent" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-spr-accent text-spr-text-inverse shadow-sm">
+                <Building2 className="h-4 w-4 text-spr-text-inverse" />
               </div>
               <div>
-                <p className="text-sm font-semibold">SPR Infra Homes</p>
-                <p className="text-[11px] text-spr-text-muted">ERP Workspace</p>
+                <p className="text-sm font-bold tracking-tight text-spr-sidebar-text">
+                  SPR Infra Homes
+                </p>
+                <p className="text-[11px] text-spr-sidebar-muted">ERP Workspace</p>
               </div>
             </Link>
             {renderPrimaryNavigation()}
           </div>
 
-          <div className="mt-4 space-y-2.5 border-t border-spr-border pt-3">
+          <div className="mt-4 space-y-2.5 border-t border-spr-sidebar-border pt-3">
             {renderBottomUtilityNav()}
-            <div className="rounded-xl bg-spr-subtle p-2.5">
-              <p className="truncate text-xs font-semibold text-spr-text-primary">
+            <div className="rounded-xl border border-spr-sidebar-border bg-spr-sidebar-surface p-2.5">
+              <p className="truncate text-xs font-semibold text-spr-sidebar-text">
                 {user.full_name}
               </p>
-              <p className="text-[11px] text-spr-text-muted">
+              <p className="text-[11px] text-spr-sidebar-muted">
                 {ROLE_LABELS[user.role]}
               </p>
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium text-spr-text-secondary transition hover:bg-spr-subtle"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-spr-sidebar-border bg-spr-sidebar-surface px-3 py-2 text-xs font-medium text-spr-sidebar-text transition hover:bg-spr-accent hover:border-spr-accent"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -333,7 +336,7 @@ function LoggedInShellInner({
 
         {/* Mobile Header & Drawer */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between gap-2 border-b border-spr-border bg-spr-surface px-3 py-2.5 lg:hidden">
+          <header className="flex items-center justify-between gap-2 border-b border-spr-sidebar-border bg-spr-sidebar px-3 py-2.5 text-spr-sidebar-text lg:hidden">
             {activeProjects.length > 0 ? (
               <div className="min-w-0 flex-1 sm:max-w-xs">
                 <ProjectSelector
@@ -342,23 +345,26 @@ function LoggedInShellInner({
                   onSelect={setActiveProjectId}
                   align="left"
                   compact
+                  tone="sidebar"
                 />
               </div>
             ) : (
               <Link href="/dashboard" className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-spr-accent" />
-                <span className="text-sm font-semibold">SPR Infra Homes</span>
+                <span className="text-sm font-semibold text-spr-sidebar-text">
+                  SPR Infra Homes
+                </span>
               </Link>
             )}
             <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden rounded-full bg-spr-subtle px-2.5 py-1 text-[11px] font-medium text-spr-text-secondary sm:inline-flex">
+              <span className="hidden rounded-full border border-spr-sidebar-border bg-spr-sidebar-surface px-2.5 py-1 text-[11px] font-medium text-spr-sidebar-text sm:inline-flex">
                 {ROLE_LABELS[user.role]}
               </span>
               <button
                 type="button"
                 aria-label="Toggle navigation"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="rounded-lg border border-spr-border bg-spr-subtle p-2 text-spr-text-primary"
+                className="rounded-lg border border-spr-sidebar-border bg-spr-sidebar-surface p-2 text-spr-sidebar-text"
               >
                 {mobileMenuOpen ? (
                   <X className="h-4 w-4" />
@@ -370,15 +376,15 @@ function LoggedInShellInner({
           </header>
 
           {mobileMenuOpen && (
-            <div className="space-y-3 border-b border-spr-border bg-spr-surface p-4 lg:hidden">
+            <div className="space-y-3 border-b border-spr-sidebar-border bg-spr-sidebar p-4 text-spr-sidebar-text lg:hidden">
               {renderPrimaryNavigation(() => setMobileMenuOpen(false), false)}
-              <div className="space-y-2.5 border-t border-spr-border pt-3">
+              <div className="space-y-2.5 border-t border-spr-sidebar-border pt-3">
                 {renderBottomUtilityNav(() => setMobileMenuOpen(false))}
-                <div className="rounded-xl bg-spr-subtle px-3 py-2">
-                  <p className="truncate text-xs font-semibold text-spr-text-primary">
+                <div className="rounded-xl border border-spr-sidebar-border bg-spr-sidebar-surface px-3 py-2">
+                  <p className="truncate text-xs font-semibold text-spr-sidebar-text">
                     {user.full_name}
                   </p>
-                  <p className="text-[11px] text-spr-text-muted">
+                  <p className="text-[11px] text-spr-sidebar-muted">
                     {ROLE_LABELS[user.role]}
                   </p>
                 </div>
@@ -386,7 +392,7 @@ function LoggedInShellInner({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-xs font-medium text-spr-text-primary"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-spr-sidebar-border bg-spr-sidebar-surface px-3 py-2 text-xs font-medium text-spr-sidebar-text transition hover:bg-spr-accent hover:border-spr-accent"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out ({user.full_name})

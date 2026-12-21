@@ -17,6 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   DashboardSitePhotoItem,
@@ -100,86 +101,65 @@ export function OwnerDashboardClient({
 
       {/* Top Executive KPI Cards */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-spr-text-muted">
-              Active Sites & Avg Progress
-            </span>
-            <HardHat className="h-4 w-4 text-spr-accent" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold">
-            {data.average_completion_percentage}%
-          </p>
-          <p className="mt-1 text-xs text-spr-text-secondary">
-            {data.active_projects_count} active of {data.total_projects} total
-            projects
-          </p>
-        </div>
+        <KpiCard
+          variant="tint-indigo"
+          label="Avg Site Progress"
+          value={`${data.average_completion_percentage}%`}
+          subtitle={`${data.active_projects_count} active of ${data.total_projects} total projects`}
+          icon={<HardHat className="h-5 w-5" />}
+        />
 
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-spr-text-muted">
-              Spend vs. Budget
-            </span>
-            <IndianRupee className="h-4 w-4 text-spr-accent" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold">
-            {formatInr(data.total_expenditure_to_date)}
-          </p>
-          <p className="mt-1 text-xs text-spr-text-secondary">
-            of {formatInr(data.total_estimated_budget)} ({budgetUtilizationPct}%
-            utilized)
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-spr-subtle">
-            <div
-              className="h-full rounded-full bg-spr-accent"
-              style={{ width: `${budgetUtilizationPct}%` }}
+        <KpiCard
+          variant="solid-indigo"
+          label="Spend vs. Budget"
+          value={formatInr(data.total_expenditure_to_date)}
+          subtitle={
+            <div className="space-y-1.5">
+              <span>
+                of {formatInr(data.total_estimated_budget)} ({budgetUtilizationPct}% utilized)
+              </span>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-spr-surface/25">
+                <div
+                  className="h-full rounded-full bg-spr-surface"
+                  style={{ width: `${budgetUtilizationPct}%` }}
+                />
+              </div>
+            </div>
+          }
+          icon={<IndianRupee className="h-5 w-5" />}
+        />
+
+        <KpiCard
+          variant={
+            data.total_low_stock_alerts + data.total_boq_overruns > 0
+              ? "tint-warning"
+              : "tint-success"
+          }
+          label={
+            <TermTooltip
+              term="boq"
+              label="Stock & BOQ Alerts"
+              align="right"
             />
-          </div>
-        </div>
+          }
+          value={`${data.total_low_stock_alerts} Low · ${data.total_boq_overruns} Overrun`}
+          subtitle={
+            <>
+              {data.total_pending_grns_count}{" "}
+              <TermTooltip term="grn" label="Gate GRN(s)" align="right" />{" "}
+              awaiting verification
+            </>
+          }
+          icon={<Package className="h-5 w-5" />}
+        />
 
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-spr-text-muted">
-              <TermTooltip
-                term="boq"
-                label="Stock & BOQ Alerts"
-                align="right"
-              />
-            </span>
-            <Package className="h-4 w-4 text-spr-warning" />
-          </div>
-          <p
-            className={`mt-2 text-2xl font-semibold ${
-              data.total_low_stock_alerts + data.total_boq_overruns > 0
-                ? "text-spr-warning"
-                : "text-spr-success"
-            }`}
-          >
-            {data.total_low_stock_alerts} Low · {data.total_boq_overruns}{" "}
-            Overrun
-          </p>
-          <p className="mt-1 text-xs text-spr-text-secondary">
-            {data.total_pending_grns_count}{" "}
-            <TermTooltip term="grn" label="Gate GRN(s)" align="right" />{" "}
-            awaiting verification
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-spr-text-muted">
-              Pending Contractor &amp; Vendor Bills
-            </span>
-            <ClipboardList className="h-4 w-4 text-spr-info" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold">
-            {formatInr(data.total_pending_bills_amount)}
-          </p>
-          <p className="mt-1 text-xs text-spr-text-secondary">
-            {data.total_pending_bills_count} bill(s) awaiting approval or payout
-          </p>
-        </div>
+        <KpiCard
+          variant="solid-terracotta"
+          label="Pending Bills & Payouts"
+          value={formatInr(data.total_pending_bills_amount)}
+          subtitle={`${data.total_pending_bills_count} bill(s) awaiting approval or payout`}
+          icon={<ClipboardList className="h-5 w-5" />}
+        />
       </section>
 
       {/* Project Progress & Spend vs Budget Cards */}

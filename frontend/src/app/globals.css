@@ -1,27 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --spr-page: #F7F5F0;
+  --spr-page: #F6F5F2;
   --spr-surface: #FFFFFF;
-  --spr-subtle: #EDE8DF;
-  --spr-elevated: #FFFDF9;
-  --spr-inverse: #14202B;
-  --spr-accent: #B8561A;
-  --spr-accent-hover: #9A4512;
-  --spr-text-primary: #16202A;
-  --spr-text-secondary: #475569;
-  --spr-text-muted: #64748B;
-  --spr-text-inverse: #F8FAFC;
-  --spr-text-link: #B8561A;
-  --spr-border: #DFD8CC;
-  --spr-success: #15803D;
+  --spr-subtle: #EFECE6;
+  --spr-elevated: #FFFFFF;
+  --spr-inverse: #1C1917;
+  --spr-accent: #C2410C;
+  --spr-accent-hover: #9A3412;
+  --spr-text-primary: #1C1917;
+  --spr-text-secondary: #57534E;
+  --spr-text-muted: #78716C;
+  --spr-text-inverse: #FAFAF9;
+  --spr-text-link: #C2410C;
+  --spr-border: #E2DDD5;
+  --spr-success: #047857;
   --spr-warning: #B45309;
-  --spr-error: #B91C1C;
-  --spr-info: #0369A1;
-  --theme-content-width: 1240px;
+  --spr-error: #BE123C;
+  --spr-info: #4338CA;
+  --spr-sidebar: #1C1917;
+  --spr-sidebar-surface: #292524;
+  --spr-sidebar-border: #38322E;
+  --spr-sidebar-text: #FAFAF9;
+  --spr-sidebar-muted: #A8A29E;
+  --spr-table-header: #1C1917;
+  --spr-table-header-text: #FAFAF9;
+  --spr-kpi-emerald-from: #047857;
+  --spr-kpi-emerald-to: #10B981;
+  --spr-kpi-terracotta-from: #C2410C;
+  --spr-kpi-terracotta-to: #EA580C;
+  --spr-kpi-indigo-from: #3730A3;
+  --spr-kpi-indigo-to: #4F46E5;
+  --spr-tint-error-bg: #FFF1F2;
+  --spr-tint-error-border: #FECDD3;
+  --spr-tint-error-label: #BE123C;
+  --spr-tint-error-value: #881337;
+  --spr-tint-error-dot: #E11D48;
+  --spr-tint-warning-bg: #FFFBEB;
+  --spr-tint-warning-border: #FDE68A;
+  --spr-tint-warning-label: #B45309;
+  --spr-tint-warning-value: #78350F;
+  --spr-tint-warning-dot: #F59E0B;
+  --spr-tint-success-bg: #ECFDF5;
+  --spr-tint-success-border: #A7F3D0;
+  --spr-tint-success-label: #047857;
+  --spr-tint-success-value: #064E3B;
+  --spr-tint-success-dot: #10B981;
+  --spr-tint-indigo-bg: #EEF2FF;
+  --spr-tint-indigo-border: #C7D2FE;
+  --spr-tint-indigo-label: #4338CA;
+  --spr-tint-indigo-value: #312E81;
+  --spr-tint-indigo-dot: #4F46E5;
+  --theme-content-width: 1400px;
   --theme-spacing-unit: 1rem;
-  --theme-radius-large: 1rem;
-  --theme-shadow-medium: 0 10px 30px -12px rgba(20, 32, 43, 0.14);
+  --theme-radius-large: 0.875rem;
+  --theme-shadow-medium: 0 8px 24px -10px rgba(28, 25, 23, 0.14);
 }
 
 @theme inline {
@@ -42,8 +75,48 @@
   --color-spr-warning: var(--spr-warning);
   --color-spr-error: var(--spr-error);
   --color-spr-info: var(--spr-info);
+  --color-spr-sidebar: var(--spr-sidebar);
+  --color-spr-sidebar-surface: var(--spr-sidebar-surface);
+  --color-spr-sidebar-border: var(--spr-sidebar-border);
+  --color-spr-sidebar-text: var(--spr-sidebar-text);
+  --color-spr-sidebar-muted: var(--spr-sidebar-muted);
+  --color-spr-table-header: var(--spr-table-header);
+  --color-spr-table-header-text: var(--spr-table-header-text);
+  --color-spr-tint-error-bg: var(--spr-tint-error-bg);
+  --color-spr-tint-error-border: var(--spr-tint-error-border);
+  --color-spr-tint-error-label: var(--spr-tint-error-label);
+  --color-spr-tint-error-value: var(--spr-tint-error-value);
+  --color-spr-tint-error-dot: var(--spr-tint-error-dot);
+  --color-spr-tint-warning-bg: var(--spr-tint-warning-bg);
+  --color-spr-tint-warning-border: var(--spr-tint-warning-border);
+  --color-spr-tint-warning-label: var(--spr-tint-warning-label);
+  --color-spr-tint-warning-value: var(--spr-tint-warning-value);
+  --color-spr-tint-warning-dot: var(--spr-tint-warning-dot);
+  --color-spr-tint-success-bg: var(--spr-tint-success-bg);
+  --color-spr-tint-success-border: var(--spr-tint-success-border);
+  --color-spr-tint-success-label: var(--spr-tint-success-label);
+  --color-spr-tint-success-value: var(--spr-tint-success-value);
+  --color-spr-tint-success-dot: var(--spr-tint-success-dot);
+  --color-spr-tint-indigo-bg: var(--spr-tint-indigo-bg);
+  --color-spr-tint-indigo-border: var(--spr-tint-indigo-border);
+  --color-spr-tint-indigo-label: var(--spr-tint-indigo-label);
+  --color-spr-tint-indigo-value: var(--spr-tint-indigo-value);
+  --color-spr-tint-indigo-dot: var(--spr-tint-indigo-dot);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Tier 1 High-Contrast Solid Hero KPI Gradients */
+.spr-kpi-solid-emerald {
+  background: linear-gradient(135deg, var(--spr-kpi-emerald-from), var(--spr-kpi-emerald-to));
+}
+
+.spr-kpi-solid-terracotta {
+  background: linear-gradient(135deg, var(--spr-kpi-terracotta-from), var(--spr-kpi-terracotta-to));
+}
+
+.spr-kpi-solid-indigo {
+  background: linear-gradient(135deg, var(--spr-kpi-indigo-from), var(--spr-kpi-indigo-to));
 }
 
 body {

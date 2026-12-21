@@ -22,6 +22,7 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
@@ -545,52 +546,58 @@ export function VendorsManagerClient({
           matched bills.
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-spr-border bg-spr-surface p-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard
+            variant="solid-indigo"
+            size="sm"
+            label={
               <TermTooltip
                 term="po"
                 label={`PO Value (${board.active_pos_count})`}
                 align="left"
               />
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold">
-              {formatINR(board.total_po_value)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
+            }
+            value={formatINR(board.total_po_value)}
+            icon={<Receipt className="h-4 w-4" />}
+          />
+          <KpiCard
+            variant="solid-emerald"
+            size="sm"
+            label={
               <TermTooltip
                 term="grn"
                 label="Verified GRN Value"
                 align="left"
               />
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold text-spr-success">
-              {formatINR(board.total_verified_grn_value)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-              Outstanding Payable
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold text-spr-warning">
-              {formatINR(board.total_outstanding_payable)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-spr-border bg-spr-subtle p-3">
-            <p className="text-[11px] uppercase tracking-wide text-spr-text-muted">
-              Pending / Overdue
-            </p>
-            <p className="mt-1 font-mono text-base font-semibold">
-              {board.pending_bills_count}
-              {board.overdue_bills_count > 0 && (
-                <span className="ml-1.5 text-xs text-spr-error">
-                  ({board.overdue_bills_count} overdue)
-                </span>
-              )}
-            </p>
-          </div>
+            }
+            value={formatINR(board.total_verified_grn_value)}
+            icon={<CheckCircle2 className="h-4 w-4" />}
+          />
+          <KpiCard
+            variant="solid-terracotta"
+            size="sm"
+            label="Outstanding Payable"
+            value={formatINR(board.total_outstanding_payable)}
+            icon={<IndianRupee className="h-4 w-4" />}
+          />
+          <KpiCard
+            variant={
+              board.overdue_bills_count > 0
+                ? "tint-error"
+                : board.pending_bills_count > 0
+                  ? "tint-warning"
+                  : "tint-success"
+            }
+            size="sm"
+            label="Pending / Overdue"
+            value={board.pending_bills_count}
+            subtitle={
+              board.overdue_bills_count > 0
+                ? `${board.overdue_bills_count} overdue invoice(s)`
+                : "No overdue invoices"
+            }
+            icon={<AlertTriangle className="h-4 w-4" />}
+          />
         </div>
       )}
 
@@ -639,25 +646,25 @@ export function VendorsManagerClient({
               {board.project_name} yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                <thead className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
                   <tr>
-                    <th className="py-2 pr-4">Material Vendor</th>
-                    <th className="py-2 pr-4 text-right">
+                    <th className="py-3 pl-4 pr-4">Material Vendor</th>
+                    <th className="py-3 pr-4 text-right">
                       <TermTooltip term="po" label="PO Value" align="right" />
                     </th>
-                    <th className="py-2 pr-4 text-right">
+                    <th className="py-3 pr-4 text-right">
                       <TermTooltip
                         term="grn"
                         label="Verified GRN"
                         align="right"
                       />
                     </th>
-                    <th className="py-2 pr-4 text-right">Invoiced</th>
-                    <th className="py-2 pr-4 text-right">Paid</th>
-                    <th className="py-2 pr-4 text-right">Outstanding</th>
-                    <th className="py-2 text-right">
+                    <th className="py-3 pr-4 text-right">Invoiced</th>
+                    <th className="py-3 pr-4 text-right">Paid</th>
+                    <th className="py-3 pr-4 text-right">Outstanding</th>
+                    <th className="py-3 pr-4 text-right">
                       <TermTooltip
                         term="credit_terms"
                         label="Terms / Due"
@@ -668,31 +675,31 @@ export function VendorsManagerClient({
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">
                   {board.vendor_ledger.map((row) => (
-                    <tr key={row.vendor_id}>
-                      <td className="py-3 pr-4">
-                        <p className="font-medium">{row.vendor_name}</p>
+                    <tr key={row.vendor_id} className="hover:bg-spr-subtle/50">
+                      <td className="py-3 pl-4 pr-4">
+                        <p className="font-semibold">{row.vendor_name}</p>
                         {row.supplied_categories && (
                           <p className="text-xs text-spr-text-muted">
                             {row.supplied_categories}
                           </p>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-semibold tabular-nums">
                         {formatINR(row.total_po_value)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono text-spr-success">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-bold tabular-nums text-spr-success">
                         {formatINR(row.verified_grn_value)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono">
+                      <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums">
                         {formatINR(row.total_invoiced)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-semibold tabular-nums">
                         {formatINR(row.total_paid)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono font-semibold text-spr-warning">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-extrabold tabular-nums text-spr-warning">
                         {formatINR(row.outstanding_payable)}
                       </td>
-                      <td className="py-3 text-right">
+                      <td className="py-3 pr-4 text-right">
                         <span className="rounded-full bg-spr-subtle px-2.5 py-0.5 text-[11px] font-medium">
                           Net {row.credit_terms_days}d
                         </span>
@@ -872,17 +879,17 @@ export function VendorsManagerClient({
               No material vendor payouts recorded yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
+                <thead className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
                   <tr>
-                    <th className="py-2 pr-4">Payment #</th>
-                    <th className="py-2 pr-4">Date</th>
-                    <th className="py-2 pr-4">Vendor</th>
-                    <th className="py-2 pr-4">Bill / Invoice #</th>
-                    <th className="py-2 pr-4">Mode / Ref</th>
-                    <th className="py-2 pr-4 text-right">Amount</th>
-                    <th className="py-2 text-right">Notify</th>
+                    <th className="py-3 pl-4 pr-4">Payment #</th>
+                    <th className="py-3 pr-4">Date</th>
+                    <th className="py-3 pr-4">Vendor</th>
+                    <th className="py-3 pr-4">Bill / Invoice #</th>
+                    <th className="py-3 pr-4">Mode / Ref</th>
+                    <th className="py-3 pr-4 text-right">Amount</th>
+                    <th className="py-3 pr-4 text-right">Notify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">

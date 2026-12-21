@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { PaymentPlanTemplatesModal } from "@/components/units/PaymentPlanTemplatesModal";
 import { UnitCostSheetModalPanel } from "@/components/units/UnitCostSheetModalPanel";
@@ -617,68 +618,48 @@ export function UnitSalesMatrixClient({
       {/* Summary KPI cards */}
       {matrix && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-            <p className="text-xs font-medium text-spr-text-muted">Total Units</p>
-            <p className="mt-1 text-2xl font-bold text-spr-text-primary">
-              {matrix.summary.total_units}
-            </p>
-            <p className="mt-1 text-xs text-spr-text-secondary">
-              {matrix.project_code}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-spr-success/30 bg-spr-surface p-4">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-spr-success">
-              <span className="h-2 w-2 rounded-full bg-spr-success" />
-              <span>Available</span>
-            </div>
-            <p className="mt-1 text-2xl font-bold text-spr-text-primary">
-              {matrix.summary.available_count}
-            </p>
-            <p className="mt-1 text-xs text-spr-text-secondary">Ready to sell</p>
-          </div>
-          <div className="rounded-2xl border border-spr-warning/30 bg-spr-surface p-4">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-spr-warning">
-              <span className="h-2 w-2 rounded-full bg-spr-warning" />
-              <span>On Hold</span>
-            </div>
-            <p className="mt-1 text-2xl font-bold text-spr-text-primary">
-              {matrix.summary.on_hold_count}
-            </p>
-            <p className="mt-1 text-xs text-spr-text-secondary">
-              Token timer active
-            </p>
-          </div>
-          <div className="rounded-2xl border border-spr-info/30 bg-spr-surface p-4">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-spr-info">
-              <span className="h-2 w-2 rounded-full bg-spr-info" />
-              <span>Booked</span>
-            </div>
-            <p className="mt-1 text-2xl font-bold text-spr-text-primary">
-              {matrix.summary.booked_count}
-            </p>
-            <p className="mt-1 text-xs text-spr-text-secondary">Confirmed</p>
-          </div>
-          <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-spr-text-primary">
-              <span className="h-2 w-2 rounded-full bg-spr-inverse" />
-              <span>Sold</span>
-            </div>
-            <p className="mt-1 text-2xl font-bold text-spr-text-primary">
-              {matrix.summary.sold_count}
-            </p>
-            <p className="mt-1 text-xs text-spr-text-secondary">Handed over</p>
-          </div>
-          <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-            <p className="text-xs font-medium text-spr-text-muted">
-              Booked / Sold Value
-            </p>
-            <p className="mt-1 text-lg font-bold text-spr-text-primary">
-              {formatInr(matrix.summary.total_booked_sold_value)}
-            </p>
-            <p className="mt-1 text-xs text-spr-text-secondary">
-              Open: {formatInr(matrix.summary.total_available_value)}
-            </p>
-          </div>
+          <KpiCard
+            variant="neutral"
+            size="sm"
+            label="Total Units"
+            value={matrix.summary.total_units}
+            subtitle={matrix.project_code}
+          />
+          <KpiCard
+            variant="tint-success"
+            size="sm"
+            label="Available"
+            value={matrix.summary.available_count}
+            subtitle="Ready to sell"
+          />
+          <KpiCard
+            variant="tint-warning"
+            size="sm"
+            label="On Hold"
+            value={matrix.summary.on_hold_count}
+            subtitle="Token timer active"
+          />
+          <KpiCard
+            variant="tint-indigo"
+            size="sm"
+            label="Booked"
+            value={matrix.summary.booked_count}
+            subtitle="Confirmed"
+          />
+          <KpiCard
+            variant="solid-indigo"
+            size="sm"
+            label="Sold"
+            value={matrix.summary.sold_count}
+            subtitle="Handed over"
+          />
+          <KpiCard
+            variant="solid-emerald"
+            size="sm"
+            label="Booked / Sold Value"
+            value={formatInr(matrix.summary.total_booked_sold_value)}
+            subtitle={`Open: ${formatInr(matrix.summary.total_available_value)}`}
+          />
         </div>
       )}
 

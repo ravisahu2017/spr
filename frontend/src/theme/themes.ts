@@ -18,6 +18,43 @@ export interface ThemeTokens {
   "--spr-warning": string;
   "--spr-error": string;
   "--spr-info": string;
+  /* Sidebar & Table Header */
+  "--spr-sidebar": string;
+  "--spr-sidebar-surface": string;
+  "--spr-sidebar-border": string;
+  "--spr-sidebar-text": string;
+  "--spr-sidebar-muted": string;
+  "--spr-table-header": string;
+  "--spr-table-header-text": string;
+  /* Tier 1 Solid Hero KPI Gradients */
+  "--spr-kpi-emerald-from": string;
+  "--spr-kpi-emerald-to": string;
+  "--spr-kpi-terracotta-from": string;
+  "--spr-kpi-terracotta-to": string;
+  "--spr-kpi-indigo-from": string;
+  "--spr-kpi-indigo-to": string;
+  /* Tier 2 Soft-Tinted Status Cards */
+  "--spr-tint-error-bg": string;
+  "--spr-tint-error-border": string;
+  "--spr-tint-error-label": string;
+  "--spr-tint-error-value": string;
+  "--spr-tint-error-dot": string;
+  "--spr-tint-warning-bg": string;
+  "--spr-tint-warning-border": string;
+  "--spr-tint-warning-label": string;
+  "--spr-tint-warning-value": string;
+  "--spr-tint-warning-dot": string;
+  "--spr-tint-success-bg": string;
+  "--spr-tint-success-border": string;
+  "--spr-tint-success-label": string;
+  "--spr-tint-success-value": string;
+  "--spr-tint-success-dot": string;
+  "--spr-tint-indigo-bg": string;
+  "--spr-tint-indigo-border": string;
+  "--spr-tint-indigo-label": string;
+  "--spr-tint-indigo-value": string;
+  "--spr-tint-indigo-dot": string;
+  /* Layout */
   "--theme-content-width": string;
   "--theme-spacing-unit": string;
   "--theme-radius-large": string;
@@ -43,32 +80,98 @@ export const SPR_THEMES: Record<ThemeName, ThemeTokens> = {
     "--spr-warning": "#B45309",
     "--spr-error": "#B91C1C",
     "--spr-info": "#0369A1",
+    "--spr-sidebar": "#14202B",
+    "--spr-sidebar-surface": "#1E2D3B",
+    "--spr-sidebar-border": "#2B3C4D",
+    "--spr-sidebar-text": "#F8FAFC",
+    "--spr-sidebar-muted": "#94A3B8",
+    "--spr-table-header": "#14202B",
+    "--spr-table-header-text": "#F8FAFC",
+    "--spr-kpi-emerald-from": "#047857",
+    "--spr-kpi-emerald-to": "#10B981",
+    "--spr-kpi-terracotta-from": "#B8561A",
+    "--spr-kpi-terracotta-to": "#EA580C",
+    "--spr-kpi-indigo-from": "#3730A3",
+    "--spr-kpi-indigo-to": "#4F46E5",
+    "--spr-tint-error-bg": "#FFF1F2",
+    "--spr-tint-error-border": "#FECDD3",
+    "--spr-tint-error-label": "#BE123C",
+    "--spr-tint-error-value": "#881337",
+    "--spr-tint-error-dot": "#E11D48",
+    "--spr-tint-warning-bg": "#FFFBEB",
+    "--spr-tint-warning-border": "#FDE68A",
+    "--spr-tint-warning-label": "#B45309",
+    "--spr-tint-warning-value": "#78350F",
+    "--spr-tint-warning-dot": "#F59E0B",
+    "--spr-tint-success-bg": "#ECFDF5",
+    "--spr-tint-success-border": "#A7F3D0",
+    "--spr-tint-success-label": "#047857",
+    "--spr-tint-success-value": "#064E3B",
+    "--spr-tint-success-dot": "#10B981",
+    "--spr-tint-indigo-bg": "#EEF2FF",
+    "--spr-tint-indigo-border": "#C7D2FE",
+    "--spr-tint-indigo-label": "#4338CA",
+    "--spr-tint-indigo-value": "#312E81",
+    "--spr-tint-indigo-dot": "#4F46E5",
     "--theme-content-width": "1240px",
     "--theme-spacing-unit": "1rem",
     "--theme-radius-large": "1rem",
     "--theme-shadow-medium": "0 10px 30px -12px rgba(20, 32, 43, 0.14)",
   },
   "spr-employees": {
-    "--spr-page": "#F3F5F7",
+    "--spr-page": "#F6F5F2",
     "--spr-surface": "#FFFFFF",
-    "--spr-subtle": "#E9EEF3",
+    "--spr-subtle": "#EFECE6",
     "--spr-elevated": "#FFFFFF",
-    "--spr-inverse": "#0F1B26",
-    "--spr-accent": "#C05A1B",
-    "--spr-accent-hover": "#A34A14",
-    "--spr-text-primary": "#0F172A",
-    "--spr-text-secondary": "#475569",
-    "--spr-text-muted": "#64748B",
-    "--spr-text-inverse": "#F8FAFC",
-    "--spr-text-link": "#1D4ED8",
-    "--spr-border": "#D8E0E8",
-    "--spr-success": "#16A34A",
-    "--spr-warning": "#D97706",
-    "--spr-error": "#DC2626",
-    "--spr-info": "#0284C7",
+    "--spr-inverse": "#1C1917",
+    "--spr-accent": "#C2410C",
+    "--spr-accent-hover": "#9A3412",
+    "--spr-text-primary": "#1C1917",
+    "--spr-text-secondary": "#57534E",
+    "--spr-text-muted": "#78716C",
+    "--spr-text-inverse": "#FAFAF9",
+    "--spr-text-link": "#C2410C",
+    "--spr-border": "#E2DDD5",
+    "--spr-success": "#047857",
+    "--spr-warning": "#B45309",
+    "--spr-error": "#BE123C",
+    "--spr-info": "#4338CA",
+    "--spr-sidebar": "#1C1917",
+    "--spr-sidebar-surface": "#292524",
+    "--spr-sidebar-border": "#38322E",
+    "--spr-sidebar-text": "#FAFAF9",
+    "--spr-sidebar-muted": "#A8A29E",
+    "--spr-table-header": "#1C1917",
+    "--spr-table-header-text": "#FAFAF9",
+    "--spr-kpi-emerald-from": "#047857",
+    "--spr-kpi-emerald-to": "#10B981",
+    "--spr-kpi-terracotta-from": "#C2410C",
+    "--spr-kpi-terracotta-to": "#EA580C",
+    "--spr-kpi-indigo-from": "#3730A3",
+    "--spr-kpi-indigo-to": "#4F46E5",
+    "--spr-tint-error-bg": "#FFF1F2",
+    "--spr-tint-error-border": "#FECDD3",
+    "--spr-tint-error-label": "#BE123C",
+    "--spr-tint-error-value": "#881337",
+    "--spr-tint-error-dot": "#E11D48",
+    "--spr-tint-warning-bg": "#FFFBEB",
+    "--spr-tint-warning-border": "#FDE68A",
+    "--spr-tint-warning-label": "#B45309",
+    "--spr-tint-warning-value": "#78350F",
+    "--spr-tint-warning-dot": "#F59E0B",
+    "--spr-tint-success-bg": "#ECFDF5",
+    "--spr-tint-success-border": "#A7F3D0",
+    "--spr-tint-success-label": "#047857",
+    "--spr-tint-success-value": "#064E3B",
+    "--spr-tint-success-dot": "#10B981",
+    "--spr-tint-indigo-bg": "#EEF2FF",
+    "--spr-tint-indigo-border": "#C7D2FE",
+    "--spr-tint-indigo-label": "#4338CA",
+    "--spr-tint-indigo-value": "#312E81",
+    "--spr-tint-indigo-dot": "#4F46E5",
     "--theme-content-width": "1400px",
     "--theme-spacing-unit": "1rem",
     "--theme-radius-large": "0.875rem",
-    "--theme-shadow-medium": "0 8px 24px -10px rgba(15, 27, 38, 0.12)",
+    "--theme-shadow-medium": "0 8px 24px -10px rgba(28, 25, 23, 0.14)",
   },
 };

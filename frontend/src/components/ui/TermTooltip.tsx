@@ -112,7 +112,7 @@ export function TermTooltip({
         onBlur={() => {
           if (!pinned) setOpen(false);
         }}
-        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-spr-text-muted transition hover:bg-spr-subtle hover:text-spr-accent focus:text-spr-accent focus:outline-none"
+        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-current opacity-75 transition hover:opacity-100 hover:text-spr-accent focus:opacity-100 focus:text-spr-accent focus:outline-none"
       >
         <HelpCircle className="h-3.5 w-3.5" />
       </button>

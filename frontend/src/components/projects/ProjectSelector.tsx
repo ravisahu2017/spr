@@ -36,6 +36,7 @@ interface ProjectSelectorProps {
   disabled?: boolean;
   align?: "left" | "right";
   compact?: boolean;
+  tone?: "light" | "sidebar";
 }
 
 interface MenuCoords {
@@ -51,6 +52,7 @@ export function ProjectSelector({
   disabled = false,
   align = "left",
   compact = false,
+  tone = "light",
 }: ProjectSelectorProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -128,6 +130,7 @@ export function ProjectSelector({
   if (!selectedProject) return null;
 
   const selectedStatus = STATUS_META[selectedProject.status];
+  const isSidebarTone = tone === "sidebar";
 
   return (
     <div
@@ -142,31 +145,53 @@ export function ProjectSelector({
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between gap-2 border border-spr-border bg-spr-surface text-left transition hover:bg-spr-elevated disabled:opacity-60 ${
+        className={`flex w-full items-center justify-between gap-2 border text-left transition disabled:opacity-60 ${
+          isSidebarTone
+            ? "border-spr-sidebar-border bg-spr-sidebar hover:bg-spr-sidebar-surface"
+            : "border-spr-border bg-spr-surface hover:bg-spr-elevated"
+        } ${
           compact ? "rounded-xl px-2.5 py-2" : "rounded-2xl px-4 py-2.5 gap-3"
         }`}
       >
         <div className={`flex min-w-0 items-center ${compact ? "gap-2" : "gap-3"}`}>
           <div
-            className={`flex shrink-0 items-center justify-center bg-spr-inverse text-spr-text-inverse ${
+            className={`flex shrink-0 items-center justify-center ${
+              isSidebarTone
+                ? "bg-spr-accent text-spr-text-inverse"
+                : "bg-spr-inverse text-spr-text-inverse"
+            } ${
               compact ? "h-7 w-7 rounded-lg" : "h-9 w-9 rounded-xl"
             }`}
           >
-            <Building2 className={compact ? "h-3.5 w-3.5 text-spr-accent" : "h-4 w-4 text-spr-accent"} />
+            <Building2
+              className={`${compact ? "h-3.5 w-3.5" : "h-4 w-4"} ${
+                isSidebarTone ? "text-spr-text-inverse" : "text-spr-accent"
+              }`}
+            />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[10px] font-semibold text-spr-text-muted">
+              <span
+                className={`font-mono text-[10px] font-semibold ${
+                  isSidebarTone ? "text-spr-sidebar-muted" : "text-spr-text-muted"
+                }`}
+              >
                 {selectedProject.code}
               </span>
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${selectedStatus.badgeClass}`}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                  isSidebarTone
+                    ? "bg-spr-accent/25 text-spr-sidebar-text"
+                    : selectedStatus.badgeClass
+                }`}
               >
                 {selectedStatus.label}
               </span>
             </div>
             <p
-              className={`truncate font-semibold text-spr-text-primary ${
+              className={`truncate font-semibold ${
+                isSidebarTone ? "text-spr-sidebar-text" : "text-spr-text-primary"
+              } ${
                 compact ? "text-xs" : "text-sm"
               }`}
             >
@@ -175,7 +200,9 @@ export function ProjectSelector({
           </div>
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-spr-text-muted transition-transform ${
+          className={`h-4 w-4 shrink-0 transition-transform ${
+            isSidebarTone ? "text-spr-sidebar-muted" : "text-spr-text-muted"
+          } ${
             open ? "rotate-180" : ""
           }`}
         />

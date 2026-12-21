@@ -26,6 +26,7 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import {
   createPurchaseOrder,
@@ -459,54 +460,40 @@ export function InventoryManagerClient({
 
       {/* KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
-            Materials Tracked
-          </p>
-          <p className="mt-1 text-2xl font-semibold">
-            {board.total_materials_tracked}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
-            Low Stock Alerts
-          </p>
-          <p
-            className={`mt-1 text-2xl font-semibold ${
-              board.low_stock_alerts_count > 0
-                ? "text-spr-warning"
-                : "text-spr-success"
-            }`}
-          >
-            {board.low_stock_alerts_count}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
-            <TermTooltip term="boq_overrun" label="BOQ Overruns" align="left" />
-          </p>
-          <p
-            className={`mt-1 text-2xl font-semibold ${
-              board.boq_overrun_alerts_count > 0
-                ? "text-spr-error"
-                : "text-spr-success"
-            }`}
-          >
-            {board.boq_overrun_alerts_count}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs font-medium text-spr-text-muted">
+        <KpiCard
+          variant="tint-indigo"
+          size="sm"
+          label="Materials Tracked"
+          value={board.total_materials_tracked}
+          icon={<Package className="h-4 w-4" />}
+        />
+        <KpiCard
+          variant={board.low_stock_alerts_count > 0 ? "tint-warning" : "tint-success"}
+          size="sm"
+          label="Low Stock Alerts"
+          value={board.low_stock_alerts_count}
+          icon={<AlertTriangle className="h-4 w-4" />}
+        />
+        <KpiCard
+          variant={board.boq_overrun_alerts_count > 0 ? "tint-error" : "tint-success"}
+          size="sm"
+          label={<TermTooltip term="boq_overrun" label="BOQ Overruns" align="left" />}
+          value={board.boq_overrun_alerts_count}
+          icon={<AlertCircle className="h-4 w-4" />}
+        />
+        <KpiCard
+          variant={board.pending_grns_count > 0 ? "solid-terracotta" : "tint-indigo"}
+          size="sm"
+          label={
             <TermTooltip
               term="grn"
               label="Pending GRN Verification"
               align="right"
             />
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-spr-info">
-            {board.pending_grns_count}
-          </p>
-        </div>
+          }
+          value={board.pending_grns_count}
+          icon={<Truck className="h-4 w-4" />}
+        />
       </div>
 
       {/* Action Buttons & Tabs */}
@@ -613,22 +600,22 @@ export function InventoryManagerClient({
               No BOQ budgets or stock movements recorded for this project yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
-                    <th className="py-2.5 pr-4">Material</th>
-                    <th className="py-2.5 pr-4">
+                  <tr className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
+                    <th className="py-3 pl-4 pr-4">Material</th>
+                    <th className="py-3 pr-4">
                       <TermTooltip term="boq" label="BOQ Est." align="left" />
                     </th>
-                    <th className="py-2.5 pr-4">Ordered</th>
-                    <th className="py-2.5 pr-4">
+                    <th className="py-3 pr-4">Ordered</th>
+                    <th className="py-3 pr-4">
                       <TermTooltip term="grn" label="Total GRN" align="left" />
                     </th>
-                    <th className="py-2.5 pr-4">Consumed</th>
-                    <th className="py-2.5 pr-4">Live Stock</th>
+                    <th className="py-3 pr-4">Consumed</th>
+                    <th className="py-3 pr-4">Live Stock</th>
                     {showRates && (
-                      <th className="py-2.5 pr-4">
+                      <th className="py-3 pr-4">
                         <TermTooltip
                           term="boq"
                           label="BOQ Budget"
@@ -636,41 +623,41 @@ export function InventoryManagerClient({
                         />
                       </th>
                     )}
-                    <th className="py-2.5">Alerts</th>
+                    <th className="py-3 pr-4">Alerts</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">
                   {filteredStock.map((item) => (
-                    <tr key={item.material_id}>
-                      <td className="py-3 pr-4">
-                        <p className="font-medium">{item.material_name}</p>
+                    <tr key={item.material_id} className="hover:bg-spr-subtle/50">
+                      <td className="py-3 pl-4 pr-4">
+                        <p className="font-semibold">{item.material_name}</p>
                         <p className="font-mono text-[11px] text-spr-text-muted">
                           {item.material_code} · {item.category}
                         </p>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums">
                         {item.boq_estimated_qty} {item.unit}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums">
                         {item.total_ordered_qty} {item.unit}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums">
                         {item.total_grn_qty} {item.unit}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums">
                         {item.total_consumed_qty} {item.unit}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs font-semibold">
+                      <td className="py-3 pr-4 font-mono text-xs font-bold tabular-nums text-spr-text-primary">
                         {item.live_stock_qty} {item.unit}
                       </td>
                       {showRates && (
-                        <td className="py-3 pr-4 font-mono text-xs">
+                        <td className="py-3 pr-4 font-mono text-xs font-bold tabular-nums text-spr-text-primary">
                           {item.estimated_budget_amount !== null
                             ? `₹${item.estimated_budget_amount.toLocaleString("en-IN")}`
                             : "-"}
                         </td>
                       )}
-                      <td className="py-3">
+                      <td className="py-3 pr-4">
                         <div className="flex flex-wrap gap-1.5">
                           {item.is_low_stock && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-spr-warning/15 px-2 py-0.5 text-[11px] font-medium text-spr-warning">
@@ -707,19 +694,19 @@ export function InventoryManagerClient({
               No Purchase Orders raised yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-spr-border">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-spr-border text-xs uppercase text-spr-text-muted">
-                    <th className="py-2.5 pr-4">
+                  <tr className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
+                    <th className="py-3 pl-4 pr-4">
                       <TermTooltip term="po" label="PO #" align="left" />
                     </th>
-                    <th className="py-2.5 pr-4">Material</th>
-                    <th className="py-2.5 pr-4">Vendor</th>
-                    <th className="py-2.5 pr-4">Ordered Qty</th>
-                    {showRates && <th className="py-2.5 pr-4">Rate</th>}
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5 text-right">Notify</th>
+                    <th className="py-3 pr-4">Material</th>
+                    <th className="py-3 pr-4">Vendor</th>
+                    <th className="py-3 pr-4">Ordered Qty</th>
+                    {showRates && <th className="py-3 pr-4">Rate</th>}
+                    <th className="py-3 pr-4">Status</th>
+                    <th className="py-3 pr-4 text-right">Notify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">

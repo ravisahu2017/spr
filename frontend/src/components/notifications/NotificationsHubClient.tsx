@@ -19,6 +19,7 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { KpiCard } from "@/components/ui/KpiCard";
 import {
   CHANNEL_MODE_META,
   fetchNotificationHubBoard,
@@ -307,34 +308,36 @@ export function NotificationsHubClient({
 
       {/* KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs text-spr-text-muted">Total Logged</p>
-          <p className="mt-1 text-2xl font-semibold">{board.total_count}</p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs text-spr-text-muted">Sent (SPR WA / SMS)</p>
-          <p className="mt-1 text-2xl font-semibold text-spr-success">
-            {board.sent_count}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs text-spr-text-muted">SMS Fallback Triggered</p>
-          <p className="mt-1 text-2xl font-semibold text-spr-warning">
-            {board.fallback_sms_count}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs text-spr-text-muted">User&apos;s WhatsApp</p>
-          <p className="mt-1 text-2xl font-semibold text-spr-info">
-            {board.user_whatsapp_count}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
-          <p className="text-xs text-spr-text-muted">Failed</p>
-          <p className="mt-1 text-2xl font-semibold text-spr-error">
-            {board.failed_count}
-          </p>
-        </div>
+        <KpiCard
+          variant="neutral"
+          size="sm"
+          label="Total Logged"
+          value={board.total_count}
+        />
+        <KpiCard
+          variant="tint-success"
+          size="sm"
+          label="Sent (SPR WA / SMS)"
+          value={board.sent_count}
+        />
+        <KpiCard
+          variant="tint-warning"
+          size="sm"
+          label="SMS Fallback"
+          value={board.fallback_sms_count}
+        />
+        <KpiCard
+          variant="tint-indigo"
+          size="sm"
+          label="User's WhatsApp"
+          value={board.user_whatsapp_count}
+        />
+        <KpiCard
+          variant={board.failed_count > 0 ? "tint-error" : "tint-success"}
+          size="sm"
+          label="Failed"
+          value={board.failed_count}
+        />
       </div>
 
       {/* Sub-navigation Tabs */}
