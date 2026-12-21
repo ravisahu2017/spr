@@ -165,7 +165,7 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
     assert len(by_module.get(FaqModule.COLLECTIONS.value, [])) >= 4
     assert len(by_module.get(FaqModule.DOCUMENTS.value, [])) >= 3
     assert any(
-        "cost sheet" in str(i["question"]).lower()
+        "price sheet" in str(i["question"]).lower()
         for i in by_module.get(FaqModule.UNIT_SALES.value, [])
     )
     assert any(
@@ -181,7 +181,7 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
         for i in by_module.get(FaqModule.ACCOUNT.value, [])
     )
     assert any(
-        "boq, grn" in str(i["question"]).lower()
+        "question-mark" in str(i["question"]).lower()
         for i in by_module.get(FaqModule.ACCOUNT.value, [])
     )
     assert any(
@@ -204,19 +204,19 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
     for expected_label in (
         "Add Staff Member",
         "Staff & Roles",
-        "Master Data",
+        "Settings & Lists",
         "Active Project",
         "Deactivate",
-        "Gate GRNs",
-        "Pending Verify",
-        "Verify",
-        "Flag",
-        "Raise PO",
+        "Gate Received (GRN)",
+        "Needs Check",
+        "Approve",
+        "Report Issue",
+        "Order Material (PO)",
         "Work Orders & Bills",
-        "Record Payout",
-        "Supplier Directory",
-        "Vendor Bills (3-Way Match)",
-        "Log Vendor Invoice / Advance",
+        "Pay Contractor",
+        "Supplier List",
+        "Bills (Order + Gate Check)",
+        "Add Supplier Bill / Advance",
     ):
         assert expected_label in all_text, f"Missing live UI label: {expected_label}"
 
@@ -231,6 +231,9 @@ def test_default_seed_covers_sprint2_and_live_ui_labels() -> None:
         "Sprint 1",
         "Sprint 2",
         "Sprint 3",
+        "Unit Sales Matrix",
+        "Buyer Collections",
+        "Master Data",
     ):
         assert stale_text not in all_text, f"Stale UI label still present: {stale_text}"
 

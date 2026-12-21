@@ -115,15 +115,15 @@ export function KpiCard({
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
         <div
-          className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${styles.label}`}
+          className={`flex items-start gap-1.5 text-[11px] font-bold uppercase tracking-wider ${styles.label}`}
         >
           {styles.dotClass && (
             <span
-              className={`h-2 w-2 shrink-0 rounded-full ${styles.dotClass}`}
+              className={`mt-1 h-2 w-2 shrink-0 rounded-full ${styles.dotClass}`}
               aria-hidden="true"
             />
           )}
-          <span className="truncate">{label}</span>
+          <span className="min-w-0 leading-snug">{label}</span>
         </div>
         <div
           className={`mt-1.5 font-extrabold tracking-tight tabular-nums ${

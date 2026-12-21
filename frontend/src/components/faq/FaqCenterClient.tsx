@@ -20,12 +20,12 @@ import { ApiError } from "@/utils/api";
 
 const MODULE_LABELS: Record<FaqModule, string> = {
   projects: "Projects",
-  construction: "Construction Logs",
-  inventory: "Material & GRN",
+  construction: "Daily Site Work",
+  inventory: "Site Material & Stock",
   contractors: "Contractors",
-  vendors: "Vendors",
-  unit_sales: "Unit Sales Matrix",
-  collections: "Buyer Collections",
+  vendors: "Material Suppliers",
+  unit_sales: "Flats & Shops",
+  collections: "Buyer Payments",
   documents: "Legal Documents",
   staff: "Staff & Roles",
   account: "Account & Help",
@@ -40,17 +40,17 @@ const ROLE_LABELS: Record<UserRole, string> = {
 
 const ACTION_ROUTE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "", label: "No direct page link" },
-  { value: "/dashboard", label: "Overview (/dashboard)" },
+  { value: "/dashboard", label: "Home (/dashboard)" },
   { value: "/projects", label: "Projects (/projects)" },
-  { value: "/construction", label: "Construction Logs (/construction)" },
-  { value: "/inventory", label: "Material & GRN (/inventory)" },
+  { value: "/construction", label: "Daily Site Work (/construction)" },
+  { value: "/inventory", label: "Site Material & Stock (/inventory)" },
   { value: "/contractors", label: "Contractors (/contractors)" },
-  { value: "/vendors", label: "Vendors (/vendors)" },
-  { value: "/inventory-sales", label: "Unit Sales Matrix (/inventory-sales)" },
-  { value: "/collections", label: "Buyer Collections (/collections)" },
+  { value: "/vendors", label: "Material Suppliers (/vendors)" },
+  { value: "/inventory-sales", label: "Flats & Shops (/inventory-sales)" },
+  { value: "/collections", label: "Buyer Payments (/collections)" },
   { value: "/documents", label: "Legal Documents (/documents)" },
-  { value: "/notifications", label: "Notifications (/notifications)" },
-  { value: "/masters", label: "Master Data (/masters)" },
+  { value: "/notifications", label: "WhatsApp & SMS (/notifications)" },
+  { value: "/masters", label: "Settings & Lists (/masters)" },
   { value: "/users", label: "Staff & Roles (/users)" },
 ];
 
@@ -256,11 +256,11 @@ export function FaqCenterClient({
             <span>Action Guide · {ROLE_LABELS[userRole]}</span>
           </div>
           <h1 className="mt-1 text-xl font-bold text-spr-text-primary">
-            Help & FAQ Center
+            Help &amp; Simple Step-by-Step Guide
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Step-by-step instructions to complete actions in SPR Infra Homes ERP
-            with direct links to each screen.
+            Easy step-by-step instructions for every task with direct links to
+            each screen.
           </p>
         </div>
 

@@ -7,159 +7,159 @@ export interface GlossaryEntry {
 export const GLOSSARY_TERMS = {
   boq: {
     term: "BOQ",
-    title: "Bill of Quantities",
+    title: "Project Material Budget",
     summary:
-      "Estimated material quantity and unit cost budgeted for the project. Actual site receipts and consumption are compared against BOQ to spot overruns early.",
+      "Total material quantity and budget planned for the project. Helps compare planned budget against actual site usage.",
   },
   boq_overrun: {
-    term: "BOQ Overrun",
-    title: "Budgeted Quantity Exceeded",
+    term: "Over Budget",
+    title: "More Than Planned Budget",
     summary:
-      "Alert raised when total site material received or consumed exceeds the estimated BOQ budget quantity.",
+      "Warning shown when material received or used on site crosses the planned project budget.",
   },
   po: {
     term: "PO",
-    title: "Purchase Order",
+    title: "Material Order (Purchase Order)",
     summary:
-      "Official order issued to a registered supplier specifying material, ordered quantity, agreed unit rate, and expected delivery date.",
+      "Written order sent to a supplier showing material name, quantity, agreed price, and delivery date.",
   },
   grn: {
     term: "GRN",
-    title: "Goods Receipt Note",
+    title: "Material Received at Gate",
     summary:
-      "Site gate record logged with a mandatory challan or weighbridge photo when material arrives. Only Verified GRNs count toward supplier billing.",
+      "Gate entry made with truck slip photo when material arrives. Supplier bills are allowed only after Owner/Accounts approves this gate entry.",
   },
   challan: {
     term: "Challan",
-    title: "Delivery Challan / Weighbridge Slip",
+    title: "Delivery Slip / Weight Slip",
     summary:
-      "Transport slip accompanying a truck delivery showing weight or quantity dispatched. Captured at the gate as anti-pilferage proof.",
+      "Paper slip brought by the delivery truck showing quantity or weight sent. Photo must be taken at the site gate.",
   },
   three_way_match: {
-    term: "3-Way Match",
-    title: "PO + Verified GRN + Supplier Invoice",
+    term: "Order + Gate Check",
+    title: "Bill Matches Order (PO) & Gate Slip (GRN)",
     summary:
-      "Billing check ensuring supplier invoices match Purchase Order rates and Verified Gate GRN quantities—blocking billing on pending, flagged, or unreceived stock.",
+      "Safety check before paying a supplier: confirms the billed quantity and rate match our Order (PO) and approved Gate Received slip.",
   },
   gst: {
     term: "GST",
-    title: "Goods & Services Tax",
+    title: "GST Tax",
     summary:
-      "Statutory indirect tax added to supplier bills or buyer cost sheets (commonly 5% residential, 12% commercial shops, or 0% ready-to-move).",
+      "Government tax added on supplier bills or buyer prices (usually 5% for flats, 12% for shops, or 0% if ready to move).",
   },
   tds: {
     term: "TDS",
-    title: "Tax Deducted at Source",
+    title: "Income Tax Cut (TDS)",
     summary:
-      "Income tax withheld from a contractor or vendor bill before payout and deposited with the tax authorities on their behalf.",
+      "Small tax amount cut from a contractor or supplier bill before paying them, to be deposited with the government.",
   },
   debit_note: {
-    term: "Debit Note",
-    title: "Deduction for Short or Damaged Supply",
+    term: "Short / Damage Cut",
+    title: "Deduction for Damaged or Short Material",
     summary:
-      "Amount deducted from a supplier invoice for damaged goods, rejected material, or short-weight deliveries.",
+      "Money cut from a supplier bill when delivered goods are broken, rejected, or less in weight/quantity.",
   },
   advance_adj: {
-    term: "Advance Adj.",
-    title: "Advance Payment Adjustment",
+    term: "Minus Advance",
+    title: "Advance Already Paid",
     summary:
-      "Prior mobilization or PO advance deducted from the current bill so the advance amount is not paid twice.",
+      "Advance money paid earlier that is subtracted from the current bill so it is not paid twice.",
   },
   credit_terms: {
-    term: "Credit Terms",
-    title: "Agreed Payment Window (Days)",
+    term: "Payment Due Days",
+    title: "Days Allowed to Pay Bill",
     summary:
-      "Number of days allowed after invoice date (e.g., Net 30 days) before a supplier bill becomes overdue.",
+      "Number of days after the bill date (for example 30 days) before a supplier payment becomes overdue.",
   },
   retention: {
-    term: "Retention",
-    title: "Retention / Security Deposit Held",
+    term: "Security Hold",
+    title: "Money Held Back for Quality",
     summary:
-      "Percentage (typically 5%) held back from contractor bills as a quality guarantee until work completion and defect-liability sign-off.",
+      "Small percentage (usually 5%) kept on hold from contractor bills until all work is checked and finished cleanly.",
   },
   milestone_gate: {
-    term: "Milestone Gate",
-    title: "100% Verified Construction Gate",
+    term: "Stage Check",
+    title: "Work Stage Must Be 100% Approved",
     summary:
-      "Control rule locking contractor tranche bill approval until the linked floor or project construction stage reaches 100% and is Owner-verified.",
+      "Rule that blocks contractor stage bill approval until that floor or work stage reaches 100% and is approved by Owner.",
   },
   ra_bill: {
     term: "RA Bill",
-    title: "Running Account Bill",
+    title: "Running Work Bill",
     summary:
-      "Periodic progress bill submitted by a contractor for measured work completed on site up to the billing date.",
+      "Regular bill given by a contractor for the amount of site work completed so far.",
   },
   utr: {
-    term: "UTR",
-    title: "Unique Transaction Reference",
+    term: "UTR / Ref #",
+    title: "Bank Transfer Number",
     summary:
-      "Bank-issued tracking ID for NEFT or RTGS transfers, stored on payouts and buyer receipts for audit reconciliation.",
+      "Bank tracking number for NEFT, RTGS, or UPI transfer, saved on payouts and buyer receipts.",
   },
   sba: {
-    term: "SBA",
-    title: "Super Built-Up Area",
+    term: "Total Area",
+    title: "Super Built-Up Area (SBA)",
     summary:
-      "Total saleable area including carpet area, wall thickness, balconies, and a share of common areas (lobby, stairs, lift)—used to calculate Base Price.",
+      "Total flat area charged to the buyer (inside rooms + walls + balcony + share of stairs/lift).",
   },
   carpet_area: {
     term: "Carpet Area",
-    title: "Net Usable Floor Area",
+    title: "Inside Room Area",
     summary:
-      "Actual usable interior floor area within the flat walls (excluding exterior walls and common corridors).",
+      "Actual usable floor space inside the flat walls where you can lay a carpet (excludes outer walls and common lobby).",
   },
   plc: {
-    term: "PLC",
-    title: "Preferential Location Charges",
+    term: "Extra Location Charge",
+    title: "Preferential Location Charge (PLC)",
     summary:
-      "Additional premium charged for preferred units such as corner, park-facing, main-road-facing, or prime floors.",
+      "Extra amount charged for special flats such as corner, park-facing, or main-road flats.",
   },
   token_hold: {
     term: "Token Hold",
-    title: "Timed Soft Reservation",
+    title: "Temporary Flat Hold",
     summary:
-      "Temporary reservation locking an Available unit for a prospect while token payment clears; auto-releases back to Available when the timer expires.",
+      "Keeps a flat reserved for a buyer for a few days while token payment clears. If timer ends, flat opens up again automatically.",
   },
   clp: {
-    term: "CLP",
-    title: "Construction-Linked Payment Plan",
+    term: "Work-Wise Plan",
+    title: "Construction-Linked Payment Plan (CLP)",
     summary:
-      "Installment schedule where buyer demand letters become due as construction reaches specific site or floor milestones.",
+      "Payment schedule where buyer installments become due automatically as building floors reach each stage.",
   },
   kyc: {
-    term: "KYC",
-    title: "Know Your Customer",
+    term: "Buyer Details",
+    title: "Buyer Name & ID Details (KYC)",
     summary:
-      "Primary buyer and co-applicant identity details (mobile, PAN, Aadhaar last-4, email, and postal address) needed for demand letters and legal agreements.",
+      "Buyer and joint-buyer phone, PAN, Aadhaar last-4 digits, and address needed for receipts and legal agreements.",
   },
   bayana_patra: {
     term: "Bayana Patra",
     title: "Booking Form & Token Receipt",
     summary:
-      "Initial booking document acknowledging token payment and locking agreed unit terms before formal allotment.",
+      "First booking paper given after token money, fixing the flat price and basic terms.",
   },
   allotment_letter: {
     term: "Allotment Letter",
-    title: "Formal Unit Allotment Document",
+    title: "Official Flat Allotment Paper",
     summary:
-      "Official confirmation issuing the unit to the buyer along with total consideration and payment schedule.",
+      "Letter confirming the flat is allotted to the buyer along with total price and payment schedule.",
   },
   bba: {
     term: "BBA",
     title: "Builder-Buyer Agreement",
     summary:
-      "Comprehensive sale contract defining specifications, payment terms, possession timeline, and obligations for both builder and buyer.",
+      "Main sale agreement between builder and buyer covering flat specs, payment dates, and handover terms.",
   },
   bank_noc: {
     term: "Bank Home Loan NOC",
-    title: "Builder No Objection Certificate",
+    title: "Builder NOC for Home Loan",
     summary:
-      "Certificate allowing the buyer's lending bank or HFC to finance the unit and note its mortgage charge.",
+      "Letter from builder allowing the buyer's bank to approve a home loan on the flat.",
   },
   possession_letter: {
     term: "Possession Letter",
-    title: "Final Handover & Key Delivery",
+    title: "Flat Handover & Key Letter",
     summary:
-      "Closing document confirming key handover and physical possession once all dues are settled (or overridden by Owner).",
+      "Final letter given when handing over flat keys after all buyer payments are cleared.",
   },
 } as const satisfies Record<string, GlossaryEntry>;
 

@@ -70,14 +70,14 @@ export function OwnerDashboardClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-spr-text-muted">
-            Executive Overview
+            Owner Home
           </p>
           <h1 className="mt-1 text-2xl font-semibold">
             Welcome back, {ownerName}
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Live construction progress, spend vs. budget, site stock alerts, and
-            contractor &amp; vendor bills across all Ghaziabad projects.
+            Daily site work, money spent vs. budget, stock warnings, and unpaid
+            contractor &amp; supplier bills across all projects.
           </p>
         </div>
 
@@ -103,20 +103,20 @@ export function OwnerDashboardClient({
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           variant="tint-indigo"
-          label="Avg Site Progress"
+          label="Average Site Work Done"
           value={`${data.average_completion_percentage}%`}
-          subtitle={`${data.active_projects_count} active of ${data.total_projects} total projects`}
+          subtitle={`${data.active_projects_count} running of ${data.total_projects} total projects`}
           icon={<HardHat className="h-5 w-5" />}
         />
 
         <KpiCard
           variant="solid-indigo"
-          label="Spend vs. Budget"
+          label="Money Spent vs. Budget"
           value={formatInr(data.total_expenditure_to_date)}
           subtitle={
             <div className="space-y-1.5">
               <span>
-                of {formatInr(data.total_estimated_budget)} ({budgetUtilizationPct}% utilized)
+                of {formatInr(data.total_estimated_budget)} ({budgetUtilizationPct}% used)
               </span>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-spr-surface/25">
                 <div
@@ -138,16 +138,16 @@ export function OwnerDashboardClient({
           label={
             <TermTooltip
               term="boq"
-              label="Stock & BOQ Alerts"
+              label="Stock & Budget Warnings"
               align="right"
             />
           }
-          value={`${data.total_low_stock_alerts} Low · ${data.total_boq_overruns} Overrun`}
+          value={`${data.total_low_stock_alerts} Low · ${data.total_boq_overruns} Over`}
           subtitle={
             <>
               {data.total_pending_grns_count}{" "}
-              <TermTooltip term="grn" label="Gate GRN(s)" align="right" />{" "}
-              awaiting verification
+              <TermTooltip term="grn" label="Gate Entry(s)" align="right" />{" "}
+              waiting for check
             </>
           }
           icon={<Package className="h-5 w-5" />}
@@ -155,9 +155,9 @@ export function OwnerDashboardClient({
 
         <KpiCard
           variant="solid-terracotta"
-          label="Pending Bills & Payouts"
+          label="Unpaid Bills"
           value={formatInr(data.total_pending_bills_amount)}
-          subtitle={`${data.total_pending_bills_count} bill(s) awaiting approval or payout`}
+          subtitle={`${data.total_pending_bills_count} bill(s) waiting for approval or payment`}
           icon={<ClipboardList className="h-5 w-5" />}
         />
       </section>
@@ -166,11 +166,11 @@ export function OwnerDashboardClient({
       <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">
-            Ghaziabad Portfolio — Progress & Budget Control
+            All Projects — Work Done &amp; Budget Check
           </h2>
           <span className="text-xs text-spr-text-muted">
-            Materials: {formatInr(data.total_material_spend)} · Contractors:{" "}
-            {formatInr(data.total_contractor_paid)} · Vendors Paid:{" "}
+            Materials: {formatInr(data.total_material_spend)} · Contractors Paid:{" "}
+            {formatInr(data.total_contractor_paid)} · Suppliers Paid:{" "}
             {formatInr(data.total_vendor_paid ?? 0)}
           </span>
         </div>
@@ -235,7 +235,7 @@ export function OwnerDashboardClient({
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs">
                       <span className="text-spr-text-secondary">
-                        Spend vs Budget
+                        Money Spent vs. Budget
                       </span>
                       <span className="font-mono font-semibold">
                         {formatInr(p.total_expenditure_to_date)} /{" "}
@@ -270,7 +270,7 @@ export function OwnerDashboardClient({
                       href={`/construction?projectId=${p.project_id}`}
                       className="hover:underline"
                     >
-                      Site Logs
+                      Site Work
                     </Link>
                     <Link
                       href={`/inventory?projectId=${p.project_id}`}
@@ -282,7 +282,7 @@ export function OwnerDashboardClient({
                       href={`/contractors?projectId=${p.project_id}`}
                       className="hover:underline"
                     >
-                      Payouts
+                      Payments
                     </Link>
                   </div>
                 </div>
@@ -297,19 +297,19 @@ export function OwnerDashboardClient({
         <section className="min-w-0 overflow-hidden rounded-2xl border border-spr-border bg-spr-surface p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">
-              Live On-Site Material Stock (Key Items & Alerts)
+              Site Material Stock (Key Items &amp; Warnings)
             </h2>
             <Link
               href="/inventory"
               className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
             >
-              Open Inventory <ArrowRight className="h-3.5 w-3.5" />
+              Open Material Stock <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {data.key_stock_summary.length === 0 ? (
             <p className="text-sm text-spr-text-muted">
-              No stock ledger entries recorded yet.
+              No stock entries added yet.
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -349,7 +349,7 @@ export function OwnerDashboardClient({
         <section className="min-w-0 overflow-hidden rounded-2xl border border-spr-border bg-spr-surface p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">
-              Pending Contractor &amp; Vendor Bills
+              Pending Contractor &amp; Supplier Bills
             </h2>
             <Link
               href="/contractors"
@@ -361,7 +361,7 @@ export function OwnerDashboardClient({
 
           {data.pending_bills.length === 0 ? (
             <p className="text-sm text-spr-text-muted">
-              No pending contractor or vendor bills across active sites.
+              No unpaid contractor or supplier bills across running sites.
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -409,7 +409,7 @@ export function OwnerDashboardClient({
                     >
                       {bill.status === "pending_approval"
                         ? "Needs Approval"
-                        : "Ready for Payout"}
+                        : "Ready to Pay"}
                     </span>
                   </div>
                 </Link>
@@ -425,21 +425,21 @@ export function OwnerDashboardClient({
           <div className="flex items-center gap-2">
             <Camera className="h-5 w-5 text-spr-accent" />
             <h2 className="text-base font-semibold">
-              Recent Site Photo Feed Across Projects
+              Latest Site Photos
             </h2>
           </div>
           <Link
             href="/construction"
             className="inline-flex items-center gap-1 text-xs font-medium text-spr-text-link hover:underline"
           >
-            View All Logs <ArrowRight className="h-3.5 w-3.5" />
+            View All Work Logs <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         {data.recent_photos.length === 0 ? (
           <p className="text-sm text-spr-text-muted">
-            No timestamped site progress photos uploaded yet. Photos captured by
-            Site Engineers in Construction Logs appear here automatically.
+            No site photos uploaded yet. Photos added by Site Engineers in
+            Daily Site Work appear here automatically.
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

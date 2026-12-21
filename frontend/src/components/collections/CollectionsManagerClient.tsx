@@ -199,8 +199,8 @@ export function CollectionsManagerClient({
       await reloadBoard();
       setBannerMsg(
         res.demands_created > 0
-          ? `Generated ${res.demands_created} new Demand Letter(s): ${res.created_demand_numbers.join(", ")}`
-          : "All verified milestones & due schedule installments already have Demand Letters issued."
+          ? `Created ${res.demands_created} new Payment Reminder(s): ${res.created_demand_numbers.join(", ")}`
+          : "All approved work stages & due installments already have Payment Reminders."
       );
       if (res.demands_created > 0) setActiveTab("demands");
     } catch (err) {
@@ -347,11 +347,11 @@ export function CollectionsManagerClient({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Buyer Collections & Demand Letters
+            Buyer Payments &amp; Reminders
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Milestone-triggered Demand Letters, Buyer KYC, split-mode payment
-            receipts, and overdue receivables ledger
+            Payment reminders after stage approval, buyer ID details, receipts,
+            and due balances
           </p>
         </div>
 
@@ -365,7 +365,7 @@ export function CollectionsManagerClient({
             <RefreshCw
               className={`h-3.5 w-3.5 text-spr-accent ${syncingDemands ? "animate-spin" : ""}`}
             />
-            Sync Milestone Demands
+            Create Due Reminders
           </button>
           <button
             type="button"
@@ -374,7 +374,7 @@ export function CollectionsManagerClient({
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-medium hover:bg-spr-subtle disabled:opacity-50"
           >
             <UserCheck className="h-3.5 w-3.5" />
-            Buyer KYC
+            Buyer Details
           </button>
           <button
             type="button"
@@ -383,7 +383,7 @@ export function CollectionsManagerClient({
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
-            Record Payment
+            Receive Payment
           </button>
         </div>
       </div>
@@ -405,33 +405,33 @@ export function CollectionsManagerClient({
           <KpiCard
             variant="solid-indigo"
             size="sm"
-            label={`Total Receivable (${board.booked_units_count})`}
+            label={`Total Flat Value (${board.booked_units_count})`}
             value={formatInr(board.total_receivable)}
             icon={<FileText className="h-4 w-4" />}
           />
           <KpiCard
             variant="solid-emerald"
             size="sm"
-            label="Total Collected"
+            label="Received Till Now"
             value={formatInr(board.total_collected)}
             icon={<Banknote className="h-4 w-4" />}
           />
           <KpiCard
             variant="solid-terracotta"
             size="sm"
-            label="Pending Balance"
+            label="Balance Left"
             value={formatInr(board.pending_balance)}
             icon={<IndianRupee className="h-4 w-4" />}
           />
           <KpiCard
             variant={board.overdue_demands_count > 0 ? "tint-error" : "tint-success"}
             size="sm"
-            label="Overdue Demands"
+            label="Overdue Reminders"
             value={formatInr(board.overdue_amount)}
             subtitle={
               board.overdue_demands_count > 0
-                ? `${board.overdue_demands_count} overdue demand(s)`
-                : "All demands on schedule"
+                ? `${board.overdue_demands_count} overdue reminder(s)`
+                : "No overdue payments"
             }
             icon={<AlertTriangle className="h-4 w-4" />}
           />
@@ -458,10 +458,10 @@ export function CollectionsManagerClient({
         activeId={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "ledger", label: "Collection Ledger", icon: IndianRupee },
+          { id: "ledger", label: "Flat Payment Summary", icon: IndianRupee },
           {
             id: "demands",
-            label: "Demand Letters",
+            label: "Payment Reminders",
             icon: FileText,
             count: board?.demand_letters.length,
           },
@@ -473,7 +473,7 @@ export function CollectionsManagerClient({
           },
           {
             id: "kyc",
-            label: "Buyer KYC Directory",
+            label: "Buyer Details & ID",
             icon: Users,
             count: board?.buyers.length,
           },
@@ -861,11 +861,11 @@ export function CollectionsManagerClient({
                 {modalMode === "kyc" ? (
                   <TermTooltip
                     term="kyc"
-                    label="Buyer & Co-Applicant KYC"
+                    label="Buyer &amp; Joint Buyer Details"
                     align="left"
                   />
                 ) : (
-                  "Record Split-Mode Buyer Payment"
+                  "Receive Buyer Payment"
                 )}
               </h2>
               <button

@@ -74,14 +74,14 @@ const GRN_BADGE: Record<
   { label: string; className: string }
 > = {
   pending_verification: {
-    label: "Pending Verify",
+    label: "Needs Check",
     className: "bg-spr-warning/15 text-spr-warning",
   },
   verified: {
-    label: "Verified",
+    label: "Approved",
     className: "bg-spr-success/15 text-spr-success",
   },
-  flagged: { label: "Flagged", className: "bg-spr-error/15 text-spr-error" },
+  flagged: { label: "Short / Issue", className: "bg-spr-error/15 text-spr-error" },
 };
 
 type InventoryTab = "stock" | "pos" | "grns" | "consumption";
@@ -443,11 +443,11 @@ export function InventoryManagerClient({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">
-            Material Inventory & Anti-Pilferage Ledger
+            Site Material Stock &amp; Gate Entries
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            BOQ budgets and 3-step stock control (PO → Gate Photo GRN → Daily
-            Consumption).
+            Material budget, orders (PO), truck gate slips with photo (GRN), and
+            daily site usage.
           </p>
         </div>
 
@@ -460,7 +460,7 @@ export function InventoryManagerClient({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
               >
                 <Plus className="h-3.5 w-3.5 text-spr-accent" />
-                Set BOQ
+                Set Material Budget
               </button>
               <button
                 type="button"
@@ -468,7 +468,7 @@ export function InventoryManagerClient({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
               >
                 <ShoppingCart className="h-3.5 w-3.5 text-spr-accent" />
-                Raise PO
+                Order Material (PO)
               </button>
             </>
           )}
@@ -478,7 +478,7 @@ export function InventoryManagerClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-semibold text-spr-text-inverse shadow-xs transition hover:bg-spr-accent-hover"
           >
             <Camera className="h-3.5 w-3.5" />
-            Record Gate GRN
+            Material Received at Gate
           </button>
           {canLogConsumption && (
             <button
@@ -487,7 +487,7 @@ export function InventoryManagerClient({
               className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
             >
               <TrendingDown className="h-3.5 w-3.5 text-spr-accent" />
-              Log Usage
+              Daily Material Used
             </button>
           )}
         </div>
@@ -512,14 +512,14 @@ export function InventoryManagerClient({
         <KpiCard
           variant={board.low_stock_alerts_count > 0 ? "tint-warning" : "tint-success"}
           size="sm"
-          label="Low Stock Alerts"
+          label="Low Stock"
           value={board.low_stock_alerts_count}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
         <KpiCard
           variant={board.boq_overrun_alerts_count > 0 ? "tint-error" : "tint-success"}
           size="sm"
-          label={<TermTooltip term="boq_overrun" label="BOQ Overruns" align="left" />}
+          label={<TermTooltip term="boq_overrun" label="Over Budget" align="left" />}
           value={board.boq_overrun_alerts_count}
           icon={<AlertCircle className="h-4 w-4" />}
         />
@@ -529,7 +529,7 @@ export function InventoryManagerClient({
           label={
             <TermTooltip
               term="grn"
-              label="Pending GRN Verification"
+              label="Gate Entries to Check"
               align="right"
             />
           }
@@ -544,16 +544,16 @@ export function InventoryManagerClient({
         activeId={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "stock", label: "Live Stock & BOQ", icon: Package },
+          { id: "stock", label: "Live Stock & Budget", icon: Package },
           {
             id: "pos",
-            label: "Purchase Orders",
+            label: "Material Orders (PO)",
             icon: ShoppingCart,
             count: board.purchase_orders.length,
           },
           {
             id: "grns",
-            label: "Gate GRNs",
+            label: "Gate Received (GRN)",
             icon: Truck,
             count: board.grns.length,
           },
@@ -564,7 +564,7 @@ export function InventoryManagerClient({
       {loadingBoard ? (
         <div className="flex items-center gap-2 rounded-2xl border border-spr-border bg-spr-surface p-8 text-sm text-spr-text-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading project inventory...
+          Loading site material stock...
         </div>
       ) : activeTab === "stock" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
@@ -572,7 +572,7 @@ export function InventoryManagerClient({
             <h2 className="text-base font-semibold">
               <TermTooltip
                 term="boq"
-                label="Live Site Stock & BOQ Variance"
+                label="Live Stock vs. Budget"
                 align="left"
               />
             </h2>
@@ -582,7 +582,7 @@ export function InventoryManagerClient({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter materials..."
+                placeholder="Search material..."
                 className="w-full rounded-xl border border-spr-border bg-spr-subtle py-2 pr-3 pl-8 text-xs"
               />
             </div>
@@ -590,7 +590,7 @@ export function InventoryManagerClient({
 
           {filteredStock.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
-              No BOQ budgets or stock movements recorded for this project yet.
+              No material budget or stock entries added yet.
             </p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-spr-border">
@@ -828,13 +828,13 @@ export function InventoryManagerClient({
           <h2 className="mb-4 text-base font-semibold">
             <TermTooltip
               term="grn"
-              label="Gate Goods Receipt Notes (GRNs)"
+              label="Material Received at Gate (GRN)"
               align="left"
             />
           </h2>
           {board.grns.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
-              No gate receipts recorded yet.
+              No gate material entries yet.
             </p>
           ) : (
             <div className="space-y-3">
@@ -907,10 +907,10 @@ export function InventoryManagerClient({
                             recipientPhone: "",
                             referenceType: "grn",
                             referenceId: grn.id,
-                            initialMessage:
+                              initialMessage:
                               grn.verification_status === "flagged"
-                                ? `GRN Flagged (${board.project_name}): ${grn.grn_number} for ${grn.material_name} (Challan #${grn.challan_number}) flagged for review.`
-                                : `Gate GRN ${grn.grn_number} (${board.project_name}): Received ${grn.received_quantity} ${grn.material_unit} of ${grn.material_name} (Challan #${grn.challan_number}). Verify challan photo in Material & GRN.`,
+                                ? `Gate Issue (${board.project_name}): ${grn.grn_number} for ${grn.material_name} (Slip #${grn.challan_number}) has a short/wrong material issue. Please check.`
+                                : `Material Received ${grn.grn_number} (${board.project_name}): Received ${grn.received_quantity} ${grn.material_unit} of ${grn.material_name} (Slip #${grn.challan_number}). Please check photo and approve in Site Material & Stock.`,
                           })
                         }
                         className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"
@@ -930,7 +930,7 @@ export function InventoryManagerClient({
                               className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
                             >
                               <FileCheck2 className="h-3.5 w-3.5" />
-                              Verify
+                              Approve
                             </button>
                             <button
                               type="button"
@@ -939,7 +939,7 @@ export function InventoryManagerClient({
                               }
                               className="rounded-xl border border-spr-error/40 bg-spr-error/10 px-3 py-1.5 text-xs font-medium text-spr-error"
                             >
-                              Flag
+                              Report Issue
                             </button>
                           </>
                         )}
@@ -1016,12 +1016,12 @@ export function InventoryManagerClient({
             <div className="flex shrink-0 items-center justify-between border-b border-spr-border px-4 py-3.5 sm:px-6 sm:py-4">
               <h2 id="inventory-modal-title" className="text-base font-semibold sm:text-lg">
                 {modalMode === "boq"
-                  ? "Set BOQ Material Budget"
+                  ? "Set Material Budget (BOQ)"
                   : modalMode === "po"
-                    ? "Raise Purchase Order"
+                    ? "Order Material (PO)"
                     : modalMode === "grn"
-                      ? "Record Gate Receipt (GRN)"
-                      : "Log Daily Material Usage"}
+                      ? "Material Received at Gate (GRN)"
+                      : "Log Daily Material Used"}
               </h2>
               <button
                 type="button"
@@ -1113,7 +1113,7 @@ export function InventoryManagerClient({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save BOQ Budget
+                  Save Material Budget
                 </button>
                 </form>
               </div>
@@ -1467,7 +1467,7 @@ export function InventoryManagerClient({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Submit Gate GRN
+                  Save Gate Entry (GRN)
                 </button>
                 </form>
               </div>

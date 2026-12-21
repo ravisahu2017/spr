@@ -474,11 +474,11 @@ export function ContractorsManagerClient({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">
-            Contractors & Milestone Payouts
+            Contractors &amp; Payments
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            PAN/GST directory, work orders, milestone-gated tranche approvals,
-            and retention ledger.
+            Contractor list, work orders, stage-checked bills, and security hold
+            balances.
           </p>
         </div>
 
@@ -501,7 +501,7 @@ export function ContractorsManagerClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-xs font-semibold text-spr-text-primary shadow-xs transition hover:bg-spr-subtle"
           >
             <Briefcase className="h-3.5 w-3.5 text-spr-accent" />
-            Issue Work Order
+            Give Work Order
           </button>
           <button
             type="button"
@@ -514,7 +514,7 @@ export function ContractorsManagerClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-semibold text-spr-text-inverse shadow-xs transition hover:bg-spr-accent-hover disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
-            Draft Bill / Advance
+            Add Bill / Advance
           </button>
         </div>
       </div>
@@ -548,7 +548,7 @@ export function ContractorsManagerClient({
           label={
             <TermTooltip
               term="retention"
-              label="Retention Money Held"
+              label="Security Hold (Retention)"
               align="left"
             />
           }
@@ -558,7 +558,7 @@ export function ContractorsManagerClient({
         <KpiCard
           variant="solid-terracotta"
           size="sm"
-          label="Approved Net Payable"
+          label="Approved Balance to Pay"
           value={formatInr(board.total_net_payable)}
           icon={<IndianRupee className="h-4 w-4" />}
         />
@@ -570,7 +570,7 @@ export function ContractorsManagerClient({
         activeId={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "ledger", label: "Contractor Ledger", icon: IndianRupee },
+          { id: "ledger", label: "Contractor Balances", icon: IndianRupee },
           {
             id: "bills",
             label: "Work Orders & Bills",
@@ -579,13 +579,13 @@ export function ContractorsManagerClient({
           },
           {
             id: "payments",
-            label: "Payout History",
+            label: "Payments Done",
             icon: Banknote,
             count: board.payments.length,
           },
           {
             id: "directory",
-            label: "Directory",
+            label: "Contractor List",
             icon: Users,
             count: vendors.length,
           },
@@ -768,7 +768,7 @@ export function ContractorsManagerClient({
                               className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-1.5 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
                             >
                               <Banknote className="h-3.5 w-3.5" />
-                              Record Payout
+                              Pay Contractor
                             </button>
                           )}
                       </div>
@@ -813,7 +813,7 @@ export function ContractorsManagerClient({
         </div>
       ) : activeTab === "payments" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <h2 className="mb-4 text-base font-semibold">Disbursement History</h2>
+          <h2 className="mb-4 text-base font-semibold">Payments Done</h2>
           {board.payments.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
               No contractor payouts recorded yet.
@@ -888,7 +888,7 @@ export function ContractorsManagerClient({
       ) : (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <h2 className="mb-4 text-base font-semibold">
-            Execution Contractor Directory
+            Contractor List
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {vendors.map((v) => (
@@ -977,10 +977,10 @@ export function ContractorsManagerClient({
                     ? `Edit Contractor (${editingVendor.name})`
                     : "Add Contractor"
                   : modalMode === "work_order"
-                    ? "Issue Work Order"
+                    ? "Give Work Order"
                     : modalMode === "bill"
-                      ? "Draft Contractor Bill"
-                      : `Record Payout (${payBill?.bill_number ?? ""})`}
+                      ? "Add Contractor Bill / Advance"
+                      : `Pay Contractor (${payBill?.bill_number ?? ""})`}
               </h2>
               <button
                 type="button"
@@ -1162,7 +1162,7 @@ export function ContractorsManagerClient({
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       <TermTooltip
                         term="retention"
-                        label="Retention %"
+                        label="Security Hold %"
                         align="right"
                       />
                     </label>
@@ -1174,7 +1174,7 @@ export function ContractorsManagerClient({
                       value={woRetention}
                       onChange={(e) => setWoRetention(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Retention %"
+                      placeholder="Security Hold %"
                       className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
@@ -1185,7 +1185,7 @@ export function ContractorsManagerClient({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2.5 text-sm font-medium text-spr-text-inverse"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Issue Work Order
+                  Save Work Order
                 </button>
               </form>
             )}
@@ -1229,7 +1229,7 @@ export function ContractorsManagerClient({
                   <label className="block text-[11px] font-medium text-spr-text-secondary">
                     <TermTooltip
                       term="milestone_gate"
-                      label="Linked Milestone Gate"
+                      label="Linked Work Stage"
                       align="left"
                     />
                   </label>
@@ -1238,7 +1238,7 @@ export function ContractorsManagerClient({
                     onChange={(e) => setBMilestoneId(e.target.value)}
                     className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
-                    <option value="">No Milestone Gate (Advance / General)</option>
+                    <option value="">No Work Stage (Advance / General)</option>
                     {milestones.map((m) => (
                       <option key={m.id} value={String(m.id)}>
                         {m.floor_name ? `${m.floor_name} · ` : ""}
@@ -1269,7 +1269,7 @@ export function ContractorsManagerClient({
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       <TermTooltip
                         term="advance_adj"
-                        label="Advance Adjusted (₹)"
+                        label="Minus Advance Paid (₹)"
                         align="right"
                       />
                     </label>
@@ -1280,7 +1280,7 @@ export function ContractorsManagerClient({
                       value={bAdvanceAdj}
                       onChange={(e) => setBAdvanceAdj(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Advance Adjusted ₹"
+                      placeholder="Minus Advance ₹"
                       className="no-spinner w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>

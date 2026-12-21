@@ -12,23 +12,23 @@ Primary Roles: **Owner / Super Admin** *(executive financial aggregation restric
 
 ---
 
-### `DSH-2`: Consolidated Spend vs. Budget Tracking
+### `DSH-2`: Consolidated Spend vs. Budget Tracking (`[T1.7]`, `[T5.6]`)
 **As an** Owner / Super Admin,  
-**I want** consolidated expenditure tracking combining material procurement spend and contractor payouts against total estimated BOQ and work-order budgets,  
+**I want** consolidated expenditure tracking combining material procurement spend, contractor payouts, and vendor payments against total estimated BOQ and work-order budgets—highlighted in a high-contrast solid financial hero KPI card with an embedded utilization progress bar,  
 **So that** I can spot budget pressure and cash outflow trends across projects immediately.
 
 ---
 
-### `DSH-3`: Live Key-Material Stock & Overrun Alerts
+### `DSH-3`: Live Key-Material Stock & Overrun Alerts (`[T1.7]`, `[T5.6]`)
 **As an** Owner / Super Admin,  
-**I want** live site stock alerts for critical materials (Cement, TMT Steel, AAC Blocks) alongside BOQ overrun and pending GRN counts right on the dashboard,  
+**I want** live site stock alerts for critical materials (Cement, TMT Steel, AAC Blocks) alongside BOQ overrun and pending GRN counts highlighted in a color-coded soft-tinted alert card right on the dashboard,  
 **So that** I can intervene before stockouts halt site work or pilferage goes unnoticed.
 
 ---
 
-### `DSH-4`: Pending Contractor Bills & Milestone Gate Queue
+### `DSH-4`: Pending Contractor & Vendor Bills Queue (`[T1.7]`, `[T1.9]`, `[T5.6]`)
 **As an** Owner / Super Admin,  
-**I want** a live summary of pending contractor bills showing whether each bill's linked milestone verification gate has passed,  
+**I want** a prominent solid terracotta hero KPI and live queue of pending contractor and material vendor bills showing whether each bill's linked milestone or 3-way match verification gate has passed,  
 **So that** I know immediately which payouts are ready for approval and which are still awaiting site completion.
 
 ---

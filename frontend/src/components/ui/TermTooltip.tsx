@@ -126,7 +126,7 @@ export function TermTooltip({
             left: coords.left,
             transform: coords.placeAbove ? "translateY(-100%)" : undefined,
           }}
-          className="fixed z-[70] w-72 max-w-[calc(100vw-24px)] rounded-xl border border-spr-border bg-spr-inverse p-3 text-left font-normal normal-case tracking-normal text-spr-text-inverse shadow-[var(--theme-shadow-medium)]"
+          className="fixed z-[70] w-72 max-w-[calc(100vw-24px)] whitespace-normal break-words rounded-xl border border-spr-border bg-spr-inverse p-3 text-left font-normal normal-case tracking-normal text-spr-text-inverse shadow-[var(--theme-shadow-medium)]"
         >
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-spr-accent">
             {entry.term} · {entry.title}

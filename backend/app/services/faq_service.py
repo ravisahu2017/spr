@@ -140,7 +140,9 @@ class FaqService:
                 synced_count += 1
 
         self.faqs.create_many(new_items)
-        return len(new_items) + synced_count
+        active_questions = {str(spec["question"]) for spec in DEFAULT_FAQ_ITEMS}
+        removed_count = self.faqs.delete_obsolete_system_rows(active_questions)
+        return len(new_items) + synced_count + (removed_count if isinstance(removed_count, int) else 0)
 
     def list_for_user(
         self,

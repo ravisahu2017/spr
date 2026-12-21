@@ -221,11 +221,11 @@ export function LegalDocumentsClient({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Legal Document Center
+            Legal Documents
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            1-click editable Word (.docx) & print-ready (.pdf) generation for
-            Bayana Patra, Allotment, BBA, Bank NOC & Possession Letters
+            Download editable Word (.docx) &amp; print-ready (.pdf) letters for
+            Bayana Patra, Allotment, BBA, Bank NOC &amp; Possession
           </p>
         </div>
 
@@ -236,7 +236,7 @@ export function LegalDocumentsClient({
           className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-4 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
-          Generate Legal Document
+          Create Document
         </button>
       </div>
 
@@ -284,7 +284,7 @@ export function LegalDocumentsClient({
 
         <div className="flex flex-wrap items-center gap-3 border-t border-spr-border pt-3 text-xs text-spr-text-muted">
           <span className="font-medium text-spr-text-secondary">
-            Template Glossary:
+            Document Help:
           </span>
           <TermTooltip term="bayana_patra" label="Bayana Patra" align="left" />
           <TermTooltip
@@ -323,19 +323,19 @@ export function LegalDocumentsClient({
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold">
-                Generated Document Audit Register ({center.documents.length})
+                Saved Documents List ({center.documents.length})
               </h2>
               <p className="text-xs text-spr-text-muted">
-                Every generated .docx (Word) and .pdf document is archived with
-                incremental versioning per unit &amp; template.
+                Every created .docx (Word) and .pdf file is saved with its
+                version number for each flat.
               </p>
             </div>
           </div>
 
           {center.documents.length === 0 ? (
             <p className="text-sm text-spr-text-secondary">
-              No legal documents generated yet for {center.project_name}. Select
-              one of the 5 templates above to create a Buyer document.
+              No legal documents created yet for {center.project_name}. Click any
+              of the 5 boxes above to create one.
             </p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-spr-border">

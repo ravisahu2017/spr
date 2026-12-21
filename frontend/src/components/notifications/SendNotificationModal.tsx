@@ -244,8 +244,8 @@ export function SendNotificationModal({
             </h3>
             <p className="text-xs text-spr-text-secondary">
               {isCustomerSend
-                ? "Sales messages to real customers send strictly via Official SPR WhatsApp (+ SMS fallback) or Direct SMS."
-                : "Choose how to deliver this notification (SPR WhatsApp + SMS fallback, your own WhatsApp, or SMS)."}
+                ? "Messages to buyers always go from Official SPR WhatsApp (or SMS)."
+                : "Choose how to send this message (Company WhatsApp, your own WhatsApp, or SMS)."}
             </p>
           </div>
           <button

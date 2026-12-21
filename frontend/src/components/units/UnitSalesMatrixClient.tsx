@@ -547,11 +547,11 @@ export function UnitSalesMatrixClient({
             <span>Live Sales Inventory</span>
           </div>
           <h1 className="mt-1 text-xl font-bold text-spr-text-primary">
-            Unit Sales Matrix
+            Flats &amp; Shops Board
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Real-time color-coded floor inventory with token hold expiry and
-            anti-double-booking locks.
+            Live floor-wise flat &amp; shop availability with token hold timers
+            and double-booking lock.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -582,7 +582,7 @@ export function UnitSalesMatrixClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-spr-border bg-spr-surface px-3.5 py-2 text-sm font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-50"
           >
             <Layers className="h-4 w-4 text-spr-accent" />
-            <span>Batch Floor</span>
+            <span>Add Multiple Flats</span>
           </button>
           <button
             type="button"
@@ -591,7 +591,7 @@ export function UnitSalesMatrixClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-4 py-2 text-sm font-semibold text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Unit</span>
+            <span>Add Flat / Shop</span>
           </button>
         </div>
       </div>
@@ -1072,7 +1072,7 @@ export function UnitSalesMatrixClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-spr-text-secondary">
-                    <TermTooltip term="plc" label="PLC (₹)" align="center" />
+                    <TermTooltip term="plc" label="Location Charge (PLC ₹)" align="center" />
                   </label>
                   <input
                     type="number"
@@ -1189,7 +1189,7 @@ export function UnitSalesMatrixClient({
                     : "border border-spr-border bg-spr-subtle text-spr-text-secondary"
                 }`}
               >
-                Overview & Lifecycle
+                Summary &amp; Status
               </button>
               <button
                 type="button"
@@ -1201,7 +1201,7 @@ export function UnitSalesMatrixClient({
                 }`}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
-                <span>Cost Sheet & Payment Plan</span>
+                <span>Price Sheet &amp; Payment Plan</span>
               </button>
             </div>
 
@@ -1223,7 +1223,7 @@ export function UnitSalesMatrixClient({
                     label="Carpet"
                     align="left"
                   />{" "}
-                  / <TermTooltip term="sba" label="SBA" align="left" />
+                  / <TermTooltip term="sba" label="Total Area" align="left" />
                 </p>
                 <p className="font-semibold text-spr-text-primary">
                   {selectedUnit.carpet_area_sqft} /{" "}
@@ -1244,7 +1244,7 @@ export function UnitSalesMatrixClient({
               </div>
               <div>
                 <p className="text-xs text-spr-text-muted">
-                  <TermTooltip term="plc" label="PLC" align="right" /> + Parking
+                  <TermTooltip term="plc" label="Location Charge" align="right" /> + Parking
                 </p>
                 <p className="font-semibold text-spr-text-primary">
                   {formatInr(selectedUnit.plc_amount)} +{" "}
@@ -1253,7 +1253,7 @@ export function UnitSalesMatrixClient({
               </div>
               <div className="col-span-2 border-t border-spr-border pt-2 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-spr-text-secondary">
-                  Indicative Pre-Tax Total
+                  Total Price (Before GST)
                 </span>
                 <span className="text-lg font-bold text-spr-accent">
                   {formatInr(selectedUnit.indicative_total)}

@@ -246,12 +246,12 @@ export function UnitCostSheetModalPanel({
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-spr-text-primary">
             <FileSpreadsheet className="h-4 w-4 text-spr-accent" />
-            <span>Dynamic Cost Sheet Calculator</span>
+            <span>Flat Price Sheet Calculator</span>
           </h3>
           <span className="text-[11px] font-medium text-spr-text-muted">
             <TermTooltip
               term="sba"
-              label={`SBA: ${unit.super_built_up_area_sqft} sq.ft`}
+              label={`Total Area: ${unit.super_built_up_area_sqft} sq.ft`}
               align="right"
             />
           </span>
@@ -306,7 +306,7 @@ export function UnitCostSheetModalPanel({
           </div>
           <div>
             <label className="block text-[11px] font-medium text-spr-text-secondary">
-              <TermTooltip term="plc" label="PLC (₹)" align="right" />
+              <TermTooltip term="plc" label="Location Charge (PLC ₹)" align="right" />
             </label>
             <input
               type="number"
@@ -439,19 +439,19 @@ export function UnitCostSheetModalPanel({
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-accent px-4 py-2 text-xs font-semibold text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-60"
         >
           {savingSheet && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          <span>Save Cost Sheet Quote</span>
+          <span>Save Price Sheet</span>
         </button>
       </form>
 
       {/* Saved Quotes List with 1-Click PDF Export */}
       <div className="space-y-2">
         <h4 className="text-xs font-bold uppercase tracking-wider text-spr-text-muted">
-          Saved Quotes ({salesDetail?.cost_sheets.length ?? 0})
+          Saved Price Sheets ({salesDetail?.cost_sheets.length ?? 0})
         </h4>
         {!salesDetail || salesDetail.cost_sheets.length === 0 ? (
           <p className="rounded-xl border border-dashed border-spr-border p-3 text-xs text-spr-text-secondary">
-            Save a Cost Sheet above to unlock 1-click PDF download and payment
-            schedule assignment.
+            Save a Price Sheet above to download a PDF quote or set a payment
+            schedule.
           </p>
         ) : (
           <div className="space-y-2">
@@ -487,7 +487,7 @@ export function UnitCostSheetModalPanel({
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
-                    <span>Download Cost Sheet PDF</span>
+                    <span>Download Price Sheet PDF</span>
                   </button>
                   <button
                     type="button"

@@ -84,14 +84,14 @@ const BILL_STATUS_BADGE: Record<
 };
 
 const BILL_TYPE_LABELS: Record<VendorBillType, string> = {
-  invoice: "3-Way Matched Invoice",
-  advance: "PO Advance Request",
+  invoice: "Bill Against Order & Gate Slip",
+  advance: "Order Advance (PO)",
 };
 
 const GRN_STATUS_LABELS: Record<GRNVerificationStatus, string> = {
-  pending_verification: "Pending Verification",
-  verified: "Verified",
-  flagged: "Flagged",
+  pending_verification: "Needs Check",
+  verified: "Approved",
+  flagged: "Short / Issue",
 };
 
 const formatINR = (amount: number) =>
@@ -505,11 +505,11 @@ export function VendorsManagerClient({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Material Vendors & Procurement-to-Pay
+            Material Suppliers &amp; Bill Payments
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Supplier directory, 3-way matched invoices (PO + Verified GRN),
-            Owner sign-off, and payables ledger
+            Supplier list, bills checked against Orders (PO) &amp; Gate Slips
+            (GRN), and pending supplier balances
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -528,7 +528,7 @@ export function VendorsManagerClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-2 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover disabled:opacity-50"
           >
             <Receipt className="h-3.5 w-3.5" />
-            Log Vendor Invoice / Advance
+            Add Supplier Bill / Advance
           </button>
         </div>
       </div>
@@ -554,7 +554,7 @@ export function VendorsManagerClient({
             label={
               <TermTooltip
                 term="po"
-                label={`PO Value (${board.active_pos_count})`}
+                label={`Material Orders (${board.active_pos_count})`}
                 align="left"
               />
             }
@@ -567,7 +567,7 @@ export function VendorsManagerClient({
             label={
               <TermTooltip
                 term="grn"
-                label="Verified GRN Value"
+                label="Approved Gate Stock"
                 align="left"
               />
             }
@@ -577,7 +577,7 @@ export function VendorsManagerClient({
           <KpiCard
             variant="solid-terracotta"
             size="sm"
-            label="Outstanding Payable"
+            label="Balance to Pay"
             value={formatINR(board.total_outstanding_payable)}
             icon={<IndianRupee className="h-4 w-4" />}
           />
@@ -590,12 +590,12 @@ export function VendorsManagerClient({
                   : "tint-success"
             }
             size="sm"
-            label="Pending / Overdue"
+            label="Unpaid / Overdue"
             value={board.pending_bills_count}
             subtitle={
               board.overdue_bills_count > 0
-                ? `${board.overdue_bills_count} overdue invoice(s)`
-                : "No overdue invoices"
+                ? `${board.overdue_bills_count} overdue bill(s)`
+                : "No overdue bills"
             }
             icon={<AlertTriangle className="h-4 w-4" />}
           />
@@ -615,22 +615,22 @@ export function VendorsManagerClient({
         activeId={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "ledger", label: "Payables Ledger", icon: IndianRupee },
+          { id: "ledger", label: "Supplier Balances", icon: IndianRupee },
           {
             id: "bills",
-            label: "Vendor Bills (3-Way Match)",
+            label: "Bills (Order + Gate Check)",
             icon: ClipboardCheck,
             count: board?.bills.length,
           },
           {
             id: "payments",
-            label: "Payouts",
+            label: "Payments Done",
             icon: Banknote,
             count: board?.payments.length,
           },
           {
             id: "directory",
-            label: "Supplier Directory",
+            label: "Supplier List",
             icon: Truck,
             count: suppliers.length,
           },
@@ -816,7 +816,7 @@ export function VendorsManagerClient({
                           className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
                         >
                           <Banknote className="h-3.5 w-3.5" />
-                          Record Payout
+                          Pay Supplier
                         </button>
                       )}
                     </div>
@@ -837,7 +837,7 @@ export function VendorsManagerClient({
                     </div>
                     <div>
                       <span className="text-spr-text-muted">
-                        Debit / Adv Adj.
+                        Short / Advance Cut
                       </span>
                       <p className="font-mono font-semibold">
                         {formatINR(
@@ -1034,8 +1034,8 @@ export function VendorsManagerClient({
                     ? `Edit Supplier (${editingSupplier.name})`
                     : "Add Material Supplier"
                   : modalMode === "bill"
-                    ? "Log Vendor Invoice / PO Advance"
-                    : `Record Vendor Payout (${payBill?.bill_number ?? ""})`}
+                    ? "Add Supplier Bill / Advance"
+                    : `Pay Supplier (${payBill?.bill_number ?? ""})`}
               </h2>
               <button
                 type="button"
@@ -1086,7 +1086,7 @@ export function VendorsManagerClient({
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       <TermTooltip
                         term="credit_terms"
-                        label="Credit Terms (Days)"
+                        label="Payment Due (Days)"
                         align="right"
                       />
                     </label>
@@ -1204,8 +1204,8 @@ export function VendorsManagerClient({
                     }
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   >
-                    <option value="invoice">3-Way Matched Invoice</option>
-                    <option value="advance">PO Advance Request</option>
+                    <option value="invoice">Bill Against Order &amp; Gate Slip</option>
+                    <option value="advance">Order Advance (PO)</option>
                   </select>
                   <select
                     required
@@ -1234,14 +1234,14 @@ export function VendorsManagerClient({
                     <p className="text-xs font-medium text-spr-text-secondary">
                       <TermTooltip
                         term="three_way_match"
-                        label="Select Verified GRN Deliveries for 3-Way Match:"
+                        label="Pick Approved Gate Slips for This Bill:"
                         align="left"
                       />
                     </p>
                     {grnsForSelectedPo.length === 0 ? (
                       <p className="text-xs text-spr-warning">
-                        No GRNs logged against this PO yet. Record and verify a
-                        Gate GRN first.
+                        No Gate entries found for this order yet. Add and
+                        approve a Gate entry first.
                       </p>
                     ) : (
                       grnsForSelectedPo.map((grn) => {
@@ -1380,7 +1380,7 @@ export function VendorsManagerClient({
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       <TermTooltip
                         term="debit_note"
-                        label="Debit Note (₹)"
+                        label="Damage / Short Cut (₹)"
                         align="center"
                       />
                     </label>
@@ -1391,7 +1391,7 @@ export function VendorsManagerClient({
                       value={bDebit}
                       onChange={(e) => setBDebit(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Debit Note ₹"
+                      placeholder="Short / Damage ₹"
                       className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
@@ -1399,7 +1399,7 @@ export function VendorsManagerClient({
                     <label className="block text-[11px] font-medium text-spr-text-secondary">
                       <TermTooltip
                         term="advance_adj"
-                        label="Advance Adj (₹)"
+                        label="Minus Advance Paid (₹)"
                         align="right"
                       />
                     </label>
@@ -1410,7 +1410,7 @@ export function VendorsManagerClient({
                       value={bAdvance}
                       onChange={(e) => setBAdvance(e.target.value)}
                       onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Advance Adj ₹"
+                      placeholder="Minus Advance ₹"
                       className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>

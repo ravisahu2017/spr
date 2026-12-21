@@ -383,17 +383,16 @@ export function ConstructionTrackerClient({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold">
-              Construction Milestone Tracker
+              Daily Site Work &amp; Progress
             </h1>
             {!canLog && !canVerify && (
               <span className="rounded-full bg-spr-subtle px-2.5 py-0.5 text-[11px] font-medium text-spr-text-secondary">
-                Read-only view
+                View-only
               </span>
             )}
           </div>
           <p className="text-sm text-spr-text-secondary">
-            Floor-wise stage completion, daily labor headcounts, and timestamped
-            site photos.
+            Floor-wise work done %, daily worker counts, and site photos.
           </p>
         </div>
       </div>
@@ -719,7 +718,7 @@ export function ConstructionTrackerClient({
                                     className="inline-flex items-center gap-1 rounded-lg border border-spr-info/40 bg-spr-info/10 px-2.5 py-1.5 text-xs font-medium text-spr-info hover:bg-spr-info/20"
                                   >
                                     <CheckCircle2 className="h-3.5 w-3.5" />
-                                    Verify
+                                    Approve (100%)
                                   </button>
                                 )}
 
@@ -741,7 +740,7 @@ export function ConstructionTrackerClient({
                                         recipientRole: "project_owner",
                                         referenceType: "project_milestone",
                                         referenceId: m.id,
-                                        initialMessage: `Action Required (${board?.project_name ?? "SPR Project"}): ${m.floor_name ? `${m.floor_name} · ${m.stage_name}` : m.stage_name} has reached 100% completion. Please review site photos and Verify in Construction Logs.`,
+                                        initialMessage: `Action Required (${board?.project_name ?? "SPR Project"}): ${m.floor_name ? `${m.floor_name} · ${m.stage_name}` : m.stage_name} is 100% done. Please check site photos and click Approve (100%) in Daily Site Work.`,
                                       })
                                     }
                                     className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-elevated"

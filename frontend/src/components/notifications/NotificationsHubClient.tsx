@@ -266,11 +266,11 @@ export function NotificationsHubClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">
-            Notifications Hub (WhatsApp & SMS)
+            WhatsApp &amp; SMS Messages
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Unified 3-mode communication audit log, 1-click resend, and Owner
-            event channel rules.
+            See all sent WhatsApp &amp; SMS messages, resend failed ones, and
+            set automatic alerts.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +330,7 @@ export function NotificationsHubClient({
         <KpiCard
           variant="tint-indigo"
           size="sm"
-          label="User's WhatsApp"
+          label="Your WhatsApp"
           value={board.user_whatsapp_count}
         />
         <KpiCard
@@ -351,13 +351,13 @@ export function NotificationsHubClient({
             ? [
                 {
                   id: "logs",
-                  label: "Delivery Audit Log",
+                  label: "Sent Messages Log",
                   icon: Bell,
                   count: board.logs.length,
                 },
                 {
                   id: "rules",
-                  label: "Rules & Channel Settings",
+                  label: "Auto-Message Rules",
                   icon: SlidersHorizontal,
                   count: board.rules.length,
                 },
@@ -365,7 +365,7 @@ export function NotificationsHubClient({
             : [
                 {
                   id: "logs",
-                  label: "Delivery Audit Log",
+                  label: "Sent Messages Log",
                   icon: Bell,
                   count: board.logs.length,
                 },

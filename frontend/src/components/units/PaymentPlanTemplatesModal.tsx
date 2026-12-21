@@ -185,13 +185,13 @@ export function PaymentPlanTemplatesModal({
             >
               <TermTooltip
                 term="clp"
-                label="Payment Plan Templates (CLP & Time-Linked)"
+                label="Payment Plans (Work-Wise &amp; Date-Wise)"
                 align="left"
               />
             </h2>
             <p className="text-xs text-spr-text-secondary">
-              Reusable 100% installment templates linked to construction
-              milestones or days from booking
+              Reusable 100% installment plans linked to site work stages or
+              days from booking
             </p>
           </div>
           <button

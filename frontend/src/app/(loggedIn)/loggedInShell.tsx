@@ -40,7 +40,7 @@ interface NavItem {
 
 const PORTFOLIO_NAV_ITEMS: NavItem[] = [
   {
-    label: "Overview",
+    label: "Home",
     href: "/dashboard",
     icon: LayoutDashboard,
     roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
@@ -55,13 +55,13 @@ const PORTFOLIO_NAV_ITEMS: NavItem[] = [
 
 const PROJECT_CONSTRUCTION_NAV_ITEMS: NavItem[] = [
   {
-    label: "Construction Logs",
+    label: "Daily Site Work",
     href: "/construction",
     icon: HardHat,
     roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
   },
   {
-    label: "Material & GRN",
+    label: "Site Material & Stock",
     href: "/inventory",
     icon: Package,
     roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
@@ -73,7 +73,7 @@ const PROJECT_CONSTRUCTION_NAV_ITEMS: NavItem[] = [
     roles: ["owner", "project_owner", "accounts_sales"],
   },
   {
-    label: "Vendors",
+    label: "Material Suppliers",
     href: "/vendors",
     icon: Truck,
     roles: ["owner", "project_owner", "accounts_sales"],
@@ -82,13 +82,13 @@ const PROJECT_CONSTRUCTION_NAV_ITEMS: NavItem[] = [
 
 const PROJECT_SALES_NAV_ITEMS: NavItem[] = [
   {
-    label: "Unit Sales Matrix",
+    label: "Flats & Shops",
     href: "/inventory-sales",
     icon: Building2,
     roles: ["owner", "project_owner", "accounts_sales"],
   },
   {
-    label: "Buyer Collections",
+    label: "Buyer Payments",
     href: "/collections",
     icon: IndianRupee,
     roles: ["owner", "project_owner", "accounts_sales"],
@@ -103,13 +103,13 @@ const PROJECT_SALES_NAV_ITEMS: NavItem[] = [
 
 const UTILITY_NAV_ITEMS: NavItem[] = [
   {
-    label: "Notifications",
+    label: "WhatsApp & SMS",
     href: "/notifications",
     icon: Bell,
     roles: ["owner", "project_owner", "accounts_sales"],
   },
   {
-    label: "Master Data",
+    label: "Settings & Lists",
     href: "/masters",
     icon: SlidersHorizontal,
     roles: ["owner"],
@@ -121,7 +121,7 @@ const UTILITY_NAV_ITEMS: NavItem[] = [
     roles: ["owner"],
   },
   {
-    label: "Help & FAQ",
+    label: "Help & Guide",
     href: "/faq",
     icon: HelpCircle,
     roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],

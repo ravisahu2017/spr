@@ -34,22 +34,22 @@ const ROLE_OPTIONS: Array<{ value: UserRole; label: string; hint: string }> = [
   {
     value: "owner",
     label: "Owner / Super Admin",
-    hint: "Full access across all projects, financial margins, Staff & Roles, Master Data, and Notification Rules.",
+    hint: "Full access to all projects, profit numbers, Staff & Roles, Settings & Lists, and Message Rules.",
   },
   {
     value: "project_owner",
     label: "Project Owner",
-    hint: "Full operational & approval rights strictly on assigned projects. Company settings remain Owner-only.",
+    hint: "Full work & approval powers only on assigned projects. Company settings stay with Owner.",
   },
   {
     value: "site_engineer",
     label: "Site Engineer",
-    hint: "Construction progress logs, gate GRNs & material usage only; sales pricing & payouts remain hidden.",
+    hint: "Only Daily Site Work, Gate Entries & Daily Material Used; buyer prices & payments stay hidden.",
   },
   {
     value: "accounts_sales",
     label: "Accounts & Sales Team",
-    hint: "Procurement, contractor/vendor ledgers, unit sales matrix, buyer collections & legal documents across projects.",
+    hint: "Orders, Contractor & Supplier bills, Flats & Shops, Buyer Payments & Legal Documents.",
   },
 ];
 

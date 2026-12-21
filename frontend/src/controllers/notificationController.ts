@@ -26,32 +26,32 @@ export const CHANNEL_MODE_META: Record<
   { label: string; shortLabel: string; description: string }
 > = {
   spr_whatsapp_with_sms_fallback: {
-    label: "SPR WhatsApp (with SMS fallback)",
+    label: "Company WhatsApp (auto SMS if failed)",
     shortLabel: "SPR WA + SMS",
     description:
-      "Dispatches officially from SPR Infra Homes WhatsApp and falls back to SMS automatically if WhatsApp fails.",
+      "Sends officially from SPR Infra Homes WhatsApp and sends an SMS automatically if WhatsApp does not deliver.",
   },
   user_whatsapp: {
-    label: "Portal User's WhatsApp",
-    shortLabel: "User's WhatsApp",
+    label: "Your Own WhatsApp",
+    shortLabel: "Your WhatsApp",
     description:
-      "Opens a pre-filled WhatsApp message in your own WhatsApp Web / mobile app at zero API cost.",
+      "Opens a ready message in your own WhatsApp Web or phone app (free, zero API cost).",
   },
   sms: {
     label: "Direct SMS",
     shortLabel: "SMS",
-    description: "Dispatches directly via the configured DLT SMS gateway.",
+    description: "Sends directly as a normal text SMS.",
   },
 };
 
 export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   staff: "Staff & Access",
-  construction: "Construction Logs",
-  inventory: "Material & GRN",
+  construction: "Daily Site Work",
+  inventory: "Site Material & Stock",
   contractors: "Contractors",
-  vendors: "Vendors",
-  unit_sales: "Unit Sales",
-  collections: "Buyer Collections",
+  vendors: "Material Suppliers",
+  unit_sales: "Flats & Shops",
+  collections: "Buyer Payments",
   documents: "Legal Documents",
 };
 

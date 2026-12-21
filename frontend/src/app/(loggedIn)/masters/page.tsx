@@ -44,11 +44,10 @@ export default async function MastersPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">
-          Master Data & Dropdown Settings
+          Settings &amp; Dropdown Lists
         </h1>
         <p className="text-sm text-spr-text-secondary">
-          Manage standardized materials, construction stages, and configurable
-          ERP dropdowns across every module without developer assistance.
+          Manage materials, work stages, and dropdown options across the app.
         </p>
       </div>
       <MastersCenterClient

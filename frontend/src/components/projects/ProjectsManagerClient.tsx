@@ -126,10 +126,10 @@ export function ProjectsManagerClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">
-            Projects & Building Hierarchies
+            Projects &amp; Building Floors
           </h1>
           <p className="text-sm text-spr-text-secondary">
-            Multi-site Ghaziabad development portfolio and physical floor stacks.
+            Manage your projects, plot details, and floor levels.
           </p>
         </div>
 
@@ -164,7 +164,7 @@ export function ProjectsManagerClient({
         </div>
         <div className="rounded-2xl border border-spr-border bg-spr-surface p-4">
           <p className="text-xs font-medium text-spr-text-muted">
-            Configured Floor Levels
+            Total Floor Levels
           </p>
           <p className="mt-1 text-2xl font-semibold">{totalFloorsSum}</p>
         </div>
@@ -172,10 +172,10 @@ export function ProjectsManagerClient({
 
       {showCreateForm && isOwner && (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-6">
-          <h2 className="text-base font-semibold">Create New Project</h2>
+          <h2 className="text-base font-semibold">Add New Project</h2>
           <p className="mt-1 text-xs text-spr-text-muted">
-            Standard floor levels (Stilt/Basement, Ground Floor Shops, and
-            Floors 1..N) will be auto-generated.
+            Standard floors (Stilt/Basement, Ground Floor Shops, and Floors
+            1..N) will be created automatically.
           </p>
 
           {error && (
