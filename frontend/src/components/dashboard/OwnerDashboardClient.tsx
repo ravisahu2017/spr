@@ -103,7 +103,13 @@ export function OwnerDashboardClient({
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           variant="tint-indigo"
-          label="Average Site Work Done"
+          label={
+            <TermTooltip
+              term="kpi_avg_site_work"
+              label="Average Site Work Done"
+              align="left"
+            />
+          }
           value={`${data.average_completion_percentage}%`}
           subtitle={`${data.active_projects_count} running of ${data.total_projects} total projects`}
           icon={<HardHat className="h-5 w-5" />}
@@ -111,7 +117,13 @@ export function OwnerDashboardClient({
 
         <KpiCard
           variant="solid-indigo"
-          label="Money Spent vs. Budget"
+          label={
+            <TermTooltip
+              term="kpi_money_spent_budget"
+              label="Money Spent vs. Budget"
+              align="left"
+            />
+          }
           value={formatInr(data.total_expenditure_to_date)}
           subtitle={
             <div className="space-y-1.5">
@@ -137,7 +149,7 @@ export function OwnerDashboardClient({
           }
           label={
             <TermTooltip
-              term="boq"
+              term="kpi_stock_warnings"
               label="Stock & Budget Warnings"
               align="right"
             />
@@ -155,7 +167,13 @@ export function OwnerDashboardClient({
 
         <KpiCard
           variant="solid-terracotta"
-          label="Unpaid Bills"
+          label={
+            <TermTooltip
+              term="kpi_unpaid_bills"
+              label="Unpaid Bills"
+              align="right"
+            />
+          }
           value={formatInr(data.total_pending_bills_amount)}
           subtitle={`${data.total_pending_bills_count} bill(s) waiting for approval or payment`}
           icon={<ClipboardList className="h-5 w-5" />}

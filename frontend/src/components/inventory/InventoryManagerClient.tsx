@@ -506,21 +506,39 @@ export function InventoryManagerClient({
         <KpiCard
           variant="tint-indigo"
           size="sm"
-          label="Materials Tracked"
+          label={
+            <TermTooltip
+              term="kpi_materials_tracked"
+              label="Materials Tracked"
+              align="left"
+            />
+          }
           value={board.total_materials_tracked}
           icon={<Package className="h-4 w-4" />}
         />
         <KpiCard
           variant={board.low_stock_alerts_count > 0 ? "tint-warning" : "tint-success"}
           size="sm"
-          label="Low Stock"
+          label={
+            <TermTooltip
+              term="kpi_low_stock"
+              label="Low Stock"
+              align="left"
+            />
+          }
           value={board.low_stock_alerts_count}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
         <KpiCard
           variant={board.boq_overrun_alerts_count > 0 ? "tint-error" : "tint-success"}
           size="sm"
-          label={<TermTooltip term="boq_overrun" label="Over Budget" align="left" />}
+          label={
+            <TermTooltip
+              term="kpi_over_budget"
+              label="Over Budget"
+              align="right"
+            />
+          }
           value={board.boq_overrun_alerts_count}
           icon={<AlertCircle className="h-4 w-4" />}
         />
@@ -529,7 +547,7 @@ export function InventoryManagerClient({
           size="sm"
           label={
             <TermTooltip
-              term="grn"
+              term="kpi_gate_entries_check"
               label="Gate Entries to Check"
               align="right"
             />

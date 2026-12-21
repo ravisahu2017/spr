@@ -410,28 +410,52 @@ export function CollectionsManagerClient({
           <KpiCard
             variant="solid-indigo"
             size="sm"
-            label={`Total Flat Value (${board.booked_units_count})`}
+            label={
+              <TermTooltip
+                term="kpi_buyer_total_value"
+                label={`Total Flat Value (${board.booked_units_count})`}
+                align="left"
+              />
+            }
             value={formatInr(board.total_receivable)}
             icon={<FileText className="h-4 w-4" />}
           />
           <KpiCard
             variant="solid-emerald"
             size="sm"
-            label="Received Till Now"
+            label={
+              <TermTooltip
+                term="kpi_buyer_received"
+                label="Received Till Now"
+                align="left"
+              />
+            }
             value={formatInr(board.total_collected)}
             icon={<Banknote className="h-4 w-4" />}
           />
           <KpiCard
             variant="solid-terracotta"
             size="sm"
-            label="Balance Left"
+            label={
+              <TermTooltip
+                term="kpi_buyer_balance_left"
+                label="Balance Left"
+                align="right"
+              />
+            }
             value={formatInr(board.pending_balance)}
             icon={<IndianRupee className="h-4 w-4" />}
           />
           <KpiCard
             variant={board.overdue_demands_count > 0 ? "tint-error" : "tint-success"}
             size="sm"
-            label="Overdue Reminders"
+            label={
+              <TermTooltip
+                term="kpi_buyer_overdue"
+                label="Overdue Reminders"
+                align="right"
+              />
+            }
             value={formatInr(board.overdue_amount)}
             subtitle={
               board.overdue_demands_count > 0

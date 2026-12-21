@@ -532,14 +532,26 @@ export function ContractorsManagerClient({
         <KpiCard
           variant="tint-indigo"
           size="sm"
-          label="Active Work Orders"
+          label={
+            <TermTooltip
+              term="kpi_active_work_orders"
+              label="Active Work Orders"
+              align="left"
+            />
+          }
           value={board.active_work_orders_count}
           icon={<Briefcase className="h-4 w-4" />}
         />
         <KpiCard
           variant="solid-emerald"
           size="sm"
-          label="Total Paid to Contractors"
+          label={
+            <TermTooltip
+              term="kpi_contractor_paid"
+              label="Total Paid to Contractors"
+              align="left"
+            />
+          }
           value={formatInr(board.total_paid_amount)}
           icon={<Banknote className="h-4 w-4" />}
         />
@@ -548,9 +560,9 @@ export function ContractorsManagerClient({
           size="sm"
           label={
             <TermTooltip
-              term="retention"
+              term="kpi_contractor_retention"
               label="Security Hold (Retention)"
-              align="left"
+              align="right"
             />
           }
           value={formatInr(board.total_retention_held)}
@@ -559,7 +571,13 @@ export function ContractorsManagerClient({
         <KpiCard
           variant="solid-terracotta"
           size="sm"
-          label="Approved Balance to Pay"
+          label={
+            <TermTooltip
+              term="kpi_contractor_balance"
+              label="Approved Balance to Pay"
+              align="right"
+            />
+          }
           value={formatInr(board.total_net_payable)}
           icon={<IndianRupee className="h-4 w-4" />}
         />

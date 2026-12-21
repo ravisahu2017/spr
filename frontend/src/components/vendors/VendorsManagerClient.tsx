@@ -554,7 +554,7 @@ export function VendorsManagerClient({
             size="sm"
             label={
               <TermTooltip
-                term="po"
+                term="kpi_vendor_orders"
                 label={`Material Orders (${board.active_pos_count})`}
                 align="left"
               />
@@ -567,7 +567,7 @@ export function VendorsManagerClient({
             size="sm"
             label={
               <TermTooltip
-                term="grn"
+                term="kpi_vendor_approved_stock"
                 label="Approved Gate Stock"
                 align="left"
               />
@@ -578,7 +578,13 @@ export function VendorsManagerClient({
           <KpiCard
             variant="solid-terracotta"
             size="sm"
-            label="Balance to Pay"
+            label={
+              <TermTooltip
+                term="kpi_vendor_balance"
+                label="Balance to Pay"
+                align="right"
+              />
+            }
             value={formatINR(board.total_outstanding_payable)}
             icon={<IndianRupee className="h-4 w-4" />}
           />
@@ -591,7 +597,13 @@ export function VendorsManagerClient({
                   : "tint-success"
             }
             size="sm"
-            label="Unpaid / Overdue"
+            label={
+              <TermTooltip
+                term="kpi_vendor_unpaid_overdue"
+                label="Unpaid / Overdue"
+                align="right"
+              />
+            }
             value={board.pending_bills_count}
             subtitle={
               board.overdue_bills_count > 0

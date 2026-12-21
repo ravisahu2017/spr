@@ -161,6 +161,131 @@ export const GLOSSARY_TERMS = {
     summary:
       "Final letter given when handing over flat keys after all buyer payments are cleared.",
   },
+  /* Executive Dashboard KPI Tiles */
+  kpi_avg_site_work: {
+    term: "Average Site Work Done",
+    title: "Overall Construction Progress",
+    summary:
+      "Average work completed across all running (Under Construction) projects, based on every floor stage percentage.",
+  },
+  kpi_money_spent_budget: {
+    term: "Money Spent vs. Budget",
+    title: "Total Site Spend Against Plan",
+    summary:
+      "Total spent on site materials and contractor payouts across all projects, compared with planned material budgets and work orders.",
+  },
+  kpi_stock_warnings: {
+    term: "Stock & Budget Warnings",
+    title: "Low Stock, Over Budget & Gate Checks",
+    summary:
+      "Counts items running low on stock, items crossing planned budget quantity, and gate deliveries still waiting for Owner/Accounts check.",
+  },
+  kpi_unpaid_bills: {
+    term: "Unpaid Bills",
+    title: "Pending Contractor & Supplier Bills",
+    summary:
+      "Total unpaid amount across all contractor and material supplier bills that are waiting for approval or payment.",
+  },
+  /* Material & Gate Entries KPI Tiles */
+  kpi_materials_tracked: {
+    term: "Materials Tracked",
+    title: "Materials Active on This Site",
+    summary:
+      "Number of different construction materials that have a budget, order, gate delivery, or usage entry on this project.",
+  },
+  kpi_low_stock: {
+    term: "Low Stock",
+    title: "Materials Running Low",
+    summary:
+      "Number of materials whose current on-site stock has dropped to or below the minimum reorder limit.",
+  },
+  kpi_over_budget: {
+    term: "Over Budget",
+    title: "Materials Over Planned Quantity",
+    summary:
+      "Number of materials where total quantity received at the gate has crossed the planned project budget quantity.",
+  },
+  kpi_gate_entries_check: {
+    term: "Gate Entries to Check",
+    title: "Deliveries Waiting for Verification",
+    summary:
+      "Number of truck deliveries logged at the site gate that still need Owner or Accounts check before supplier billing.",
+  },
+  /* Contractors & Payments KPI Tiles */
+  kpi_active_work_orders: {
+    term: "Active Work Orders",
+    title: "Running Contractor Contracts",
+    summary:
+      "Number of active contractor work orders currently running for this project (excluding cancelled orders).",
+  },
+  kpi_contractor_paid: {
+    term: "Total Paid to Contractors",
+    title: "Money Already Disbursed",
+    summary:
+      "Total rupee amount already paid out to contractors for bills and advances on this project.",
+  },
+  kpi_contractor_retention: {
+    term: "Security Hold (Retention)",
+    title: "Money Held Back Until Work Finishes",
+    summary:
+      "Total security amount held back from contractor bills (usually 5%) to ensure work quality until final handover.",
+  },
+  kpi_contractor_balance: {
+    term: "Approved Balance to Pay",
+    title: "Ready-to-Pay Contractor Balance",
+    summary:
+      "Remaining rupee balance left to pay on contractor bills that have already been approved by the Owner.",
+  },
+  /* Material Suppliers & Bill Payments KPI Tiles */
+  kpi_vendor_orders: {
+    term: "Material Orders",
+    title: "Total Value of Active Orders (PO)",
+    summary:
+      "Combined rupee value of all active Material Orders (POs) placed with suppliers for this project.",
+  },
+  kpi_vendor_approved_stock: {
+    term: "Approved Gate Stock",
+    title: "Value of Checked Gate Deliveries",
+    summary:
+      "Total rupee value of material deliveries that arrived at the site gate and were checked and approved by Owner or Accounts.",
+  },
+  kpi_vendor_balance: {
+    term: "Balance to Pay",
+    title: "Approved Supplier Balance Due",
+    summary:
+      "Remaining rupee amount to be paid to suppliers on approved bills after deducting payments already made.",
+  },
+  kpi_vendor_unpaid_overdue: {
+    term: "Unpaid / Overdue",
+    title: "Open Supplier Bills Count",
+    summary:
+      "Number of supplier bills still waiting for approval or payment, along with how many have crossed their payment due date.",
+  },
+  /* Buyer Payments & Reminders KPI Tiles */
+  kpi_buyer_total_value: {
+    term: "Total Flat Value",
+    title: "Total Sale Value of Booked Flats",
+    summary:
+      "Combined agreed sale price (including extras and GST) of all booked and sold flats/shops in this project.",
+  },
+  kpi_buyer_received: {
+    term: "Received Till Now",
+    title: "Total Buyer Payments Collected",
+    summary:
+      "Total money received from buyers across all recorded payment receipts for this project.",
+  },
+  kpi_buyer_balance_left: {
+    term: "Balance Left",
+    title: "Remaining Amount to Collect",
+    summary:
+      "Total remaining money yet to be collected from buyers (Total Flat Value minus Received Till Now).",
+  },
+  kpi_buyer_overdue: {
+    term: "Overdue Reminders",
+    title: "Late Buyer Installments",
+    summary:
+      "Total unpaid amount from payment reminders whose due date has already passed.",
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryTermKey = keyof typeof GLOSSARY_TERMS;
