@@ -1,6 +1,15 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.validators import (
+    normalize_indian_mobile,
+    validate_optional_email,
+    validate_optional_gstin,
+    validate_optional_ifsc,
+    validate_optional_indian_mobile,
+    validate_optional_pan,
+    validate_required_text,
+)
 from app.db.models.goods_receipt_note import GRNVerificationStatus
 from app.db.models.vendor_bill import VendorBillStatus, VendorBillType
 from app.models.inventory import PurchaseOrderResponse
@@ -11,7 +20,7 @@ class SupplierCreateRequest(BaseModel):
 
     name: str = Field(min_length=2, max_length=150)
     contact_person: str | None = Field(default=None, max_length=120)
-    phone: str = Field(min_length=8, max_length=20)
+    phone: str = Field(min_length=10, max_length=20)
     email: str | None = Field(default=None, max_length=255)
     pan_number: str | None = Field(default=None, max_length=20)
     gst_number: str | None = Field(default=None, max_length=20)
@@ -24,12 +33,42 @@ class SupplierCreateRequest(BaseModel):
     supplied_categories: str | None = Field(default=None, max_length=255)
     city: str = Field(default="Ghaziabad", max_length=80)
 
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str) -> str:
+        return validate_required_text(value, "Supplier name", min_len=2)
+
+    @field_validator("phone")
+    @classmethod
+    def _validate_phone(cls, value: str) -> str:
+        return normalize_indian_mobile(value)
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email(cls, value: str | None) -> str | None:
+        return validate_optional_email(value)
+
+    @field_validator("pan_number")
+    @classmethod
+    def _validate_pan(cls, value: str | None) -> str | None:
+        return validate_optional_pan(value)
+
+    @field_validator("gst_number")
+    @classmethod
+    def _validate_gst(cls, value: str | None) -> str | None:
+        return validate_optional_gstin(value)
+
+    @field_validator("bank_ifsc")
+    @classmethod
+    def _validate_ifsc(cls, value: str | None) -> str | None:
+        return validate_optional_ifsc(value)
+
 
 class SupplierUpdateRequest(BaseModel):
     """Update material supplier tax, bank, credit terms, or active status."""
 
     contact_person: str | None = Field(default=None, max_length=120)
-    phone: str | None = Field(default=None, min_length=8, max_length=20)
+    phone: str | None = Field(default=None, min_length=10, max_length=20)
     email: str | None = Field(default=None, max_length=255)
     pan_number: str | None = Field(default=None, max_length=20)
     gst_number: str | None = Field(default=None, max_length=20)
@@ -41,6 +80,31 @@ class SupplierUpdateRequest(BaseModel):
     credit_terms_days: int | None = Field(default=None, ge=0, le=365)
     supplied_categories: str | None = Field(default=None, max_length=255)
     is_active: bool | None = None
+
+    @field_validator("phone")
+    @classmethod
+    def _validate_phone(cls, value: str | None) -> str | None:
+        return validate_optional_indian_mobile(value)
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email(cls, value: str | None) -> str | None:
+        return validate_optional_email(value)
+
+    @field_validator("pan_number")
+    @classmethod
+    def _validate_pan(cls, value: str | None) -> str | None:
+        return validate_optional_pan(value)
+
+    @field_validator("gst_number")
+    @classmethod
+    def _validate_gst(cls, value: str | None) -> str | None:
+        return validate_optional_gstin(value)
+
+    @field_validator("bank_ifsc")
+    @classmethod
+    def _validate_ifsc(cls, value: str | None) -> str | None:
+        return validate_optional_ifsc(value)
 
 
 class VendorBillGrnAllocationRequest(BaseModel):

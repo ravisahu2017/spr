@@ -42,8 +42,13 @@ Verify all 7 areas in the browser pass:
 1. **Happy Path:** Primary actions (create, read, update, delete, search, filter, sort, PDF/DOCX downloads) work end-to-end as intended.
 2. **State & Persistence:** Refresh the page (`F5` / full reload) after **every** mutation to confirm data actually persisted to the backend and didn't just update local React state.
 3. **Form Validation & Edge Cases:**
-   - Submit empty required fields.
-   - Enter invalid formats (bad email/phone, negative numbers, decimal/fractional quantities where supported, past dates, oversized strings, special characters).
+   - Submit empty or whitespace-only (`"   "`) required fields (`Name`, `Code`, `Address`, `Phone`).
+   - **Phone Number Validation (Mandatory on Every Form with Phone Input):** Test `/auth`, `/users`, `/contractors`, `/vendors`, `/collections` (Buyer & Co-Applicant), `/inventory-sales` (Token Hold & Cost Sheet), and WhatsApp/SMS modal with:
+     - Oversized strings (`923123112312312312313`, >10 digits) → input caps at 10 digits or rejects cleanly (never saved).
+     - Short (`98102`), non-Indian prefix (`1234567890`, `5810200101`), or alphabetic strings (`98102abc01`) → blocked with a readable inline error before/at submission.
+     - Valid `+91 98102-00101` or `09810200101` → normalizes cleanly to 10 digits (`9810200101`).
+   - **Statutory / KYC / Financial ID Validation:** Whenever testing Contractors, Vendors, or Buyer KYC forms, also verify malformed **Email**, **PAN** (not `ABCDE1234F`), **GSTIN** (not 15-char), **Bank IFSC** (not `ABCD0123456`), and **Aadhaar Last-4** (not 4 digits) are rejected with readable inline messages.
+   - Enter negative numbers, decimal/fractional quantities where supported, past dates, oversized strings, and special characters.
    - Double-click submit buttons rapidly to verify duplicate-submission protection.
 4. **Loading, Empty & Error States:**
    - Spinners/skeletons appear during API calls and submit buttons disable while submitting.

@@ -145,3 +145,19 @@ Reproducible end-to-end QA workflows covering the full **SPR Infra Homes ERP** l
 
 ### C. Owner / Super Admin (`9999000001`)
 - Full access across all modules, approvals, Owner Dashboard KPIs, Staff & RBAC management (with self-lockout protection), and custom SOP/FAQ CRUD on `/faq`.
+
+---
+
+## Workflow 6: Strict Input Validation Matrix (Phone, Statutory IDs & Required Fields)
+
+All user-facing forms and backend API endpoints must enforce the following rules (verified in both UI and API `422 Unprocessable Entity` negative tests):
+
+| Field Type | Valid Format / Rule | Mandatory Negative Test Inputs | Affected Screens / Endpoints |
+| :--- | :--- | :--- | :--- |
+| **Indian Mobile Phone** | Exact `10` digits starting `6–9` (`^[6-9]\d{9}$`); `+91`/`0`/spaces normalized cleanly | `923123112312312312313` (21 digits), `98102` (5 digits), `1234567890` (starts `<6`), `98102abc01` | `/auth`, `/users`, `/contractors`, `/vendors`, `/collections` (Buyer & Co-App), `/inventory-sales` (Hold & Cost Sheet), WhatsApp/SMS Modal |
+| **Email (optional)** | Standard `name@domain.tld`, max `255` chars | `bad-email`, `user@domain` | `/users`, `/contractors`, `/vendors`, `/collections` |
+| **PAN Number (optional)** | 10-char `^[A-Z]{5}[0-9]{4}[A-Z]$` | `ABC1234`, `12345ABCDE` | `/contractors`, `/vendors`, `/collections` (Buyer & Co-App) |
+| **GSTIN (optional)** | 15-char Indian GSTIN | `09AAJFS4321K`, `INVALIDGSTIN123` | `/contractors`, `/vendors` |
+| **Bank IFSC (optional)** | 11-char `^[A-Z]{4}0[A-Z0-9]{6}$` | `HDFC1234567`, `BADIFSC` | `/contractors`, `/vendors` |
+| **Aadhaar Last-4 (optional)** | Exact `4` digits (or `XXXX-XXXX-4321` → normalized to `4321`) | `123`, `12345`, `abcd` | `/collections` (Buyer KYC) |
+| **Required Text** | Trimmed non-whitespace meeting minimum length (`min_len`) | `"   "` (spaces only) | All Create/Edit forms & modals |

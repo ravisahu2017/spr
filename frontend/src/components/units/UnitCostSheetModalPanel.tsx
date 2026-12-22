@@ -30,6 +30,10 @@ import {
   UnitSalesDetail,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateOptionalIndianMobile,
+} from "@/utils/validators";
 import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 
@@ -156,13 +160,26 @@ export function UnitCostSheetModalPanel({
 
   const handleSaveCostSheet = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = prospectName.trim();
+    if (trimmedName && trimmedName.length < 2) {
+      setError("Prospect / Buyer Name must be at least 2 characters.");
+      return;
+    }
+    const phoneCheck = validateOptionalIndianMobile(
+      prospectPhone,
+      "Phone Number"
+    );
+    if (phoneCheck.error) {
+      setError(phoneCheck.error);
+      return;
+    }
     setSavingSheet(true);
     setError(null);
     try {
       const rateNum = Number(negotiatedRate);
       const created = await createUnitCostSheet(unit.id, {
-        prospect_name: prospectName || null,
-        prospect_phone: prospectPhone || null,
+        prospect_name: trimmedName || null,
+        prospect_phone: phoneCheck.value,
         negotiated_rate_per_sqft:
           rateNum > 0 && rateNum !== unit.rate_per_sqft ? rateNum : null,
         discount_amount: Number(discountAmount) || 0,
@@ -269,10 +286,14 @@ export function UnitCostSheetModalPanel({
             className="h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
           />
           <input
-            type="text"
+            type="tel"
+            inputMode="numeric"
+            maxLength={14}
             value={prospectPhone}
-            onChange={(e) => setProspectPhone(e.target.value)}
-            placeholder="Phone Number"
+            onChange={(e) =>
+              setProspectPhone(sanitizeIndianMobileInput(e.target.value))
+            }
+            placeholder="10-digit Phone Number"
             className="h-9 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-1.5 text-xs"
           />
         </div>

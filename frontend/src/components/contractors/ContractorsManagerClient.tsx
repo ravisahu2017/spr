@@ -55,6 +55,15 @@ import {
   VendorType,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateIndianMobile,
+  validateOptionalEmail,
+  validateOptionalGstin,
+  validateOptionalIfsc,
+  validateOptionalPan,
+  validateRequiredText,
+} from "@/utils/validators";
 
 const FALLBACK_TRADE_LABELS: Record<string, string> = {
   civil_contractor: "Civil Contractor",
@@ -306,20 +315,53 @@ export function ContractorsManagerClient({
 
   const handleSaveVendor = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!editingVendor) {
+      const nameCheck = validateRequiredText(vName, "Contractor name", 2);
+      if (nameCheck.error) {
+        setModalError(nameCheck.error);
+        return;
+      }
+    }
+    const phoneCheck = validateIndianMobile(vPhone, "Phone");
+    if (phoneCheck.error) {
+      setModalError(phoneCheck.error);
+      return;
+    }
+    const emailCheck = validateOptionalEmail(vEmail, "Email");
+    if (emailCheck.error) {
+      setModalError(emailCheck.error);
+      return;
+    }
+    const panCheck = validateOptionalPan(vPan, "PAN");
+    if (panCheck.error) {
+      setModalError(panCheck.error);
+      return;
+    }
+    const gstCheck = validateOptionalGstin(vGst);
+    if (gstCheck.error) {
+      setModalError(gstCheck.error);
+      return;
+    }
+    const ifscCheck = validateOptionalIfsc(vIfsc);
+    if (ifscCheck.error) {
+      setModalError(ifscCheck.error);
+      return;
+    }
+
     setSaving(true);
     setModalError(null);
     try {
       if (editingVendor) {
         const updated = await updateVendor(editingVendor.id, {
-          contact_person: vContact || null,
-          phone: vPhone,
-          email: vEmail || null,
-          pan_number: vPan || null,
-          gst_number: vGst || null,
-          bank_name: vBankName || null,
-          bank_account_number: vAccountNo || null,
-          bank_ifsc: vIfsc || null,
-          agreed_rate_summary: vRate || null,
+          contact_person: vContact.trim() || null,
+          phone: phoneCheck.value,
+          email: emailCheck.value,
+          pan_number: panCheck.value,
+          gst_number: gstCheck.value,
+          bank_name: vBankName.trim() || null,
+          bank_account_number: vAccountNo.trim() || null,
+          bank_ifsc: ifscCheck.value,
+          agreed_rate_summary: vRate.trim() || null,
           is_active: vActive,
         });
         setVendors((prev) =>
@@ -327,17 +369,17 @@ export function ContractorsManagerClient({
         );
       } else {
         const created = await createVendor({
-          name: vName,
+          name: vName.trim(),
           vendor_type: vType,
-          contact_person: vContact || null,
-          phone: vPhone,
-          email: vEmail || null,
-          pan_number: vPan || null,
-          gst_number: vGst || null,
-          bank_name: vBankName || null,
-          bank_account_number: vAccountNo || null,
-          bank_ifsc: vIfsc || null,
-          agreed_rate_summary: vRate || null,
+          contact_person: vContact.trim() || null,
+          phone: phoneCheck.value,
+          email: emailCheck.value,
+          pan_number: panCheck.value,
+          gst_number: gstCheck.value,
+          bank_name: vBankName.trim() || null,
+          bank_account_number: vAccountNo.trim() || null,
+          bank_ifsc: ifscCheck.value,
+          agreed_rate_summary: vRate.trim() || null,
         });
         setVendors((prev) => [...prev, created]);
       }
@@ -1117,10 +1159,14 @@ export function ContractorsManagerClient({
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={14}
                       required
                       value={vPhone}
-                      onChange={(e) => setVPhone(e.target.value)}
-                      placeholder="Phone"
+                      onChange={(e) =>
+                        setVPhone(sanitizeIndianMobileInput(e.target.value))
+                      }
+                      placeholder="10-digit mobile *"
                       className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
@@ -1144,16 +1190,18 @@ export function ContractorsManagerClient({
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                   <input
                     type="text"
+                    maxLength={10}
                     value={vPan}
-                    onChange={(e) => setVPan(e.target.value)}
-                    placeholder="PAN"
+                    onChange={(e) => setVPan(e.target.value.toUpperCase())}
+                    placeholder="PAN (e.g. ABCDE1234F)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                   <input
                     type="text"
+                    maxLength={15}
                     value={vGst}
-                    onChange={(e) => setVGst(e.target.value)}
-                    placeholder="GSTIN"
+                    onChange={(e) => setVGst(e.target.value.toUpperCase())}
+                    placeholder="GSTIN (15-char)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>
@@ -1174,9 +1222,10 @@ export function ContractorsManagerClient({
                   />
                   <input
                     type="text"
+                    maxLength={11}
                     value={vIfsc}
-                    onChange={(e) => setVIfsc(e.target.value)}
-                    placeholder="IFSC"
+                    onChange={(e) => setVIfsc(e.target.value.toUpperCase())}
+                    placeholder="IFSC (11-char)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>

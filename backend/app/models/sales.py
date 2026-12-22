@@ -1,6 +1,11 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.validators import (
+    validate_optional_indian_mobile,
+    validate_optional_min_text,
+    validate_required_text,
+)
 from app.db.models.payment_plan_template import PaymentPlanType
 from app.db.models.unit import UnitStatus
 from app.db.models.unit_payment_schedule import ScheduleItemStatus
@@ -19,6 +24,16 @@ class CostSheetCreateRequest(BaseModel):
     gst_percentage: float = Field(default=5.0, ge=0, le=28)
     valid_until: date | None = None
     notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("prospect_name")
+    @classmethod
+    def _validate_prospect_name(cls, value: str | None) -> str | None:
+        return validate_optional_min_text(value, "Prospect name", min_len=2)
+
+    @field_validator("prospect_phone")
+    @classmethod
+    def _validate_prospect_phone(cls, value: str | None) -> str | None:
+        return validate_optional_indian_mobile(value)
 
 
 class CostSheetResponse(BaseModel):
@@ -65,6 +80,11 @@ class PaymentPlanMilestoneInput(BaseModel):
     days_from_booking: int | None = Field(default=None, ge=0, le=1825)
     notes: str | None = Field(default=None, max_length=255)
 
+    @field_validator("label")
+    @classmethod
+    def _validate_label(cls, value: str) -> str:
+        return validate_required_text(value, "Installment name", min_len=2)
+
 
 class PaymentPlanTemplateCreateRequest(BaseModel):
     """Create a custom CLP or Time-Linked payment plan template summing to 100%."""
@@ -73,6 +93,11 @@ class PaymentPlanTemplateCreateRequest(BaseModel):
     plan_type: PaymentPlanType
     description: str | None = Field(default=None, max_length=500)
     milestones: list[PaymentPlanMilestoneInput] = Field(min_length=1, max_length=25)
+
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str) -> str:
+        return validate_required_text(value, "Plan name", min_len=3)
 
 
 class PaymentPlanMilestoneResponse(BaseModel):

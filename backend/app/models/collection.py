@@ -1,6 +1,14 @@
 from datetime import date
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.validators import (
+    normalize_indian_mobile,
+    validate_optional_aadhaar_last4,
+    validate_optional_email,
+    validate_optional_indian_mobile,
+    validate_optional_pan,
+    validate_required_text,
+)
 from app.db.models.demand_letter import DemandLetterStatus
 from app.db.models.unit import UnitStatus
 
@@ -10,15 +18,45 @@ class BuyerKycUpsertRequest(BaseModel):
 
     unit_id: int
     full_name: str = Field(min_length=2, max_length=150)
-    phone: str = Field(min_length=8, max_length=20)
+    phone: str = Field(min_length=10, max_length=20)
     email: str | None = Field(default=None, max_length=255)
     pan_number: str | None = Field(default=None, max_length=20)
-    aadhaar_last4: str | None = Field(default=None, max_length=12)
+    aadhaar_last4: str | None = Field(default=None, max_length=20)
     address: str | None = Field(default=None, max_length=500)
     co_applicant_name: str | None = Field(default=None, max_length=150)
     co_applicant_phone: str | None = Field(default=None, max_length=20)
     co_applicant_pan: str | None = Field(default=None, max_length=20)
     notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("full_name")
+    @classmethod
+    def _validate_full_name(cls, value: str) -> str:
+        return validate_required_text(value, "Primary buyer name", min_len=2)
+
+    @field_validator("phone")
+    @classmethod
+    def _validate_phone(cls, value: str) -> str:
+        return normalize_indian_mobile(value)
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email(cls, value: str | None) -> str | None:
+        return validate_optional_email(value)
+
+    @field_validator("pan_number", "co_applicant_pan")
+    @classmethod
+    def _validate_pan(cls, value: str | None) -> str | None:
+        return validate_optional_pan(value)
+
+    @field_validator("aadhaar_last4")
+    @classmethod
+    def _validate_aadhaar_last4(cls, value: str | None) -> str | None:
+        return validate_optional_aadhaar_last4(value)
+
+    @field_validator("co_applicant_phone")
+    @classmethod
+    def _validate_co_phone(cls, value: str | None) -> str | None:
+        return validate_optional_indian_mobile(value)
 
 
 class BuyerKycResponse(BaseModel):

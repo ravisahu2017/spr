@@ -36,7 +36,7 @@ When changed backend logic lacks coverage, write focused, deterministic tests in
 - **HTTP & RBAC endpoint tests:** `fastapi.testclient.TestClient(app)` with `app.dependency_overrides[get_db]` and `app.dependency_overrides[get_current_user]` (always clean up overrides in `finally`).
 - **Storage tests:** Use `local_storage` fixture from `backend/tests/conftest.py` (`tmp_path`).
 - **Zero external dependencies:** Mock external WhatsApp/SMS/network calls; every test file must pass independently.
-- **Required coverage:** Happy path + edge cases + negative guardrails (`400`/`403`/`404`/`409`) + 4-role RBAC isolation (`owner`, `project_owner`, `accounts_sales`, `site_engineer`, PO `unit_rate: null` redaction, `buyer` `user_whatsapp` rejection, session revocation on staff access changes).
+- **Required coverage:** Happy path + edge cases + negative guardrails (`400`/`403`/`404`/`409`/`422`) + **strict input validation** (10-digit Indian mobile `^[6-9]\d{9}$` rejecting oversized `20+` digit/short/non-Indian phones, Email, PAN, GSTIN, IFSC, Aadhaar Last-4, and whitespace-only required text across `test_validators.py` and schema tests) + 4-role RBAC isolation (`owner`, `project_owner`, `accounts_sales`, `site_engineer`, PO `unit_rate: null` redaction, `buyer` `user_whatsapp` rejection, session revocation on staff access changes).
 
 ---
 

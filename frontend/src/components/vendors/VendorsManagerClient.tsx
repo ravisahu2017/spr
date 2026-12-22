@@ -52,6 +52,15 @@ import {
   VendorContractor,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateIndianMobile,
+  validateOptionalEmail,
+  validateOptionalGstin,
+  validateOptionalIfsc,
+  validateOptionalPan,
+  validateRequiredText,
+} from "@/utils/validators";
 
 const FALLBACK_MODE_LABELS: Record<string, string> = {
   neft_rtgs: "NEFT / RTGS",
@@ -351,38 +360,71 @@ export function VendorsManagerClient({
 
   const handleSaveSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!editingSupplier) {
+      const nameCheck = validateRequiredText(sName, "Supplier name", 2);
+      if (nameCheck.error) {
+        setModalError(nameCheck.error);
+        return;
+      }
+    }
+    const phoneCheck = validateIndianMobile(sPhone, "Phone");
+    if (phoneCheck.error) {
+      setModalError(phoneCheck.error);
+      return;
+    }
+    const emailCheck = validateOptionalEmail(sEmail, "Email");
+    if (emailCheck.error) {
+      setModalError(emailCheck.error);
+      return;
+    }
+    const panCheck = validateOptionalPan(sPan, "PAN");
+    if (panCheck.error) {
+      setModalError(panCheck.error);
+      return;
+    }
+    const gstCheck = validateOptionalGstin(sGst);
+    if (gstCheck.error) {
+      setModalError(gstCheck.error);
+      return;
+    }
+    const ifscCheck = validateOptionalIfsc(sIfsc);
+    if (ifscCheck.error) {
+      setModalError(ifscCheck.error);
+      return;
+    }
+
     setSaving(true);
     setModalError(null);
     try {
       if (editingSupplier) {
         await updateSupplier(editingSupplier.id, {
-          phone: sPhone,
-          email: sEmail || null,
-          contact_person: sContact || null,
-          pan_number: sPan || null,
-          gst_number: sGst || null,
-          bank_name: sBankName || null,
-          bank_account_number: sAccountNo || null,
-          bank_ifsc: sIfsc || null,
+          phone: phoneCheck.value,
+          email: emailCheck.value,
+          contact_person: sContact.trim() || null,
+          pan_number: panCheck.value,
+          gst_number: gstCheck.value,
+          bank_name: sBankName.trim() || null,
+          bank_account_number: sAccountNo.trim() || null,
+          bank_ifsc: ifscCheck.value,
           credit_terms_days: Number(sCreditTerms) || 0,
-          supplied_categories: sCategories || null,
-          agreed_rate_summary: sRateSummary || null,
+          supplied_categories: sCategories.trim() || null,
+          agreed_rate_summary: sRateSummary.trim() || null,
           is_active: sActive,
         });
       } else {
         await createSupplier({
-          name: sName,
-          phone: sPhone,
-          email: sEmail || null,
-          contact_person: sContact || null,
-          pan_number: sPan || null,
-          gst_number: sGst || null,
-          bank_name: sBankName || null,
-          bank_account_number: sAccountNo || null,
-          bank_ifsc: sIfsc || null,
+          name: sName.trim(),
+          phone: phoneCheck.value,
+          email: emailCheck.value,
+          contact_person: sContact.trim() || null,
+          pan_number: panCheck.value,
+          gst_number: gstCheck.value,
+          bank_name: sBankName.trim() || null,
+          bank_account_number: sAccountNo.trim() || null,
+          bank_ifsc: ifscCheck.value,
           credit_terms_days: Number(sCreditTerms) || 30,
-          supplied_categories: sCategories || null,
-          agreed_rate_summary: sRateSummary || null,
+          supplied_categories: sCategories.trim() || null,
+          agreed_rate_summary: sRateSummary.trim() || null,
         });
       }
       if (board) {
@@ -1142,10 +1184,14 @@ export function VendorsManagerClient({
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={14}
                       required
                       value={sPhone}
-                      onChange={(e) => setSPhone(e.target.value)}
-                      placeholder="Phone"
+                      onChange={(e) =>
+                        setSPhone(sanitizeIndianMobileInput(e.target.value))
+                      }
+                      placeholder="10-digit mobile *"
                       className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                     />
                   </div>
@@ -1195,16 +1241,18 @@ export function VendorsManagerClient({
                   />
                   <input
                     type="text"
+                    maxLength={10}
                     value={sPan}
-                    onChange={(e) => setSPan(e.target.value)}
-                    placeholder="PAN"
+                    onChange={(e) => setSPan(e.target.value.toUpperCase())}
+                    placeholder="PAN (e.g. ABCDE1234F)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                   <input
                     type="text"
+                    maxLength={15}
                     value={sGst}
-                    onChange={(e) => setSGst(e.target.value)}
-                    placeholder="GSTIN"
+                    onChange={(e) => setSGst(e.target.value.toUpperCase())}
+                    placeholder="GSTIN (15-char)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>
@@ -1225,9 +1273,10 @@ export function VendorsManagerClient({
                   />
                   <input
                     type="text"
+                    maxLength={11}
                     value={sIfsc}
-                    onChange={(e) => setSIfsc(e.target.value)}
-                    placeholder="IFSC"
+                    onChange={(e) => setSIfsc(e.target.value.toUpperCase())}
+                    placeholder="IFSC (11-char)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                 </div>

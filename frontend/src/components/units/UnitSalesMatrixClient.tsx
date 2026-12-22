@@ -48,6 +48,11 @@ import {
   UserRole,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateOptionalIndianMobile,
+  validateRequiredText,
+} from "@/utils/validators";
 
 const FALLBACK_UNIT_TYPE_LABELS: Record<string, string> = {
   "1_bhk": "1 BHK",
@@ -445,12 +450,29 @@ export function UnitSalesMatrixClient({
   const handlePlaceHold = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUnit || !matrix) return;
+    const nameCheck = validateRequiredText(
+      hProspectName,
+      "Prospect / Buyer Name",
+      2
+    );
+    if (nameCheck.error) {
+      setError(nameCheck.error);
+      return;
+    }
+    const phoneCheck = validateOptionalIndianMobile(
+      hProspectPhone,
+      "Mobile Number"
+    );
+    if (phoneCheck.error) {
+      setError(phoneCheck.error);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       const updated = await holdUnit(selectedUnit.id, {
-        prospect_name: hProspectName.trim(),
-        prospect_phone: hProspectPhone.trim() || null,
+        prospect_name: nameCheck.value,
+        prospect_phone: phoneCheck.value,
         hold_hours: Number(hHoldHours),
         hold_notes: hHoldNotes.trim() || null,
       });
@@ -488,6 +510,13 @@ export function UnitSalesMatrixClient({
     notes?: string
   ) => {
     if (!selectedUnit || !matrix) return;
+    if (targetStatus === "booked" && buyerName !== undefined) {
+      const buyerCheck = validateRequiredText(buyerName, "Buyer Full Name", 2);
+      if (buyerCheck.error) {
+        setError(buyerCheck.error);
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
     try {
@@ -1352,10 +1381,14 @@ export function UnitSalesMatrixClient({
                     className="rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={14}
                     value={hProspectPhone}
-                    onChange={(e) => setHProspectPhone(e.target.value)}
-                    placeholder="Mobile Number"
+                    onChange={(e) =>
+                      setHProspectPhone(sanitizeIndianMobileInput(e.target.value))
+                    }
+                    placeholder="10-digit Mobile Number"
                     className="rounded-xl border border-spr-border bg-spr-page px-3 py-2 text-sm"
                   />
                 </div>

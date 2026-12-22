@@ -29,6 +29,12 @@ import {
   UserRole,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateIndianMobile,
+  validateOptionalEmail,
+  validateRequiredText,
+} from "@/utils/validators";
 
 const ROLE_OPTIONS: Array<{ value: UserRole; label: string; hint: string }> = [
   {
@@ -114,6 +120,20 @@ export function UsersDirectoryClient({
   const handleSaveEditAccess = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
+    const nameCheck = validateRequiredText(editFullName, "Full name", 2);
+    if (nameCheck.error) {
+      setEditError(nameCheck.error);
+      return;
+    }
+    const emailCheck = validateOptionalEmail(editEmail, "Email");
+    if (emailCheck.error) {
+      setEditError(emailCheck.error);
+      return;
+    }
+    if (editPassword.trim() && editPassword.trim().length < 6) {
+      setEditError("New password must be at least 6 characters.");
+      return;
+    }
     const isScoped =
       editRole === "project_owner" || editRole === "site_engineer";
     if (editRole === "project_owner" && editProjectIds.length === 0) {
@@ -127,8 +147,8 @@ export function UsersDirectoryClient({
     setSuccessMsg(null);
     try {
       const payload: UpdateUserPayload = {
-        full_name: editFullName.trim(),
-        email: editEmail.trim() || null,
+        full_name: nameCheck.value,
+        email: emailCheck.value,
         assigned_project_ids: isScoped ? editProjectIds : [],
       };
       if (editingUser.id !== currentUserId) {
@@ -172,6 +192,25 @@ export function UsersDirectoryClient({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nameCheck = validateRequiredText(fullName, "Full name", 2);
+    if (nameCheck.error) {
+      setError(nameCheck.error);
+      return;
+    }
+    const phoneCheck = validateIndianMobile(phone, "Mobile number");
+    if (phoneCheck.error) {
+      setError(phoneCheck.error);
+      return;
+    }
+    const emailCheck = validateOptionalEmail(email, "Email");
+    if (emailCheck.error) {
+      setError(emailCheck.error);
+      return;
+    }
+    if (password.trim().length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
     if (role === "project_owner" && assignedProjectIds.length === 0) {
       setError("Assign at least one project for a Project Owner account.");
       return;
@@ -180,11 +219,11 @@ export function UsersDirectoryClient({
     setError(null);
     try {
       const created = await createStaffUser({
-        full_name: fullName,
-        phone,
-        email: email || null,
+        full_name: nameCheck.value,
+        phone: phoneCheck.value,
+        email: emailCheck.value,
         role,
-        password,
+        password: password.trim(),
         assigned_project_ids: isProjectScopedRole ? assignedProjectIds : [],
       });
       setUsers((prev) => [...prev, created]);
@@ -270,10 +309,12 @@ export function UsersDirectoryClient({
           />
           <input
             type="tel"
+            inputMode="numeric"
+            maxLength={14}
             required
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Mobile number"
+            onChange={(e) => setPhone(sanitizeIndianMobileInput(e.target.value))}
+            placeholder="10-digit mobile"
             className="rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm text-spr-text-primary placeholder:text-spr-text-muted"
           />
           <input

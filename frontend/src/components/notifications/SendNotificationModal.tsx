@@ -27,6 +27,11 @@ import {
   UserRole,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateIndianMobile,
+  validateRequiredText,
+} from "@/utils/validators";
 
 const INTERNAL_ROLE_ORDER: UserRole[] = [
   "owner",
@@ -193,6 +198,16 @@ export function SendNotificationModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nameCheck = validateRequiredText(recipientName, "Recipient Name", 2);
+    if (nameCheck.error) {
+      setError(nameCheck.error);
+      return;
+    }
+    const phoneCheck = validateIndianMobile(recipientPhone, "Mobile Number");
+    if (phoneCheck.error) {
+      setError(phoneCheck.error);
+      return;
+    }
     setSending(true);
     setError(null);
     try {
@@ -201,8 +216,8 @@ export function SendNotificationModal({
         project_id: isInternal
           ? selectedProjectId
           : (preset.projectId ?? null),
-        recipient_name: recipientName.trim(),
-        recipient_phone: recipientPhone.trim(),
+        recipient_name: nameCheck.value,
+        recipient_phone: phoneCheck.value,
         recipient_role: effectiveRecipientRole,
         target_role: isInternal ? targetRole : null,
         channel_mode: channelMode,
@@ -459,10 +474,14 @@ export function SendNotificationModal({
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={14}
                 required
                 value={recipientPhone}
-                onChange={(e) => setRecipientPhone(e.target.value)}
-                placeholder="10-digit mobile or +91..."
+                onChange={(e) =>
+                  setRecipientPhone(sanitizeIndianMobileInput(e.target.value))
+                }
+                placeholder="10-digit mobile (e.g. 9810200101)"
                 className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 font-mono text-xs text-spr-text-primary focus:outline-none"
               />
             </div>

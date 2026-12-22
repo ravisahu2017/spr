@@ -1,6 +1,12 @@
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.validators import (
+    normalize_indian_mobile,
+    validate_optional_email,
+    validate_optional_min_text,
+    validate_required_text,
+)
 from app.db.models.user import UserRole
 
 
@@ -37,12 +43,27 @@ class UserCreateRequest(BaseModel):
     """Owner-only payload to create a new staff account."""
 
     full_name: str = Field(min_length=2, max_length=120)
-    phone: str = Field(min_length=8, max_length=20)
+    phone: str = Field(min_length=10, max_length=20)
     email: str | None = Field(default=None, max_length=255)
     role: UserRole
     password: str = Field(min_length=6, max_length=128)
     assigned_project_ids: list[int] = Field(default_factory=list)
     is_active: bool = True
+
+    @field_validator("full_name")
+    @classmethod
+    def _validate_full_name(cls, value: str) -> str:
+        return validate_required_text(value, "Full name", min_len=2)
+
+    @field_validator("phone")
+    @classmethod
+    def _validate_phone(cls, value: str) -> str:
+        return normalize_indian_mobile(value)
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email(cls, value: str | None) -> str | None:
+        return validate_optional_email(value)
 
 
 class UserUpdateRequest(BaseModel):
@@ -54,3 +75,13 @@ class UserUpdateRequest(BaseModel):
     password: str | None = Field(default=None, min_length=6, max_length=128)
     assigned_project_ids: list[int] | None = None
     is_active: bool | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def _validate_full_name(cls, value: str | None) -> str | None:
+        return validate_optional_min_text(value, "Full name", min_len=2)
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email(cls, value: str | None) -> str | None:
+        return validate_optional_email(value)

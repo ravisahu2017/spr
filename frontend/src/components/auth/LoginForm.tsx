@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, KeyRound, Loader2, Phone, Shield } from "lucide-react";
 import { loginStaff } from "@/controllers/authController";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateIndianMobile,
+} from "@/utils/validators";
 
 const DEV_ACCOUNTS = [
   {
@@ -33,11 +37,16 @@ export function LoginForm({ showDevQuickFill }: { showDevQuickFill: boolean }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const phoneCheck = validateIndianMobile(phone, "Mobile number");
+    if (phoneCheck.error) {
+      setError(phoneCheck.error);
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
     try {
-      const session = await loginStaff({ phone, password });
+      const session = await loginStaff({ phone: phoneCheck.value, password });
       if (typeof window !== "undefined") {
         window.localStorage.setItem("session_token", session.session_token);
         window.localStorage.setItem("user_name", session.user.full_name);
@@ -77,9 +86,11 @@ export function LoginForm({ showDevQuickFill }: { showDevQuickFill: boolean }) {
             <input
               id="phone"
               type="tel"
+              inputMode="numeric"
+              maxLength={14}
               required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(sanitizeIndianMobileInput(e.target.value))}
               placeholder="e.g. 9999000001"
               className="w-full rounded-xl border border-spr-border bg-spr-subtle py-2.5 pr-3 pl-9 text-sm text-spr-text-primary placeholder:text-spr-text-muted focus:border-spr-accent focus:outline-none"
             />

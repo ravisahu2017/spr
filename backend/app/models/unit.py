@@ -1,6 +1,11 @@
 from datetime import datetime
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.validators import (
+    validate_optional_indian_mobile,
+    validate_optional_min_text,
+    validate_required_text,
+)
 from app.db.models.building_floor import FloorType
 from app.db.models.unit import UnitStatus
 
@@ -18,6 +23,11 @@ class UnitCreateRequest(BaseModel):
     plc_amount: float = Field(default=0.0, ge=0)
     parking_charges: float = Field(default=0.0, ge=0)
     notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("unit_number", "unit_type")
+    @classmethod
+    def _validate_unit_texts(cls, value: str) -> str:
+        return validate_required_text(value, "Unit field", min_len=1)
 
     @model_validator(mode="after")
     def validate_areas(self) -> "UnitCreateRequest":
@@ -44,6 +54,11 @@ class UnitFloorBatchCreateRequest(BaseModel):
     plc_amount: float = Field(default=0.0, ge=0)
     parking_charges: float = Field(default=0.0, ge=0)
     notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("prefix", "unit_type")
+    @classmethod
+    def _validate_batch_texts(cls, value: str) -> str:
+        return validate_required_text(value, "Unit field", min_len=1)
 
     @model_validator(mode="after")
     def validate_areas(self) -> "UnitFloorBatchCreateRequest":
@@ -77,6 +92,16 @@ class UnitHoldRequest(BaseModel):
     hold_expires_at: datetime | None = None
     hold_notes: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("prospect_name")
+    @classmethod
+    def _validate_prospect_name(cls, value: str) -> str:
+        return validate_required_text(value, "Prospect name", min_len=2)
+
+    @field_validator("prospect_phone")
+    @classmethod
+    def _validate_prospect_phone(cls, value: str | None) -> str | None:
+        return validate_optional_indian_mobile(value)
+
 
 class UnitTransitionRequest(BaseModel):
     """Request payload to transition unit inventory status."""
@@ -87,6 +112,16 @@ class UnitTransitionRequest(BaseModel):
     prospect_phone: str | None = Field(default=None, max_length=20)
     hold_hours: int = Field(default=48, ge=1, le=336)
     notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("buyer_name_ref", "prospect_name")
+    @classmethod
+    def _validate_names(cls, value: str | None) -> str | None:
+        return validate_optional_min_text(value, "Buyer / Prospect name", min_len=2)
+
+    @field_validator("prospect_phone")
+    @classmethod
+    def _validate_prospect_phone(cls, value: str | None) -> str | None:
+        return validate_optional_indian_mobile(value)
 
 
 class UnitResponse(BaseModel):

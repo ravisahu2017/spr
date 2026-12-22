@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.validators import normalize_indian_mobile
 from app.db.models.notification_log import NotificationDeliveryStatus
 from app.db.models.notification_rule import (
     NotificationAudience,
@@ -75,6 +76,14 @@ class NotificationDispatchRequest(BaseModel):
     context: dict[str, Any] = Field(default_factory=dict)
     reference_type: str | None = Field(default=None, max_length=40)
     reference_id: int | None = None
+
+    @field_validator("recipient_phone")
+    @classmethod
+    def _validate_recipient_phone(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return ""
+        return normalize_indian_mobile(cleaned)
 
 
 class NotificationLogResponse(BaseModel):

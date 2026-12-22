@@ -45,6 +45,15 @@ import {
   ProjectSummary,
 } from "@/models/models";
 import { ApiError } from "@/utils/api";
+import {
+  sanitizeIndianMobileInput,
+  validateIndianMobile,
+  validateOptionalAadhaarLast4,
+  validateOptionalEmail,
+  validateOptionalIndianMobile,
+  validateOptionalPan,
+  validateRequiredText,
+} from "@/utils/validators";
 
 const FALLBACK_MODE_LABELS: Record<string, string> = {
   neft_rtgs: "NEFT / RTGS",
@@ -263,21 +272,60 @@ export function CollectionsManagerClient({
   const handleSaveKyc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!board || !kUnitId) return;
+    const nameCheck = validateRequiredText(kName, "Primary buyer name", 2);
+    if (nameCheck.error) {
+      setError(nameCheck.error);
+      return;
+    }
+    const phoneCheck = validateIndianMobile(kPhone, "Mobile number");
+    if (phoneCheck.error) {
+      setError(phoneCheck.error);
+      return;
+    }
+    const emailCheck = validateOptionalEmail(kEmail, "Email");
+    if (emailCheck.error) {
+      setError(emailCheck.error);
+      return;
+    }
+    const panCheck = validateOptionalPan(kPan, "PAN");
+    if (panCheck.error) {
+      setError(panCheck.error);
+      return;
+    }
+    const aadhaarCheck = validateOptionalAadhaarLast4(kAadhaar);
+    if (aadhaarCheck.error) {
+      setError(aadhaarCheck.error);
+      return;
+    }
+    const coPhoneCheck = validateOptionalIndianMobile(
+      kCoPhone,
+      "Co-applicant phone"
+    );
+    if (coPhoneCheck.error) {
+      setError(coPhoneCheck.error);
+      return;
+    }
+    const coPanCheck = validateOptionalPan(kCoPan, "Co-applicant PAN");
+    if (coPanCheck.error) {
+      setError(coPanCheck.error);
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
       await upsertBuyerKyc(board.project_id, {
         unit_id: Number(kUnitId),
-        full_name: kName,
-        phone: kPhone,
-        email: kEmail || null,
-        pan_number: kPan || null,
-        aadhaar_last4: kAadhaar || null,
-        address: kAddress || null,
-        co_applicant_name: kCoName || null,
-        co_applicant_phone: kCoPhone || null,
-        co_applicant_pan: kCoPan || null,
-        notes: kNotes || null,
+        full_name: nameCheck.value,
+        phone: phoneCheck.value,
+        email: emailCheck.value,
+        pan_number: panCheck.value,
+        aadhaar_last4: aadhaarCheck.value,
+        address: kAddress.trim() || null,
+        co_applicant_name: kCoName.trim() || null,
+        co_applicant_phone: coPhoneCheck.value,
+        co_applicant_pan: coPanCheck.value,
+        notes: kNotes.trim() || null,
       });
       await reloadBoard();
       setModalMode(null);
@@ -938,10 +986,14 @@ export function CollectionsManagerClient({
                   />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={14}
                     required
                     value={kPhone}
-                    onChange={(e) => setKPhone(e.target.value)}
-                    placeholder="Mobile Number *"
+                    onChange={(e) =>
+                      setKPhone(sanitizeIndianMobileInput(e.target.value))
+                    }
+                    placeholder="10-digit Mobile Number *"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
@@ -955,16 +1007,18 @@ export function CollectionsManagerClient({
                   />
                   <input
                     type="text"
+                    maxLength={10}
                     value={kPan}
-                    onChange={(e) => setKPan(e.target.value)}
-                    placeholder="PAN"
+                    onChange={(e) => setKPan(e.target.value.toUpperCase())}
+                    placeholder="PAN (e.g. ABCDE1234F)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />
                   <input
                     type="text"
+                    maxLength={14}
                     value={kAadhaar}
                     onChange={(e) => setKAadhaar(e.target.value)}
-                    placeholder="Aadhaar Last-4"
+                    placeholder="Aadhaar Last-4 (e.g. 4321)"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                 </div>
@@ -985,15 +1039,20 @@ export function CollectionsManagerClient({
                   />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={14}
                     value={kCoPhone}
-                    onChange={(e) => setKCoPhone(e.target.value)}
-                    placeholder="Co-App Phone"
+                    onChange={(e) =>
+                      setKCoPhone(sanitizeIndianMobileInput(e.target.value))
+                    }
+                    placeholder="Co-App 10-digit Phone"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
+                    maxLength={10}
                     value={kCoPan}
-                    onChange={(e) => setKCoPan(e.target.value)}
+                    onChange={(e) => setKCoPan(e.target.value.toUpperCase())}
                     placeholder="Co-App PAN"
                     className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm uppercase"
                   />

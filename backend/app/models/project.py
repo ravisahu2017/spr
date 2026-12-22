@@ -1,6 +1,7 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.validators import validate_optional_min_text, validate_required_text
 from app.db.models.building_floor import FloorType
 from app.db.models.project import ProjectStatus
 
@@ -14,6 +15,11 @@ class BuildingFloorCreateRequest(BaseModel):
     sort_order: int = Field(ge=-10, le=200)
     total_units_planned: int = Field(default=0, ge=0, le=100)
     notes: str | None = Field(default=None, max_length=255)
+
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str) -> str:
+        return validate_required_text(value, "Floor name", min_len=2)
 
 
 class BuildingFloorUpdateRequest(BaseModel):
@@ -58,6 +64,21 @@ class ProjectCreateRequest(BaseModel):
     include_ground_shops: bool = True
     default_units_per_floor: int = Field(default=4, ge=0, le=50)
 
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str) -> str:
+        return validate_required_text(value, "Project name", min_len=2)
+
+    @field_validator("code")
+    @classmethod
+    def _validate_code(cls, value: str) -> str:
+        return validate_required_text(value, "Project code", min_len=2)
+
+    @field_validator("plot_address")
+    @classmethod
+    def _validate_address(cls, value: str) -> str:
+        return validate_required_text(value, "Plot address", min_len=2)
+
 
 class ProjectUpdateRequest(BaseModel):
     """Payload to update project metadata."""
@@ -70,6 +91,16 @@ class ProjectUpdateRequest(BaseModel):
     target_completion_date: date | None = None
     status: ProjectStatus | None = None
     description: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str | None) -> str | None:
+        return validate_optional_min_text(value, "Project name", min_len=2)
+
+    @field_validator("plot_address")
+    @classmethod
+    def _validate_address(cls, value: str | None) -> str | None:
+        return validate_optional_min_text(value, "Plot address", min_len=2)
 
 
 class ProjectSummaryResponse(BaseModel):
