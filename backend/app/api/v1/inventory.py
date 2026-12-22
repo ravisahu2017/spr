@@ -7,6 +7,8 @@ from app.db.session import get_db
 from app.models.inventory import (
     BOQBudgetUpsertRequest,
     GoodsReceiptNoteResponse,
+    GRNApproveAndRaiseBillRequest,
+    GRNApproveAndRaiseBillResponse,
     GRNVerifyRequest,
     MaterialConsumptionCreateRequest,
     MaterialConsumptionResponse,
@@ -170,6 +172,23 @@ def verify_grn(
     """Verify or flag a gate receipt note (Owner / Accounts & Sales)."""
     grn = InventoryService(db).verify_grn(grn_id, payload, current_user)
     return to_grn_response(grn)
+
+
+@router.post(
+    "/grns/{grn_id}/approve-and-raise-bill",
+    response_model=GRNApproveAndRaiseBillResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def approve_grn_and_raise_bill(
+    grn_id: int,
+    payload: GRNApproveAndRaiseBillRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> GRNApproveAndRaiseBillResponse:
+    """Atomically verify a PO-linked GRN and create its 3-way matched Supplier Bill (Owner only)."""
+    return InventoryService(db).approve_grn_and_raise_bill(
+        grn_id, payload, current_user
+    )
 
 
 @router.get("/grns/{grn_id}/photo")

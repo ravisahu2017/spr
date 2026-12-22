@@ -1,5 +1,7 @@
 import {
   GoodsReceiptNoteItem,
+  GRNApproveAndRaiseBillPayload,
+  GRNApproveAndRaiseBillResult,
   GRNVerificationStatus,
   MaterialConsumptionItem,
   MaterialCreatePayload,
@@ -135,6 +137,16 @@ export async function verifyGrn(
   return backendApi.post<GoodsReceiptNoteItem>(
     `/api/v1/inventory/grns/${grnId}/verify`,
     { verification_status, notes }
+  );
+}
+
+export async function approveGrnAndRaiseBill(
+  grnId: number,
+  payload: GRNApproveAndRaiseBillPayload
+): Promise<GRNApproveAndRaiseBillResult> {
+  return backendApi.post<GRNApproveAndRaiseBillResult>(
+    `/api/v1/inventory/grns/${grnId}/approve-and-raise-bill`,
+    payload
   );
 }
 

@@ -161,6 +161,41 @@ class GRNVerifyRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=1000)
 
 
+class GRNApproveAndRaiseBillRequest(BaseModel):
+    """Owner-only atomic request to verify a PO-linked GRN and raise a 3-way matched Supplier Bill."""
+
+    vendor_invoice_number: str = Field(min_length=2, max_length=60)
+    bill_date: date
+    due_date: date | None = None
+    base_amount: float = Field(gt=0)
+    gst_amount: float = Field(default=0.0, ge=0)
+    tds_deducted: float = Field(default=0.0, ge=0)
+    debit_note_amount: float = Field(default=0.0, ge=0)
+    advance_adjusted: float = Field(default=0.0, ge=0)
+    approve_bill_immediately: bool = True
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def _validate_invoice_number(self) -> "GRNApproveAndRaiseBillRequest":
+        cleaned = self.vendor_invoice_number.strip()
+        if len(cleaned) < 2:
+            raise ValueError(
+                "Supplier invoice / challan number must be at least 2 characters."
+            )
+        self.vendor_invoice_number = cleaned
+        return self
+
+
+class GRNApproveAndRaiseBillResponse(BaseModel):
+    """Result of atomic Owner GRN verification + 3-way matched Supplier Bill creation."""
+
+    grn: GoodsReceiptNoteResponse
+    bill_id: int
+    bill_number: str
+    bill_status: str
+    net_payable: float
+
+
 class MaterialConsumptionCreateRequest(BaseModel):
     """Daily on-site material usage entry logged by Site Engineer."""
 

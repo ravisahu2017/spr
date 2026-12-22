@@ -183,3 +183,22 @@ This document tracks completed milestones and delivered business capabilities fo
 ### `[T5.10]` Plain-English Help Tooltips on All 20 Summary Number Tiles (`2026-12-21 11:34 IST`)
 - Added a hover/tap `?` help icon to every single summary metric card across **Owner Home**, **Site Material & Stock**, **Contractors**, **Material Suppliers**, and **Buyer Payments** (20 tiles in total).
 - Each tooltip explains in simple, everyday English exactly what the number includes and how it is calculated (such as **Average Site Work Done**, **Money Spent vs. Budget**, **Unpaid Bills**, **Approved Gate Stock**, **Security Hold**, and **Balance Left**) on both desktop and mobile screens.
+
+### `[T5.9]` Quick "Edit List" Shortcuts to Settings for Owner (`2026-12-22 11:52 IST`)
+- Added clean Owner-only **Edit list** links directly next to every configurable dropdown and stage list across the portal (**Materials**, **Work Stages**, **Contractor Work Types**, **Payment Modes**, **Flat/Shop Types**, **Facings**, **Token Hold Hours**, and **GST Rates**), jumping straight to the exact tab inside **Settings & Lists**.
+
+### `[T5.11]` Cleaner Contractor & Supplier Lists (Hide Deactivated by Default) (`2026-12-22 11:52 IST`)
+- Deactivated contractors and material suppliers are now hidden from the active **Contractor List** and **Supplier List** by default so daily views stay uncluttered, with a compact **`Show deactivated (N)` / `Hide deactivated`** button in the header whenever you need to view or reactivate older records.
+
+### `[T5.12]` Strict Mobile Number, PAN, GSTIN & ID Validation (`2026-12-22 11:52 IST`)
+- Added automatic format checks across all staff, contractor, supplier, buyer, and messaging forms so invalid 10-digit Indian mobile numbers, email addresses, PAN, GSTIN, Bank IFSC codes, Aadhaar last-4 digits, or blank required names are caught immediately with clear messages before saving.
+
+### `[T5.13]` Reference Unit Price Estimates on Materials Catalog (`2026-12-22 11:52 IST`)
+- Added an optional **Reference Unit Price (₹)** column in **Settings & Lists → Materials List** so the Owner can keep a handy lumpsum rate estimate per material (hidden from Site Engineers).
+- When setting a **Material Budget (BOQ)** or raising a **Material Order (PO)**, the saved reference price appears as a subtle 1-click hint to fill the rate faster.
+
+### `[T5.14]` Work-Order-Grouped Contractor Bills View (`2026-12-22 11:52 IST`)
+- Organized **Contractors → Work Orders & Bills** into clean collapsible **Work Order** cards so every contractor's bills, advances, approvals, and payouts sit directly inside their matching Work Order—with **Expand / Collapse All** and a 1-click **`+ Add Bill`** button on each Work Order.
+
+### `[T5.15]` One-Step Owner "Approve & Raise Bill" on Gate Entries (`2026-12-22 11:52 IST`)
+- Added an Owner-only **`Approve & Raise Bill`** button on pending PO-linked deliveries in **Site Material & Stock → Gate Received (GRN)** so the Owner can verify the truck gate slip and immediately raise (and optionally pre-approve) the 3-way matched Supplier Bill in **Material Suppliers** in a single step, pre-filled with the challan number and PO amount.

@@ -248,6 +248,27 @@ export interface GoodsReceiptNoteItem {
   notes: string | null;
 }
 
+export interface GRNApproveAndRaiseBillPayload {
+  vendor_invoice_number: string;
+  bill_date: string;
+  due_date?: string | null;
+  base_amount: number;
+  gst_amount?: number;
+  tds_deducted?: number;
+  debit_note_amount?: number;
+  advance_adjusted?: number;
+  approve_bill_immediately?: boolean;
+  notes?: string | null;
+}
+
+export interface GRNApproveAndRaiseBillResult {
+  grn: GoodsReceiptNoteItem;
+  bill_id: number;
+  bill_number: string;
+  bill_status: string;
+  net_payable: number;
+}
+
 export interface MaterialConsumptionItem {
   id: number;
   project_id: number;

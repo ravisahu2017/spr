@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
@@ -13,6 +14,7 @@ import {
   Loader2,
   Package,
   Plus,
+  Receipt,
   Search,
   Send,
   ShoppingCart,
@@ -31,6 +33,7 @@ import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import {
+  approveGrnAndRaiseBill,
   createPurchaseOrder,
   fetchProjectInventoryBoard,
   logMaterialConsumption,
@@ -41,6 +44,7 @@ import {
 import { fetchProjectDetail } from "@/controllers/projectController";
 import {
   BuildingFloor,
+  GoodsReceiptNoteItem,
   GRNVerificationStatus,
   MaterialItem,
   POStatus,
@@ -113,11 +117,27 @@ export function InventoryManagerClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
 
   const [modalMode, setModalMode] = useState<
     null | "boq" | "po" | "grn" | "consumption"
   >(null);
+  const [approveBillGrn, setApproveBillGrn] =
+    useState<GoodsReceiptNoteItem | null>(null);
+  const [abInvoiceNo, setAbInvoiceNo] = useState("");
+  const [abBillDate, setAbBillDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [abBaseAmount, setAbBaseAmount] = useState("");
+  const [abGstAmount, setAbGstAmount] = useState("0");
+  const [abTdsAmount, setAbTdsAmount] = useState("0");
+  const [abDebitAmount, setAbDebitAmount] = useState("0");
+  const [abAdvanceAmount, setAbAdvanceAmount] = useState("0");
+  const [abApproveNow, setAbApproveNow] = useState(true);
+  const [abNotes, setAbNotes] = useState("");
+  const [abPoRate, setAbPoRate] = useState<number | null>(null);
+  const [abVendorName, setAbVendorName] = useState("");
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [notifyPreset, setNotifyPreset] =
     useState<SendNotificationPreset | null>(null);
@@ -421,6 +441,7 @@ export function InventoryManagerClient({
   ) => {
     if (!board) return;
     setError(null);
+    setBannerMsg(null);
     try {
       await verifyGrn(grnId, status);
       await reloadProject(board.project_id);
@@ -428,6 +449,78 @@ export function InventoryManagerClient({
       setError(
         err instanceof ApiError ? err.message : "Unable to update GRN status."
       );
+    }
+  };
+
+  const openApproveAndRaiseBillModal = (grn: GoodsReceiptNoteItem) => {
+    if (!board) return;
+    setModalError(null);
+    setBannerMsg(null);
+    const linkedPo = board.purchase_orders.find(
+      (p) => p.id === grn.purchase_order_id
+    );
+    const matchedLine = linkedPo?.items?.find(
+      (li) => li.material_id === grn.material_id
+    );
+    const rate = matchedLine?.unit_rate ?? linkedPo?.unit_rate ?? null;
+    const prefilledBase =
+      rate !== null && rate > 0
+        ? Math.round(grn.received_quantity * rate * 100) / 100
+        : 0;
+    setAbPoRate(rate);
+    setAbVendorName(linkedPo?.vendor_name ?? "Material Supplier");
+    setAbInvoiceNo(grn.challan_number || "");
+    setAbBillDate(new Date().toISOString().slice(0, 10));
+    setAbBaseAmount(prefilledBase > 0 ? String(prefilledBase) : "");
+    setAbGstAmount("0");
+    setAbTdsAmount("0");
+    setAbDebitAmount("0");
+    setAbAdvanceAmount("0");
+    setAbApproveNow(true);
+    setAbNotes(grn.notes ?? "");
+    setApproveBillGrn(grn);
+  };
+
+  const handleApproveAndRaiseBillSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!board || !approveBillGrn) return;
+    const inv = abInvoiceNo.trim();
+    if (inv.length < 2) {
+      setModalError("Enter supplier invoice / challan number (min 2 chars).");
+      return;
+    }
+    const base = Number(abBaseAmount);
+    if (!Number.isFinite(base) || base <= 0) {
+      setModalError("Base amount must be greater than zero.");
+      return;
+    }
+    setSaving(true);
+    setModalError(null);
+    try {
+      const res = await approveGrnAndRaiseBill(approveBillGrn.id, {
+        vendor_invoice_number: inv,
+        bill_date: abBillDate,
+        base_amount: base,
+        gst_amount: Number(abGstAmount) || 0,
+        tds_deducted: Number(abTdsAmount) || 0,
+        debit_note_amount: Number(abDebitAmount) || 0,
+        advance_adjusted: Number(abAdvanceAmount) || 0,
+        approve_bill_immediately: abApproveNow,
+        notes: abNotes.trim() || null,
+      });
+      await reloadProject(board.project_id);
+      setApproveBillGrn(null);
+      setBannerMsg(
+        `Approved ${res.grn.grn_number} and raised Supplier Bill ${res.bill_number} (₹${res.net_payable.toLocaleString("en-IN")} · ${res.bill_status === "approved" ? "Approved" : "Pending Approval"}).`
+      );
+    } catch (err) {
+      setModalError(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to approve GRN and raise Supplier Bill."
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -493,6 +586,21 @@ export function InventoryManagerClient({
           )}
         </div>
       </div>
+
+      {bannerMsg && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-spr-success/40 bg-spr-success/10 p-3 text-sm text-spr-success">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{bannerMsg}</span>
+          </div>
+          <Link
+            href="/vendors"
+            className="text-xs font-semibold underline hover:opacity-80"
+          >
+            View in Material Suppliers →
+          </Link>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-sm text-spr-error">
@@ -948,16 +1056,41 @@ export function InventoryManagerClient({
                       {canManageProcurement &&
                         grn.verification_status === "pending_verification" && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleVerifyGrn(grn.id, "verified")
-                              }
-                              className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
-                            >
-                              <FileCheck2 className="h-3.5 w-3.5" />
-                              Approve
-                            </button>
+                            {userRole === "owner" && grn.purchase_order_id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openApproveAndRaiseBillModal(grn)
+                                  }
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-semibold text-spr-text-inverse shadow-xs transition hover:opacity-90"
+                                >
+                                  <Receipt className="h-3.5 w-3.5" />
+                                  Approve &amp; Raise Bill
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleVerifyGrn(grn.id, "verified")
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-xl border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs font-medium text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                                >
+                                  <FileCheck2 className="h-3.5 w-3.5 text-spr-success" />
+                                  Approve Only
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleVerifyGrn(grn.id, "verified")
+                                }
+                                className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
+                              >
+                                <FileCheck2 className="h-3.5 w-3.5" />
+                                Approve
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() =>
@@ -1691,6 +1824,238 @@ export function InventoryManagerClient({
                 </form>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Owner-Only Approve GRN & Raise Supplier Bill Modal */}
+      {approveBillGrn && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="approve-raise-bill-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-spr-inverse/60 p-0 sm:items-center sm:p-4"
+        >
+          <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-spr-border bg-spr-surface sm:max-w-lg sm:rounded-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-spr-border px-4 py-3.5 sm:px-6">
+              <div>
+                <h2
+                  id="approve-raise-bill-title"
+                  className="text-base font-semibold"
+                >
+                  Approve Gate Entry &amp; Raise Supplier Bill
+                </h2>
+                <p className="text-xs text-spr-text-muted">
+                  Verifies {approveBillGrn.grn_number} and creates a 3-way matched
+                  bill in Material Suppliers.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setApproveBillGrn(null)}
+                className="rounded-lg border border-spr-border bg-spr-subtle p-1.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6">
+              <div className="mb-3 rounded-xl border border-spr-border bg-spr-subtle p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-spr-text-primary">
+                    {abVendorName}
+                  </span>
+                  {approveBillGrn.po_number && (
+                    <span className="rounded bg-spr-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-spr-accent">
+                      {approveBillGrn.po_number}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-spr-text-secondary">
+                  {approveBillGrn.material_name} ·{" "}
+                  <strong className="font-mono text-spr-text-primary">
+                    {approveBillGrn.received_quantity}{" "}
+                    {approveBillGrn.material_unit}
+                  </strong>
+                  {abPoRate !== null && abPoRate > 0
+                    ? ` @ ₹${abPoRate.toLocaleString("en-IN")}/${approveBillGrn.material_unit}`
+                    : ""}
+                </p>
+              </div>
+
+              {modalError && (
+                <div className="mb-3 flex items-center gap-2 rounded-xl border border-spr-error/30 bg-spr-error/10 p-3 text-xs text-spr-error">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
+              <form
+                onSubmit={handleApproveAndRaiseBillSubmit}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Supplier Invoice / Challan # *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={abInvoiceNo}
+                      onChange={(e) => setAbInvoiceNo(e.target.value)}
+                      placeholder="e.g. INV-2026-014"
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Bill Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={abBillDate}
+                      onChange={(e) => setAbBillDate(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-2">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Base Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      step="0.01"
+                      value={abBaseAmount}
+                      onChange={(e) => setAbBaseAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      placeholder="Base ₹"
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      GST (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={abGstAmount}
+                      onChange={(e) => setAbGstAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 items-end gap-2">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      TDS Cut (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={abTdsAmount}
+                      onChange={(e) => setAbTdsAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Short / Damage (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={abDebitAmount}
+                      onChange={(e) => setAbDebitAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-medium text-spr-text-secondary">
+                      Minus Advance (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={abAdvanceAmount}
+                      onChange={(e) => setAbAdvanceAmount(e.target.value)}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-spr-border bg-spr-subtle px-3.5 py-2.5 text-sm">
+                  <span className="font-medium text-spr-text-secondary">
+                    Net Payable to Supplier
+                  </span>
+                  <span className="font-mono text-base font-extrabold tabular-nums text-spr-text-primary">
+                    ₹
+                    {Math.max(
+                      0,
+                      Math.round(
+                        ((Number(abBaseAmount) || 0) +
+                          (Number(abGstAmount) || 0) -
+                          (Number(abTdsAmount) || 0) -
+                          (Number(abDebitAmount) || 0) -
+                          (Number(abAdvanceAmount) || 0)) *
+                          100
+                      ) / 100
+                    ).toLocaleString("en-IN")}
+                  </span>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-xs text-spr-text-primary">
+                  <input
+                    type="checkbox"
+                    checked={abApproveNow}
+                    onChange={(e) => setAbApproveNow(e.target.checked)}
+                    className="h-4 w-4 rounded border-spr-border accent-spr-accent"
+                  />
+                  <span>
+                    Approve Supplier Bill immediately (ready for payout in
+                    Material Suppliers)
+                  </span>
+                </label>
+
+                <input
+                  type="text"
+                  value={abNotes}
+                  onChange={(e) => setAbNotes(e.target.value)}
+                  placeholder="Optional bill / verification remarks"
+                  className="h-10 w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
+                />
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-spr-success px-4 py-2.5 text-sm font-semibold text-spr-text-inverse shadow-xs transition hover:opacity-90 disabled:opacity-60"
+                >
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Receipt className="h-4 w-4" />
+                  )}
+                  Approve Gate Entry &amp; Raise Bill
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}

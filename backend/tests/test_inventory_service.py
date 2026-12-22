@@ -607,3 +607,210 @@ def test_material_reference_unit_price_crud_and_site_engineer_redaction() -> Non
         assert cleared.reference_unit_price is None
     finally:
         db.close()
+
+
+def test_owner_only_approve_grn_and_raise_bill_atomicity_and_rbac(
+    local_storage: LocalStorageService,
+) -> None:
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.db.base import Base
+    from app.db.models.project import Project, ProjectStatus
+    from app.db.models.vendor_bill import VendorBill, VendorBillStatus
+    from app.db.models.vendor_contractor import VendorContractor
+    from app.models.inventory import (
+        GRNApproveAndRaiseBillRequest,
+        PurchaseOrderItemCreateRequest,
+    )
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    db = SessionLocal()
+    try:
+        owner = User(
+            full_name="Owner Admin",
+            phone="9999000001",
+            role=UserRole.OWNER.value,
+            password_hash="scrypt$00$00",
+            assigned_project_ids=[],
+            is_active=True,
+        )
+        accounts = User(
+            full_name="Accounts User",
+            phone="9999000003",
+            role=UserRole.ACCOUNTS_SALES.value,
+            password_hash="scrypt$00$00",
+            assigned_project_ids=[],
+            is_active=True,
+        )
+        eng = User(
+            full_name="Site Engineer",
+            phone="9999000002",
+            role=UserRole.SITE_ENGINEER.value,
+            password_hash="scrypt$00$00",
+            assigned_project_ids=[],
+            is_active=True,
+        )
+        proj = Project(
+            name="SPR Atomic GRN Towers",
+            code="SPR-AG",
+            plot_address="Sector 10, Ghaziabad",
+            total_plot_area_sqft=12000.0,
+            total_floors=4,
+            status=ProjectStatus.UNDER_CONSTRUCTION.value,
+        )
+        mat = Material(
+            code="MAT-AG-CEM",
+            name="PPC Cement",
+            category="Cement",
+            unit="bags",
+            default_reorder_level=50.0,
+            is_active=True,
+        )
+        supplier = VendorContractor(
+            name="GZB Atomic Suppliers",
+            vendor_type=VendorType.MATERIAL_SUPPLIER.value,
+            phone="9811223344",
+            credit_terms_days=30,
+            is_active=True,
+        )
+        db.add_all([owner, accounts, eng, proj, mat, supplier])
+        db.commit()
+        for obj in (owner, accounts, eng, proj, mat, supplier):
+            db.refresh(obj)
+
+        service = InventoryService(db)
+        po = service.create_purchase_order(
+            proj.id,
+            PurchaseOrderCreateRequest(
+                vendor_id=supplier.id,
+                items=[
+                    PurchaseOrderItemCreateRequest(
+                        material_id=mat.id, ordered_quantity=100.0, unit_rate=390.0
+                    )
+                ],
+            ),
+            owner,
+        )
+        po_grn = service.record_grn(
+            project_id=proj.id,
+            material_id=mat.id,
+            received_quantity=100.0,
+            challan_number="CH-ATOMIC-01",
+            vehicle_number="UP14AB1234",
+            purchase_order_id=po.id,
+            notes=None,
+            filename="slip.jpg",
+            content_type="image/jpeg",
+            photo_bytes=b"img",
+            user=eng,
+            storage=local_storage,
+        )
+        non_po_grn = service.record_grn(
+            project_id=proj.id,
+            material_id=mat.id,
+            received_quantity=10.0,
+            challan_number="CH-NOPO-01",
+            vehicle_number=None,
+            purchase_order_id=None,
+            notes=None,
+            filename="slip2.jpg",
+            content_type="image/jpeg",
+            photo_bytes=b"img2",
+            user=eng,
+            storage=local_storage,
+        )
+
+        # 1. Non-Owner (Accounts & Site Engineer) blocked with 403
+        for forbidden_user in (accounts, eng):
+            with pytest.raises(HTTPException) as exc:
+                service.approve_grn_and_raise_bill(
+                    po_grn.id,
+                    GRNApproveAndRaiseBillRequest(
+                        vendor_invoice_number="INV-001",
+                        bill_date=date.today(),
+                        base_amount=39000.0,
+                    ),
+                    forbidden_user,
+                )
+            assert exc.value.status_code == 403
+
+        # 2. Non-PO GRN rejected with 400 and stays pending_verification
+        with pytest.raises(HTTPException) as nopo_exc:
+            service.approve_grn_and_raise_bill(
+                non_po_grn.id,
+                GRNApproveAndRaiseBillRequest(
+                    vendor_invoice_number="INV-NOPO",
+                    bill_date=date.today(),
+                    base_amount=3900.0,
+                ),
+                owner,
+            )
+        assert nopo_exc.value.status_code == 400
+        assert (
+            service.grns.get(non_po_grn.id).verification_status
+            == GRNVerificationStatus.PENDING_VERIFICATION.value
+        )
+
+        # 3. Net payable <= 0 fails cleanly BEFORE mutating GRN (atomicity check)
+        with pytest.raises(HTTPException) as bad_net_exc:
+            service.approve_grn_and_raise_bill(
+                po_grn.id,
+                GRNApproveAndRaiseBillRequest(
+                    vendor_invoice_number="INV-BADNET",
+                    bill_date=date.today(),
+                    base_amount=1000.0,
+                    tds_deducted=1500.0,
+                ),
+                owner,
+            )
+        assert bad_net_exc.value.status_code == 400
+        assert (
+            service.grns.get(po_grn.id).verification_status
+            == GRNVerificationStatus.PENDING_VERIFICATION.value
+        )
+        assert db.query(VendorBill).count() == 0
+
+        # 4. Owner happy path: verifies GRN + creates immediately Approved 3-way matched bill
+        res = service.approve_grn_and_raise_bill(
+            po_grn.id,
+            GRNApproveAndRaiseBillRequest(
+                vendor_invoice_number="CH-ATOMIC-01",
+                bill_date=date.today(),
+                base_amount=39000.0,
+                gst_amount=7020.0,
+                tds_deducted=390.0,
+                approve_bill_immediately=True,
+                notes="Verified and billed in one step",
+            ),
+            owner,
+        )
+        assert res.grn.verification_status == GRNVerificationStatus.VERIFIED
+        assert res.bill_status == VendorBillStatus.APPROVED.value
+        assert res.net_payable == 45630.0
+        created_bill = db.get(VendorBill, res.bill_id)
+        assert created_bill is not None
+        assert created_bill.invoiced_quantity == 100.0
+        assert len(created_bill.grn_links) == 1
+        assert created_bill.grn_links[0].grn_id == po_grn.id
+
+        # 5. Re-running on already verified GRN is blocked (400)
+        with pytest.raises(HTTPException) as dup_exc:
+            service.approve_grn_and_raise_bill(
+                po_grn.id,
+                GRNApproveAndRaiseBillRequest(
+                    vendor_invoice_number="CH-ATOMIC-01-DUP",
+                    bill_date=date.today(),
+                    base_amount=39000.0,
+                ),
+                owner,
+            )
+        assert dup_exc.value.status_code == 400
+    finally:
+        db.close()

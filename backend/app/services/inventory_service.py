@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,8 @@ from app.db.models.material_consumption import MaterialConsumption
 from app.db.models.purchase_order import POStatus, PurchaseOrder
 from app.db.models.purchase_order_item import PurchaseOrderItem
 from app.db.models.user import User, UserRole
+from app.db.models.vendor_bill import VendorBill, VendorBillStatus, VendorBillType
+from app.db.models.vendor_bill_grn import VendorBillGrn
 from app.db.models.vendor_contractor import VendorType
 from app.db.repositories.boq_budget_repository import BOQBudgetRepository
 from app.db.repositories.building_floor_repository import BuildingFloorRepository
@@ -19,11 +21,14 @@ from app.db.repositories.material_consumption_repository import MaterialConsumpt
 from app.db.repositories.material_repository import MaterialRepository
 from app.db.repositories.project_repository import ProjectRepository
 from app.db.repositories.purchase_order_repository import PurchaseOrderRepository
+from app.db.repositories.vendor_bill_repository import VendorBillRepository
 from app.db.repositories.vendor_contractor_repository import VendorContractorRepository
 from app.db.seed_data import STANDARD_MATERIALS_CATALOG
 from app.models.inventory import (
     BOQBudgetUpsertRequest,
     GoodsReceiptNoteResponse,
+    GRNApproveAndRaiseBillRequest,
+    GRNApproveAndRaiseBillResponse,
     GRNVerifyRequest,
     LiveStockItemResponse,
     MaterialConsumptionCreateRequest,
@@ -214,6 +219,7 @@ class InventoryService:
         self.grns = GoodsReceiptNoteRepository(db)
         self.consumptions = MaterialConsumptionRepository(db)
         self.vendors = VendorContractorRepository(db)
+        self.vendor_bills = VendorBillRepository(db)
 
     def ensure_default_materials(self) -> list[Material]:
         """Idempotently populate standardized construction materials catalog."""
@@ -602,6 +608,179 @@ class InventoryService:
                 user=user,
             )
         return updated
+
+    def approve_grn_and_raise_bill(
+        self,
+        grn_id: int,
+        payload: GRNApproveAndRaiseBillRequest,
+        user: User,
+    ) -> GRNApproveAndRaiseBillResponse:
+        """Atomically verify a PO-linked GRN and create its 3-way matched Supplier Bill (Owner only)."""
+        RBACService.require_roles(user, (UserRole.OWNER,))
+
+        grn = self.grns.get(grn_id)
+        if not grn:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="GRN not found."
+            )
+        if grn.verification_status != GRNVerificationStatus.PENDING_VERIFICATION.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"GRN '{grn.grn_number}' is already '{grn.verification_status}'. Only pending GRNs can be approved with a bill.",
+            )
+        if grn.purchase_order_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only PO-linked Gate Entries can raise a Supplier Bill directly. Use normal Approve for non-PO deliveries.",
+            )
+
+        project = self.projects.get(grn.project_id)
+        if not project:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
+            )
+
+        po = self.pos.get_with_relations(grn.purchase_order_id)
+        if not po or po.project_id != grn.project_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Linked Purchase Order not found for this project.",
+            )
+        if po.status == POStatus.CANCELLED.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Purchase Order '{po.po_number}' is cancelled.",
+            )
+        if po.vendor_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Purchase Order must be linked to a registered Material Supplier before billing.",
+            )
+        vendor = po.vendor or self.vendors.get(po.vendor_id)
+        if not vendor:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Linked Material Supplier not found.",
+            )
+
+        already_billed = self.vendor_bills.sum_billed_qty_for_grn(grn.id)
+        remaining_qty = round(grn.received_quantity - already_billed, 4)
+        if remaining_qty <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"GRN '{grn.grn_number}' has already been fully billed.",
+            )
+
+        net_payable = round(
+            payload.base_amount
+            + payload.gst_amount
+            - payload.tds_deducted
+            - payload.debit_note_amount
+            - payload.advance_adjusted,
+            2,
+        )
+        if net_payable <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Net payable must be greater than zero after TDS, debit note, and advance adjustments.",
+            )
+
+        now = datetime.now(timezone.utc)
+        due_date = payload.due_date or (
+            payload.bill_date + timedelta(days=vendor.credit_terms_days)
+        )
+        seq = self.vendor_bills.count_for_project(grn.project_id) + 1
+        bill_number = f"VBILL-{project.code}-{seq:04d}"
+        bill_status = (
+            VendorBillStatus.APPROVED.value
+            if payload.approve_bill_immediately
+            else VendorBillStatus.PENDING_APPROVAL.value
+        )
+
+        try:
+            # 1. Verify GRN inside the same transaction (no intermediate commit)
+            grn.verification_status = GRNVerificationStatus.VERIFIED.value
+            grn.verified_by_user_id = user.id
+            grn.verified_at = now
+            if payload.notes is not None and payload.notes.strip():
+                grn.notes = payload.notes.strip()
+            self.db.flush()
+
+            # 2. Refresh PO status inside the same transaction
+            items = _po_effective_items(po)
+            if len(items) > 1:
+                rec_by_mat = self.grns.sum_by_material_for_po(po.id)
+                if not isinstance(rec_by_mat, dict):
+                    rec_by_mat = {}
+                any_received = any(
+                    rec_by_mat.get(mat_id, 0.0) > 0 for _, mat_id, *_ in items
+                )
+                all_fulfilled = all(
+                    rec_by_mat.get(mat_id, 0.0) >= qty
+                    for _, mat_id, qty, *_ in items
+                )
+                if not any_received:
+                    po.status = POStatus.ORDERED.value
+                elif all_fulfilled:
+                    po.status = POStatus.RECEIVED.value
+                else:
+                    po.status = POStatus.PARTIALLY_RECEIVED.value
+            else:
+                total_received = self.grns.sum_for_po(po.id)
+                if total_received <= 0:
+                    po.status = POStatus.ORDERED.value
+                elif total_received >= po.ordered_quantity:
+                    po.status = POStatus.RECEIVED.value
+                else:
+                    po.status = POStatus.PARTIALLY_RECEIVED.value
+
+            # 3. Create 3-way matched Supplier Bill + GRN link inside the same transaction
+            bill = VendorBill(
+                bill_number=bill_number,
+                project_id=grn.project_id,
+                vendor_id=vendor.id,
+                purchase_order_id=po.id,
+                bill_type=VendorBillType.INVOICE.value,
+                vendor_invoice_number=payload.vendor_invoice_number,
+                bill_date=payload.bill_date,
+                due_date=due_date,
+                invoiced_quantity=remaining_qty,
+                base_amount=payload.base_amount,
+                gst_amount=payload.gst_amount,
+                tds_deducted=payload.tds_deducted,
+                debit_note_amount=payload.debit_note_amount,
+                advance_adjusted=payload.advance_adjusted,
+                net_payable=net_payable,
+                status=bill_status,
+                created_by_user_id=user.id,
+                approved_by_user_id=user.id if payload.approve_bill_immediately else None,
+                approved_at=now if payload.approve_bill_immediately else None,
+                notes=payload.notes.strip() if payload.notes and payload.notes.strip() else None,
+            )
+            self.db.add(bill)
+            self.db.flush()
+
+            self.db.add(
+                VendorBillGrn(
+                    vendor_bill_id=bill.id,
+                    grn_id=grn.id,
+                    billed_quantity=remaining_qty,
+                )
+            )
+            self.db.commit()
+            self.db.refresh(grn)
+            self.db.refresh(bill)
+        except Exception:
+            self.db.rollback()
+            raise
+
+        return GRNApproveAndRaiseBillResponse(
+            grn=to_grn_response(grn),
+            bill_id=bill.id,
+            bill_number=bill.bill_number,
+            bill_status=bill.status,
+            net_payable=bill.net_payable,
+        )
 
     def get_grn_photo_bytes(
         self, grn_id: int, user: User, storage: StorageService
