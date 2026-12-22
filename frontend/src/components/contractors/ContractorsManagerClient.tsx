@@ -6,6 +6,8 @@ import {
   Banknote,
   Briefcase,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   ClipboardList,
   Edit3,
   Eye,
@@ -160,6 +162,9 @@ export function ContractorsManagerClient({
     useState<ProjectMilestone[]>(initialMilestones);
   const [activeTab, setActiveTab] = useState<ContractorTab>("ledger");
   const [showDeactivated, setShowDeactivated] = useState(false);
+  const [collapsedWoIds, setCollapsedWoIds] = useState<Record<number, boolean>>(
+    {}
+  );
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -734,151 +739,287 @@ export function ContractorsManagerClient({
           )}
         </section>
       ) : activeTab === "bills" ? (
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-            <h2 className="mb-4 text-base font-semibold">
-              Milestone-Linked Bills & Advances
-            </h2>
-            {board.bills.length === 0 ? (
-              <p className="py-4 text-sm text-spr-text-muted">
-                No contractor bills drafted yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {board.bills.map((bill) => {
-                  const badge = BILL_STATUS_BADGE[bill.status];
-                  return (
-                    <div
-                      key={bill.id}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-spr-border bg-spr-subtle p-4"
+        (() => {
+          const billsByWo = new Map<number, ContractorBill[]>();
+          const workOrderIds = new Set(board.work_orders.map((wo) => wo.id));
+          const unlinkedBills: ContractorBill[] = [];
+          for (const bill of board.bills) {
+            if (workOrderIds.has(bill.work_order_id)) {
+              const list = billsByWo.get(bill.work_order_id) ?? [];
+              list.push(bill);
+              billsByWo.set(bill.work_order_id, list);
+            } else {
+              unlinkedBills.push(bill);
+            }
+          }
+
+          const allCollapsed =
+            board.work_orders.length > 0 &&
+            board.work_orders.every((wo) => Boolean(collapsedWoIds[wo.id]));
+
+          const toggleWorkOrder = (woId: number) => {
+            setCollapsedWoIds((prev) => ({ ...prev, [woId]: !prev[woId] }));
+          };
+
+          const toggleAllWorkOrders = () => {
+            if (allCollapsed) {
+              setCollapsedWoIds({});
+              return;
+            }
+            const next: Record<number, boolean> = {};
+            for (const wo of board.work_orders) {
+              next[wo.id] = true;
+            }
+            setCollapsedWoIds(next);
+          };
+
+          const renderBillCard = (bill: ContractorBill) => {
+            const badge = BILL_STATUS_BADGE[bill.status];
+            return (
+              <div
+                key={bill.id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-spr-border bg-spr-subtle p-3.5"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-semibold">
+                      {bill.bill_number}
+                    </span>
+                    <span className="rounded bg-spr-surface px-2 py-0.5 text-[11px] font-medium text-spr-text-secondary">
+                      {BILL_TYPE_LABELS[bill.bill_type]}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
                     >
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold">
-                            {bill.bill_number}
-                          </span>
-                          <span className="rounded bg-spr-surface px-2 py-0.5 text-[11px] font-medium text-spr-text-secondary">
-                            {BILL_TYPE_LABELS[bill.bill_type]}
-                          </span>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
-                          >
-                            {badge.label}
-                          </span>
-                        </div>
+                      {badge.label}
+                    </span>
+                    <span className="font-mono text-[11px] text-spr-text-muted">
+                      {bill.bill_date}
+                    </span>
+                  </div>
 
-                        <p className="text-sm font-semibold">
-                          {bill.vendor_name} · {bill.work_order_number}
-                        </p>
-
-                        {bill.milestone_label && (
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
-                                bill.milestone_gate_passed
-                                  ? "bg-spr-success/15 text-spr-success"
-                                  : "bg-spr-warning/15 text-spr-warning"
-                              }`}
-                            >
-                              {bill.milestone_gate_passed ? (
-                                <ShieldCheck className="h-3.5 w-3.5" />
-                              ) : (
-                                <Lock className="h-3.5 w-3.5" />
-                              )}
-                              {bill.milestone_label} (
-                              {bill.milestone_completion_percentage ?? 0}%
-                              {bill.milestone_is_verified
-                                ? " · Verified"
-                                : " · Unverified"}
-                              )
-                            </span>
-                          </div>
+                  {bill.milestone_label && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
+                          bill.milestone_gate_passed
+                            ? "bg-spr-success/15 text-spr-success"
+                            : "bg-spr-warning/15 text-spr-warning"
+                        }`}
+                      >
+                        {bill.milestone_gate_passed ? (
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5" />
                         )}
-
-                        <p className="text-xs text-spr-text-muted">
-                          Gross {formatInr(bill.gross_amount)} · Retention{" "}
-                          {formatInr(bill.retention_held)} · Adv Adj{" "}
-                          {formatInr(bill.advance_adjusted)} ·{" "}
-                          <span className="font-semibold text-spr-text-primary">
-                            Net {formatInr(bill.net_payable)}
-                          </span>{" "}
-                          (Bal: {formatInr(bill.balance_remaining)})
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {canApproveBills && bill.status === "pending_approval" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleApproveBill(bill.id)}
-                              className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Approve
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleRejectBill(bill.id)}
-                              className="rounded-xl border border-spr-error/40 bg-spr-error/10 px-3 py-1.5 text-xs font-medium text-spr-error"
-                            >
-                              Reject
-                            </button>
-                          </>
-                        )}
-
-                        {(bill.status === "approved" ||
-                          bill.status === "partially_paid") &&
-                          bill.balance_remaining > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => openPaymentModal(bill)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-1.5 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
-                            >
-                              <Banknote className="h-3.5 w-3.5" />
-                              Pay Contractor
-                            </button>
-                          )}
-                      </div>
+                        {bill.milestone_label} (
+                        {bill.milestone_completion_percentage ?? 0}%
+                        {bill.milestone_is_verified
+                          ? " · Verified"
+                          : " · Unverified"}
+                        )
+                      </span>
                     </div>
-                  );
-                })}
+                  )}
+
+                  <p className="text-xs text-spr-text-muted">
+                    Gross {formatInr(bill.gross_amount)} · Retention{" "}
+                    {formatInr(bill.retention_held)} · Adv Adj{" "}
+                    {formatInr(bill.advance_adjusted)} ·{" "}
+                    <span className="font-semibold text-spr-text-primary">
+                      Net {formatInr(bill.net_payable)}
+                    </span>{" "}
+                    (Bal: {formatInr(bill.balance_remaining)})
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {canApproveBills && bill.status === "pending_approval" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleApproveBill(bill.id)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-spr-success px-3 py-1.5 text-xs font-medium text-spr-text-inverse"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleRejectBill(bill.id)}
+                        className="rounded-xl border border-spr-error/40 bg-spr-error/10 px-3 py-1.5 text-xs font-medium text-spr-error"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+
+                  {(bill.status === "approved" ||
+                    bill.status === "partially_paid") &&
+                    bill.balance_remaining > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openPaymentModal(bill)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-spr-accent px-3.5 py-1.5 text-xs font-medium text-spr-text-inverse hover:bg-spr-accent-hover"
+                      >
+                        <Banknote className="h-3.5 w-3.5" />
+                        Pay Contractor
+                      </button>
+                    )}
+                </div>
               </div>
-            )}
-          </section>
+            );
+          };
 
-          <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-            <h2 className="mb-4 text-base font-semibold">Work Orders</h2>
-            {board.work_orders.length === 0 ? (
-              <p className="text-sm text-spr-text-muted">No work orders yet.</p>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {board.work_orders.map((wo) => (
-                  <div
-                    key={wo.id}
-                    className="rounded-xl border border-spr-border bg-spr-subtle p-4 text-sm"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold">
-                        {wo.work_order_number}
-                      </span>
-                      <span className="rounded-full bg-spr-surface px-2.5 py-0.5 text-[11px] font-medium">
-                        Retention {wo.retention_percentage}%
-                      </span>
-                    </div>
-                    <p className="mt-1 font-semibold">{wo.vendor_name}</p>
-                    <p className="mt-1 text-xs text-spr-text-secondary">
-                      {wo.scope_description}
-                    </p>
-                    <p className="mt-2 font-mono text-xs font-semibold text-spr-accent">
-                      Contract: {formatInr(wo.contract_amount)}
+          return (
+            <div className="space-y-4">
+              <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold">
+                      Work Orders &amp; Milestone-Linked Bills
+                    </h2>
+                    <p className="text-xs text-spr-text-secondary">
+                      Each Work Order expands to show all its milestone bills and
+                      advances.
                     </p>
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+                  {board.work_orders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={toggleAllWorkOrders}
+                      className="rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                    >
+                      {allCollapsed ? "Expand All" : "Collapse All"}
+                    </button>
+                  )}
+                </div>
+
+                {board.work_orders.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-spr-text-muted">
+                    No work orders yet. Click &ldquo;Give Work Order&rdquo; to
+                    assign a contractor.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {board.work_orders.map((wo) => {
+                      const woBills = billsByWo.get(wo.id) ?? [];
+                      const isExpanded = !collapsedWoIds[wo.id];
+                      const pendingCount = woBills.filter(
+                        (b) => b.status === "pending_approval"
+                      ).length;
+                      const netBilled = woBills
+                        .filter((b) => b.status !== "rejected")
+                        .reduce((sum, b) => sum + b.net_payable, 0);
+                      const unpaidBalance = woBills
+                        .filter((b) => b.status !== "rejected")
+                        .reduce((sum, b) => sum + b.balance_remaining, 0);
+
+                      return (
+                        <article
+                          key={wo.id}
+                          className="overflow-hidden rounded-xl border border-spr-border bg-spr-surface"
+                        >
+                          <div className="flex flex-col gap-3 bg-spr-subtle/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() => toggleWorkOrder(wo.id)}
+                              className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                            >
+                              <span className="mt-0.5 shrink-0 rounded-md border border-spr-border bg-spr-surface p-1 text-spr-text-secondary">
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5" />
+                                )}
+                              </span>
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono text-xs font-bold text-spr-text-primary">
+                                    {wo.work_order_number}
+                                  </span>
+                                  <span className="text-sm font-semibold text-spr-text-primary">
+                                    {wo.vendor_name}
+                                  </span>
+                                  <span className="rounded-full border border-spr-border bg-spr-surface px-2 py-0.5 text-[11px] font-medium text-spr-text-secondary">
+                                    Retention {wo.retention_percentage}%
+                                  </span>
+                                  <span className="rounded-full bg-spr-surface px-2 py-0.5 text-[11px] font-medium text-spr-text-secondary">
+                                    {woBills.length}{" "}
+                                    {woBills.length === 1 ? "bill" : "bills"}
+                                  </span>
+                                  {pendingCount > 0 && (
+                                    <span className="rounded-full bg-spr-warning/15 px-2 py-0.5 text-[11px] font-medium text-spr-warning">
+                                      {pendingCount} pending
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-spr-text-secondary">
+                                  {wo.scope_description}
+                                </p>
+                              </div>
+                            </button>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                              <div className="text-left text-xs tabular-nums sm:text-right">
+                                <p className="font-mono font-semibold text-spr-accent">
+                                  Contract: {formatInr(wo.contract_amount)}
+                                </p>
+                                <p className="text-[11px] text-spr-text-muted">
+                                  Net Billed {formatInr(netBilled)} · Bal{" "}
+                                  {formatInr(unpaidBalance)}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError(null);
+                                  setBWoId(String(wo.id));
+                                  setModalMode("bill");
+                                }}
+                                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs font-semibold text-spr-text-primary hover:bg-spr-elevated"
+                              >
+                                <Plus className="h-3.5 w-3.5 text-spr-accent" />
+                                Add Bill
+                              </button>
+                            </div>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="border-t border-spr-border bg-spr-surface p-3.5">
+                              {woBills.length === 0 ? (
+                                <p className="py-2 text-center text-xs text-spr-text-muted">
+                                  No bills or advances raised under{" "}
+                                  {wo.work_order_number} yet.
+                                </p>
+                              ) : (
+                                <div className="space-y-2.5">
+                                  {woBills.map((bill) => renderBillCard(bill))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {unlinkedBills.length > 0 && (
+                <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+                  <h3 className="mb-3 text-sm font-semibold">
+                    Other Contractor Bills
+                  </h3>
+                  <div className="space-y-2.5">
+                    {unlinkedBills.map((bill) => renderBillCard(bill))}
+                  </div>
+                </section>
+              )}
+            </div>
+          );
+        })()
       ) : activeTab === "payments" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <h2 className="mb-4 text-base font-semibold">Payments Done</h2>
