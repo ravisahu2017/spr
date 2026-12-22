@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   Building2,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   FolderKanban,
@@ -50,6 +51,12 @@ const PORTFOLIO_NAV_ITEMS: NavItem[] = [
     href: "/projects",
     icon: FolderKanban,
     roles: ["owner", "project_owner", "site_engineer", "accounts_sales"],
+  },
+  {
+    label: "Payment Approvals",
+    href: "/approvals",
+    icon: ClipboardCheck,
+    roles: ["owner", "project_owner"],
   },
 ];
 

@@ -1411,3 +1411,84 @@ export interface NotificationHubBoard {
   logs: NotificationLogItem[];
   rules: NotificationRuleItem[];
 }
+
+export type ApprovalBillKind = "contractor" | "vendor";
+
+export interface ApprovalProjectSummary {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface ApprovalBillItem {
+  key: string;
+  bill_kind: ApprovalBillKind;
+  bill_id: number;
+  bill_number: string;
+  project_id: number;
+  project_code: string;
+  project_name: string;
+  vendor_id: number;
+  vendor_name: string;
+  reference_label: string;
+  bill_type: string;
+  bill_date: string;
+  due_date: string | null;
+  gross_amount: number;
+  deductions_amount: number;
+  net_payable: number;
+  amount_paid: number;
+  balance_remaining: number;
+  status: string;
+  is_overdue: boolean;
+  gate_passed: boolean;
+  gate_summary: string | null;
+  notes: string | null;
+}
+
+export interface ApprovalQueueBoard {
+  accessible_projects: ApprovalProjectSummary[];
+  selected_project_ids: number[];
+  pending_count: number;
+  pending_amount: number;
+  pending_contractor_count: number;
+  pending_vendor_count: number;
+  ready_to_pay_count: number;
+  ready_to_pay_amount: number;
+  overdue_count: number;
+  overdue_amount: number;
+  items: ApprovalBillItem[];
+}
+
+export interface BatchApproveResult {
+  approved_count: number;
+  approved_keys: string[];
+  blocked: {
+    bill_kind: ApprovalBillKind;
+    bill_id: number;
+    bill_number: string;
+    detail: string;
+  }[];
+}
+
+export interface BatchPayPayload {
+  bill_kind: ApprovalBillKind;
+  vendor_id: number;
+  bill_ids: number[];
+  payment_date: string;
+  payment_mode: string;
+  reference_number?: string | null;
+  total_amount?: number | null;
+  notes?: string | null;
+}
+
+export interface BatchPayResult {
+  bill_kind: ApprovalBillKind;
+  vendor_id: number;
+  vendor_name: string;
+  payment_mode: string;
+  reference_number: string | null;
+  total_paid: number;
+  bills_paid_count: number;
+  payment_numbers: string[];
+}

@@ -670,6 +670,22 @@ DEFAULT_FAQ_ITEMS: list[dict[str, object]] = [
         "sort_order": 20,
     },
     {
+        "module": "contractors",
+        "question": "How do the Owner and Project Owner approve or pay multiple bills together across projects?",
+        "answer_summary": "Use Payment Approvals (/approvals) to see pending Contractor and Material Supplier bills across projects in one place, batch approve multiple bills at once, and issue a single cheque or UTR for multiple outstandings of the same vendor or contractor.",
+        "steps": [
+            "Open Payment Approvals from the left sidebar (visible only to Owner / Super Admin and Project Owner).",
+            "Use the Project Selector chips to pick one project, multiple projects, or All My Projects.",
+            "In Pending Approval, tick multiple Contractor or Supplier bills and click Approve Selected.",
+            "In Ready to Pay, tick multiple due bills for the same Contractor or Supplier and click Create Consolidated Cheque / Payout to pay them together with one Cheque # or UTR.",
+        ],
+        "target_roles": [OWNER, PROJECT_OWNER],
+        "action_label": "Go to Payment Approvals",
+        "action_route": "/approvals",
+        "keywords": "payment approvals batch approve cheque consolidated vendor contractor project owner",
+        "sort_order": 21,
+    },
+    {
         "module": "account",
         "question": "How do I send WhatsApp or SMS messages to staff, suppliers, or buyers?",
         "answer_summary": "Team & supplier messages support Company WhatsApp (+ SMS fallback), Your Own WhatsApp, and Direct SMS. Buyer messages always go via Company WhatsApp (+ SMS fallback) or Direct SMS.",

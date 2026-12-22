@@ -185,7 +185,7 @@ def approve_grn_and_raise_bill(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> GRNApproveAndRaiseBillResponse:
-    """Atomically verify a PO-linked GRN and create its 3-way matched Supplier Bill (Owner only)."""
+    """Atomically verify a PO-linked GRN and create its 3-way matched Supplier Bill."""
     return InventoryService(db).approve_grn_and_raise_bill(
         grn_id, payload, current_user
     )

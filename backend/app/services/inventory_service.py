@@ -615,14 +615,17 @@ class InventoryService:
         payload: GRNApproveAndRaiseBillRequest,
         user: User,
     ) -> GRNApproveAndRaiseBillResponse:
-        """Atomically verify a PO-linked GRN and create its 3-way matched Supplier Bill (Owner only)."""
-        RBACService.require_roles(user, (UserRole.OWNER,))
+        """Atomically verify a PO-linked GRN and create its 3-way matched Supplier Bill."""
+        RBACService.require_roles(
+            user, (UserRole.OWNER, UserRole.PROJECT_OWNER, UserRole.ACCOUNTS_SALES)
+        )
 
         grn = self.grns.get(grn_id)
         if not grn:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="GRN not found."
             )
+        ProjectService._ensure_project_access(user, grn.project_id)
         if grn.verification_status != GRNVerificationStatus.PENDING_VERIFICATION.value:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -685,6 +688,12 @@ class InventoryService:
                 detail="Net payable must be greater than zero after TDS, debit note, and advance adjustments.",
             )
 
+        can_approve_bill = UserRole(user.role) in {
+            UserRole.OWNER,
+            UserRole.PROJECT_OWNER,
+        }
+        approve_now = bool(payload.approve_bill_immediately) and can_approve_bill
+
         now = datetime.now(timezone.utc)
         due_date = payload.due_date or (
             payload.bill_date + timedelta(days=vendor.credit_terms_days)
@@ -693,7 +702,7 @@ class InventoryService:
         bill_number = f"VBILL-{project.code}-{seq:04d}"
         bill_status = (
             VendorBillStatus.APPROVED.value
-            if payload.approve_bill_immediately
+            if approve_now
             else VendorBillStatus.PENDING_APPROVAL.value
         )
 
@@ -753,8 +762,8 @@ class InventoryService:
                 net_payable=net_payable,
                 status=bill_status,
                 created_by_user_id=user.id,
-                approved_by_user_id=user.id if payload.approve_bill_immediately else None,
-                approved_at=now if payload.approve_bill_immediately else None,
+                approved_by_user_id=user.id if approve_now else None,
+                approved_at=now if approve_now else None,
                 notes=payload.notes.strip() if payload.notes and payload.notes.strip() else None,
             )
             self.db.add(bill)

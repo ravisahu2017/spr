@@ -727,19 +727,70 @@ def test_owner_only_approve_grn_and_raise_bill_atomicity_and_rbac(
             storage=local_storage,
         )
 
-        # 1. Non-Owner (Accounts & Site Engineer) blocked with 403
-        for forbidden_user in (accounts, eng):
-            with pytest.raises(HTTPException) as exc:
-                service.approve_grn_and_raise_bill(
-                    po_grn.id,
-                    GRNApproveAndRaiseBillRequest(
-                        vendor_invoice_number="INV-001",
-                        bill_date=date.today(),
-                        base_amount=39000.0,
-                    ),
-                    forbidden_user,
-                )
-            assert exc.value.status_code == 403
+        # 1. Site Engineer blocked with 403
+        with pytest.raises(HTTPException) as exc:
+            service.approve_grn_and_raise_bill(
+                po_grn.id,
+                GRNApproveAndRaiseBillRequest(
+                    vendor_invoice_number="INV-001",
+                    bill_date=date.today(),
+                    base_amount=39000.0,
+                ),
+                eng,
+            )
+        assert exc.value.status_code == 403
+
+        # 1b. Unassigned Project Owner blocked with 403
+        unassigned_po_user = User(
+            id=999,
+            full_name="Other Project Owner",
+            phone="9999000099",
+            role=UserRole.PROJECT_OWNER.value,
+            password_hash="scrypt$00$00",
+            assigned_project_ids=[9999],
+            is_active=True,
+        )
+        with pytest.raises(HTTPException) as po_exc:
+            service.approve_grn_and_raise_bill(
+                po_grn.id,
+                GRNApproveAndRaiseBillRequest(
+                    vendor_invoice_number="INV-002",
+                    bill_date=date.today(),
+                    base_amount=39000.0,
+                ),
+                unassigned_po_user,
+            )
+        assert po_exc.value.status_code == 403
+
+        # 1c. Accounts & Sales CAN approve GRN & raise bill, but approve_bill_immediately is forced False -> pending_approval
+        acct_grn = service.record_grn(
+            project_id=proj.id,
+            material_id=mat.id,
+            received_quantity=20.0,
+            challan_number="CH-ACCT-01",
+            vehicle_number=None,
+            purchase_order_id=po.id,
+            notes=None,
+            filename="slip3.jpg",
+            content_type="image/jpeg",
+            photo_bytes=b"img3",
+            user=eng,
+            storage=local_storage,
+        )
+        acct_res = service.approve_grn_and_raise_bill(
+            acct_grn.id,
+            GRNApproveAndRaiseBillRequest(
+                vendor_invoice_number="CH-ACCT-01",
+                bill_date=date.today(),
+                base_amount=7800.0,
+                approve_bill_immediately=True,
+            ),
+            accounts,
+        )
+        assert acct_res.grn.verification_status == GRNVerificationStatus.VERIFIED
+        assert acct_res.bill_status == VendorBillStatus.PENDING_APPROVAL.value
+        acct_bill = db.get(VendorBill, acct_res.bill_id)
+        assert acct_bill is not None and acct_bill.approved_by_user_id is None
 
         # 2. Non-PO GRN rejected with 400 and stays pending_verification
         with pytest.raises(HTTPException) as nopo_exc:
@@ -775,7 +826,7 @@ def test_owner_only_approve_grn_and_raise_bill_atomicity_and_rbac(
             service.grns.get(po_grn.id).verification_status
             == GRNVerificationStatus.PENDING_VERIFICATION.value
         )
-        assert db.query(VendorBill).count() == 0
+        assert db.query(VendorBill).count() == 1
 
         # 4. Owner happy path: verifies GRN + creates immediately Approved 3-way matched bill
         res = service.approve_grn_and_raise_bill(

@@ -202,3 +202,7 @@ This document tracks completed milestones and delivered business capabilities fo
 
 ### `[T5.15]` One-Step Owner "Approve & Raise Bill" on Gate Entries (`2026-12-22 11:52 IST`)
 - Added an Owner-only **`Approve & Raise Bill`** button on pending PO-linked deliveries in **Site Material & Stock → Gate Received (GRN)** so the Owner can verify the truck gate slip and immediately raise (and optionally pre-approve) the 3-way matched Supplier Bill in **Material Suppliers** in a single step, pre-filled with the challan number and PO amount.
+
+### `[T5.17]` Accounts & Sales "Approve & Raise Bill" on Gate Entries (`2026-12-22 12:33 IST`)
+- Enabled the one-step **`Approve & Raise Bill`** workflow on pending PO-linked deliveries in **Site Material & Stock → Gate Received (GRN)** for **Accounts & Sales** and **Project Owners** (on assigned projects).
+- When raised by **Accounts & Sales**, the Supplier Bill is automatically created in **Pending Approval** status (ready for Owner / Project Owner sign-off in **Material Suppliers** or **Payment Approvals**), while **Site Engineers** remain restricted from billing actions.

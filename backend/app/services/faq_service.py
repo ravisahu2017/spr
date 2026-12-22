@@ -21,6 +21,7 @@ ROLE_ALLOWED_ROUTE_PREFIXES: dict[UserRole, tuple[str, ...] | None] = {
         "/inventory",
         "/contractors",
         "/vendors",
+        "/approvals",
         "/inventory-sales",
         "/collections",
         "/documents",

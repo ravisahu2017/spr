@@ -188,6 +188,8 @@ export function InventoryManagerClient({
     userRole === "owner" ||
     userRole === "project_owner" ||
     userRole === "accounts_sales";
+  const canApproveSupplierBill =
+    userRole === "owner" || userRole === "project_owner";
   const canLogConsumption =
     userRole === "owner" ||
     userRole === "project_owner" ||
@@ -476,7 +478,7 @@ export function InventoryManagerClient({
     setAbTdsAmount("0");
     setAbDebitAmount("0");
     setAbAdvanceAmount("0");
-    setAbApproveNow(true);
+    setAbApproveNow(canApproveSupplierBill);
     setAbNotes(grn.notes ?? "");
     setApproveBillGrn(grn);
   };
@@ -1056,7 +1058,7 @@ export function InventoryManagerClient({
                       {canManageProcurement &&
                         grn.verification_status === "pending_verification" && (
                           <>
-                            {userRole === "owner" && grn.purchase_order_id ? (
+                            {grn.purchase_order_id ? (
                               <>
                                 <button
                                   type="button"
@@ -2021,18 +2023,28 @@ export function InventoryManagerClient({
                   </span>
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-xs text-spr-text-primary">
-                  <input
-                    type="checkbox"
-                    checked={abApproveNow}
-                    onChange={(e) => setAbApproveNow(e.target.checked)}
-                    className="h-4 w-4 rounded border-spr-border accent-spr-accent"
-                  />
-                  <span>
-                    Approve Supplier Bill immediately (ready for payout in
-                    Material Suppliers)
-                  </span>
-                </label>
+                {canApproveSupplierBill ? (
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-xs text-spr-text-primary">
+                    <input
+                      type="checkbox"
+                      checked={abApproveNow}
+                      onChange={(e) => setAbApproveNow(e.target.checked)}
+                      className="h-4 w-4 rounded border-spr-border accent-spr-accent"
+                    />
+                    <span>
+                      Approve Supplier Bill immediately (ready for payout in
+                      Material Suppliers)
+                    </span>
+                  </label>
+                ) : (
+                  <p className="rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-xs text-spr-text-secondary">
+                    Supplier Bill will be created as{" "}
+                    <strong className="text-spr-text-primary">
+                      Pending Approval
+                    </strong>{" "}
+                    for Owner / Project Owner sign-off.
+                  </p>
+                )}
 
                 <input
                   type="text"
