@@ -46,7 +46,9 @@ ALLOWED_CHALLAN_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_CHALLAN_BYTES = 10 * 1024 * 1024
 
 
-def to_material_response(material: Material) -> MaterialResponse:
+def to_material_response(
+    material: Material, include_rates: bool = True
+) -> MaterialResponse:
     return MaterialResponse(
         id=material.id,
         code=material.code,
@@ -54,6 +56,9 @@ def to_material_response(material: Material) -> MaterialResponse:
         category=material.category,
         unit=material.unit,
         default_reorder_level=material.default_reorder_level,
+        reference_unit_price=(
+            material.reference_unit_price if include_rates else None
+        ),
         is_active=material.is_active,
     )
 
@@ -270,6 +275,7 @@ class InventoryService:
                 category=category,
                 unit=unit,
                 default_reorder_level=payload.default_reorder_level,
+                reference_unit_price=payload.reference_unit_price,
                 is_active=True,
             )
         )
@@ -304,6 +310,8 @@ class InventoryService:
             )
         if payload.default_reorder_level is not None:
             updates["default_reorder_level"] = payload.default_reorder_level
+        if "reference_unit_price" in payload.model_fields_set:
+            updates["reference_unit_price"] = payload.reference_unit_price
         if payload.is_active is not None:
             updates["is_active"] = payload.is_active
         return self.materials.update(material, updates)

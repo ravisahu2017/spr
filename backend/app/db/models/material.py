@@ -15,4 +15,5 @@ class Material(TimestampMixin, Base):
     category: Mapped[str] = mapped_column(String(60), index=True, nullable=False)
     unit: Mapped[str] = mapped_column(String(24), nullable=False)
     default_reorder_level: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    reference_unit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

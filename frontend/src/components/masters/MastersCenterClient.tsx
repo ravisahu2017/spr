@@ -183,6 +183,7 @@ export function MastersCenterClient({
   const [matCategory, setMatCategory] = useState("");
   const [matUnit, setMatUnit] = useState("");
   const [matReorder, setMatReorder] = useState("0");
+  const [matRefPrice, setMatRefPrice] = useState("");
 
   // Add/Edit Stage Modal
   const [stageModalMode, setStageModalMode] = useState<
@@ -264,6 +265,7 @@ export function MastersCenterClient({
       setMatCategory(activeMaterialCategories[0]?.code ?? "Civil");
       setMatUnit(activeMaterialUnits[0]?.code ?? "Bags");
       setMatReorder("50");
+      setMatRefPrice("");
       setMatModalMode("create");
       return;
     }
@@ -411,6 +413,13 @@ export function MastersCenterClient({
     setBusyId("mat-modal");
     try {
       const reorder = Math.max(0, Number(matReorder) || 0);
+      const trimmedRef = matRefPrice.trim();
+      const parsedRef = trimmedRef === "" ? null : Number(trimmedRef);
+      if (parsedRef !== null && (Number.isNaN(parsedRef) || parsedRef < 0)) {
+        setErrorMsg("Reference unit price must be 0 or greater.");
+        setBusyId(null);
+        return;
+      }
       if (matModalMode === "create") {
         const created = await createMaterial({
           code: matCode.trim().toUpperCase(),
@@ -418,6 +427,7 @@ export function MastersCenterClient({
           category: matCategory,
           unit: matUnit,
           default_reorder_level: reorder,
+          reference_unit_price: parsedRef,
         });
         setMaterials((prev) => [...prev, created]);
         setSuccessMsg(`Added material "${created.name}".`);
@@ -427,6 +437,7 @@ export function MastersCenterClient({
           category: matCategory,
           unit: matUnit,
           default_reorder_level: reorder,
+          reference_unit_price: parsedRef,
         });
         setMaterials((prev) =>
           prev.map((m) => (m.id === updated.id ? updated : m))
@@ -701,6 +712,7 @@ export function MastersCenterClient({
                 <th className="px-4 py-2.5 font-medium">Category</th>
                 <th className="px-4 py-2.5 font-medium">Unit</th>
                 <th className="px-4 py-2.5 font-medium">Reorder Level</th>
+                <th className="px-4 py-2.5 font-medium">Ref. Unit Price</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
                 <th className="px-4 py-2.5 text-right font-medium">Actions</th>
               </tr>
@@ -720,6 +732,12 @@ export function MastersCenterClient({
                   </td>
                   <td className="px-4 py-2.5">
                     {item.default_reorder_level} {item.unit}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono tabular-nums text-spr-text-primary">
+                    {item.reference_unit_price !== null &&
+                    item.reference_unit_price !== undefined
+                      ? `₹${item.reference_unit_price.toLocaleString("en-IN")} / ${item.unit}`
+                      : "—"}
                   </td>
                   <td className="px-4 py-2.5">
                     <span
@@ -745,6 +763,12 @@ export function MastersCenterClient({
                           setMatCategory(item.category);
                           setMatUnit(item.unit);
                           setMatReorder(String(item.default_reorder_level));
+                          setMatRefPrice(
+                            item.reference_unit_price !== null &&
+                              item.reference_unit_price !== undefined
+                              ? String(item.reference_unit_price)
+                              : ""
+                          );
                           setMatModalMode("edit");
                         }}
                         title="Edit material"
@@ -1174,6 +1198,24 @@ export function MastersCenterClient({
                     className="w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
                   />
                 </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-spr-text-secondary">
+                  Reference Unit Price (₹) — optional
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={matRefPrice}
+                  onChange={(e) => setMatRefPrice(e.target.value)}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="e.g. 390 (lumpsum estimate per unit)"
+                  className="no-spinner w-full rounded-lg border border-spr-border bg-spr-subtle px-3 py-2 text-xs text-spr-text-primary focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-spr-text-muted">
+                  For reference only when setting Material Budgets or raising Material Orders.
+                </p>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-spr-text-secondary">

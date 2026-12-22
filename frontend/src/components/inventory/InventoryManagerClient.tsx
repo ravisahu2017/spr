@@ -1090,6 +1090,43 @@ export function InventoryManagerClient({
                       </option>
                     ))}
                   </select>
+                  {(() => {
+                    const selectedMat = materials.find(
+                      (m) => String(m.id) === matId
+                    );
+                    if (
+                      !showRates ||
+                      !selectedMat ||
+                      selectedMat.reference_unit_price === null ||
+                      selectedMat.reference_unit_price === undefined
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <div className="flex items-center justify-between gap-2 rounded-lg bg-spr-subtle/70 px-2.5 py-1 text-[11px] text-spr-text-secondary">
+                        <span>
+                          Ref. price:{" "}
+                          <strong className="font-mono text-spr-text-primary">
+                            ₹
+                            {selectedMat.reference_unit_price.toLocaleString(
+                              "en-IN"
+                            )}
+                            /{selectedMat.unit}
+                          </strong>{" "}
+                          (estimate only)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEstRate(String(selectedMat.reference_unit_price))
+                          }
+                          className="font-semibold text-spr-accent hover:underline"
+                        >
+                          Use rate
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
@@ -1217,15 +1254,43 @@ export function InventoryManagerClient({
                         const lineVal =
                           (Number(row.orderedQty) || 0) *
                           (Number(row.unitRate) || 0);
+                        const rowMat = materials.find(
+                          (m) => String(m.id) === row.materialId
+                        );
                         return (
                           <div
                             key={row.rowId}
                             className="space-y-2 rounded-xl border border-spr-border bg-spr-surface p-2.5"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-medium text-spr-text-muted">
-                                Item #{idx + 1}
-                              </span>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] font-medium text-spr-text-muted">
+                                  Item #{idx + 1}
+                                </span>
+                                {showRates &&
+                                  rowMat &&
+                                  rowMat.reference_unit_price !== null &&
+                                  rowMat.reference_unit_price !== undefined && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updatePoRow(row.rowId, {
+                                          unitRate: String(
+                                            rowMat.reference_unit_price
+                                          ),
+                                        })
+                                      }
+                                      className="rounded-md bg-spr-subtle px-1.5 py-0.5 font-mono text-[10px] font-medium text-spr-text-secondary transition hover:bg-spr-accent/15 hover:text-spr-accent"
+                                      title="Click to fill Unit Rate with reference estimate"
+                                    >
+                                      Ref: ₹
+                                      {rowMat.reference_unit_price.toLocaleString(
+                                        "en-IN"
+                                      )}
+                                      /{rowMat.unit}
+                                    </button>
+                                  )}
+                              </div>
                               <div className="flex items-center gap-2">
                                 <span className="font-mono text-[11px] font-semibold text-spr-text-secondary">
                                   ₹{lineVal.toLocaleString("en-IN")}

@@ -175,6 +175,7 @@ export interface MaterialItem {
   category: string;
   unit: string;
   default_reorder_level: number;
+  reference_unit_price: number | null;
   is_active: boolean;
 }
 
@@ -1229,6 +1230,7 @@ export interface MaterialCreatePayload {
   category: string;
   unit: string;
   default_reorder_level: number;
+  reference_unit_price?: number | null;
 }
 
 export interface MaterialUpdatePayload {
@@ -1236,6 +1238,7 @@ export interface MaterialUpdatePayload {
   category?: string;
   unit?: string;
   default_reorder_level?: number;
+  reference_unit_price?: number | null;
   is_active?: boolean;
 }
 

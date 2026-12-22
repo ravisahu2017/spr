@@ -89,7 +89,7 @@ Timestamped site photos stored via `StorageService`.
 Standardized construction material catalog.
 - **PK:** `id` (`INTEGER`)
 - **Unique / Indexes:** `code` (`VARCHAR(32)`, UQ, IX), `name` (`VARCHAR(120)`, UQ), `category` (`VARCHAR(60)`, IX)
-- **Columns:** `unit` (`VARCHAR(24)`), `default_reorder_level` (`FLOAT`), `is_active` (`BOOLEAN`).
+- **Columns:** `unit` (`VARCHAR(24)`), `default_reorder_level` (`FLOAT`), `reference_unit_price` (`FLOAT`, nullable — lumpsum estimate per unit, redacted for `site_engineer`), `is_active` (`BOOLEAN`).
 
 ### `boq_budgets`
 Project-level Estimated vs. Actual material budgets.

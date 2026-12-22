@@ -39,7 +39,8 @@ def list_materials(
     materials = InventoryService(db).list_materials(
         include_inactive=include_inactive, user=current_user
     )
-    return [to_material_response(m) for m in materials]
+    include_rates = UserRole(current_user.role) != UserRole.SITE_ENGINEER
+    return [to_material_response(m, include_rates=include_rates) for m in materials]
 
 
 @router.post("/materials", response_model=MaterialResponse, status_code=status.HTTP_201_CREATED)
@@ -50,7 +51,8 @@ def create_material(
 ) -> MaterialResponse:
     """Add a material to the standardized catalog (Owner / Accounts & Sales)."""
     material = InventoryService(db).create_material(payload, current_user)
-    return to_material_response(material)
+    include_rates = UserRole(current_user.role) != UserRole.SITE_ENGINEER
+    return to_material_response(material, include_rates=include_rates)
 
 
 @router.patch("/materials/{material_id}", response_model=MaterialResponse)
@@ -62,7 +64,8 @@ def update_material(
 ) -> MaterialResponse:
     """Edit or deactivate a material in the standardized catalog (Owner only)."""
     material = InventoryService(db).update_material(material_id, payload, current_user)
-    return to_material_response(material)
+    include_rates = UserRole(current_user.role) != UserRole.SITE_ENGINEER
+    return to_material_response(material, include_rates=include_rates)
 
 
 @router.delete("/materials/{material_id}", status_code=status.HTTP_204_NO_CONTENT)

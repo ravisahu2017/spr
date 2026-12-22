@@ -13,6 +13,7 @@ class MaterialCreateRequest(BaseModel):
     category: str = Field(min_length=2, max_length=60)
     unit: str = Field(min_length=1, max_length=24)
     default_reorder_level: float = Field(default=0.0, ge=0)
+    reference_unit_price: float | None = Field(default=None, ge=0)
 
 
 class MaterialUpdateRequest(BaseModel):
@@ -22,6 +23,7 @@ class MaterialUpdateRequest(BaseModel):
     category: str | None = Field(default=None, min_length=2, max_length=60)
     unit: str | None = Field(default=None, min_length=1, max_length=24)
     default_reorder_level: float | None = Field(default=None, ge=0)
+    reference_unit_price: float | None = Field(default=None, ge=0)
     is_active: bool | None = None
 
 
@@ -34,6 +36,7 @@ class MaterialResponse(BaseModel):
     category: str
     unit: str
     default_reorder_level: float
+    reference_unit_price: float | None = None
     is_active: bool
 
 

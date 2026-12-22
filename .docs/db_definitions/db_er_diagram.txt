@@ -117,7 +117,8 @@ Notation (Crow's Foot):
 |    category                VARCHAR    |          |     estimated_quantity     FLOAT      |
 |    unit                    VARCHAR    |          |     estimated_unit_rate    FLOAT      |
 |    default_reorder_level   FLOAT      |          |     low_stock_threshold    FLOAT      |
-|    is_active               BOOLEAN    |          |     notes                  VARCHAR    |
+|    reference_unit_price    FLOAT      |          |     notes                  VARCHAR    |
+|    is_active               BOOLEAN    |          +---------------------------------------+
 +---------------------------------------+          +---------------------------------------+
      ||                      ||
      || 1                    || 1 (RESTRICT)

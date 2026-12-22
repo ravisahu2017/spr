@@ -523,3 +523,87 @@ def test_multi_item_po_lifecycle_grn_fulfillment_and_rate_redaction(
         assert board.purchase_orders[0].items[1].received_quantity == 5.0
     finally:
         db.close()
+
+
+def test_material_reference_unit_price_crud_and_site_engineer_redaction() -> None:
+    from pydantic import ValidationError
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.db.base import Base
+    from app.models.inventory import MaterialCreateRequest, MaterialUpdateRequest
+
+    # Negative reference_unit_price is rejected by Pydantic
+    with pytest.raises(ValidationError):
+        MaterialCreateRequest(
+            code="MAT-NEG",
+            name="Bad Material",
+            category="Cement",
+            unit="bags",
+            reference_unit_price=-10.0,
+        )
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    db = SessionLocal()
+    try:
+        owner = _user(UserRole.OWNER)
+        eng = _user(UserRole.SITE_ENGINEER)
+
+        service = InventoryService(db)
+        created = service.create_material(
+            MaterialCreateRequest(
+                code="MAT-REF-1",
+                name="Reference Cement",
+                category="Cement",
+                unit="bags",
+                default_reorder_level=50.0,
+                reference_unit_price=385.5,
+            ),
+            owner,
+        )
+        assert created.reference_unit_price == 385.5
+
+        # Update price and verify explicit None clears it via model_fields_set
+        updated = service.update_material(
+            created.id,
+            MaterialUpdateRequest(reference_unit_price=410.0),
+            owner,
+        )
+        assert updated.reference_unit_price == 410.0
+
+        # HTTP endpoint redacts reference_unit_price for site_engineer, exposes for owner
+        app.dependency_overrides[get_db] = lambda: db
+        try:
+            client = TestClient(app)
+            app.dependency_overrides[get_current_user] = lambda: owner
+            owner_res = client.get("/api/v1/inventory/materials")
+            assert owner_res.status_code == 200
+            owner_row = next(
+                m for m in owner_res.json() if m["code"] == "MAT-REF-1"
+            )
+            assert owner_row["reference_unit_price"] == 410.0
+
+            app.dependency_overrides[get_current_user] = lambda: eng
+            eng_res = client.get("/api/v1/inventory/materials")
+            assert eng_res.status_code == 200
+            eng_row = next(
+                m for m in eng_res.json() if m["code"] == "MAT-REF-1"
+            )
+            assert eng_row["reference_unit_price"] is None
+        finally:
+            app.dependency_overrides.clear()
+
+        cleared = service.update_material(
+            created.id,
+            MaterialUpdateRequest(reference_unit_price=None),
+            owner,
+        )
+        assert cleared.reference_unit_price is None
+    finally:
+        db.close()
