@@ -33,7 +33,11 @@ import { KpiCard } from "@/components/ui/KpiCard";
 import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
-import { downloadBulkCsv } from "@/controllers/bulkCsvController";
+import {
+  downloadBulkCsv,
+  downloadPartyLedgerCsv,
+  downloadProjectLedgerSummaryCsv,
+} from "@/controllers/bulkCsvController";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
   approveContractorBill,
@@ -166,7 +170,9 @@ export function ContractorsManagerClient({
     useState<ProjectMilestone[]>(initialMilestones);
   const [activeTab, setActiveTab] = useState<ContractorTab>("ledger");
   const [showDeactivated, setShowDeactivated] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const [importModalKind, setImportModalKind] = useState<
+    null | "contractors" | "contractor_bills"
+  >(null);
   const [downloadingCsv, setDownloadingCsv] = useState(false);
   const [collapsedWoIds, setCollapsedWoIds] = useState<Record<number, boolean>>(
     {}
@@ -198,7 +204,14 @@ export function ContractorsManagerClient({
   const [vAccountNo, setVAccountNo] = useState("");
   const [vIfsc, setVIfsc] = useState("");
   const [vRate, setVRate] = useState("");
+  const [vOpeningBalance, setVOpeningBalance] = useState("0");
+  const [vOpeningDate, setVOpeningDate] = useState("");
+  const [vOpeningNotes, setVOpeningNotes] = useState("");
   const [vActive, setVActive] = useState(true);
+
+  // Bills date range filter ([T5.21])
+  const [billFromDate, setBillFromDate] = useState("");
+  const [billToDate, setBillToDate] = useState("");
 
   // Work Order form
   const [woVendorId, setWoVendorId] = useState(() =>
@@ -287,6 +300,9 @@ export function ContractorsManagerClient({
     setVAccountNo("");
     setVIfsc("");
     setVRate("");
+    setVOpeningBalance("0");
+    setVOpeningDate("");
+    setVOpeningNotes("");
     setVActive(true);
     setModalError(null);
     setModalMode("vendor");
@@ -305,6 +321,9 @@ export function ContractorsManagerClient({
     setVAccountNo(v.bank_account_number ?? "");
     setVIfsc(v.bank_ifsc ?? "");
     setVRate(v.agreed_rate_summary ?? "");
+    setVOpeningBalance(String(v.opening_balance ?? 0));
+    setVOpeningDate(v.opening_balance_date ?? "");
+    setVOpeningNotes(v.opening_balance_notes ?? "");
     setVActive(v.is_active);
     setModalError(null);
     setModalMode("vendor");
@@ -373,11 +392,17 @@ export function ContractorsManagerClient({
           bank_account_number: vAccountNo.trim() || null,
           bank_ifsc: ifscCheck.value,
           agreed_rate_summary: vRate.trim() || null,
+          opening_balance: Number(vOpeningBalance) || 0,
+          opening_balance_date: vOpeningDate || null,
+          opening_balance_notes: vOpeningNotes.trim() || null,
           is_active: vActive,
         });
         setVendors((prev) =>
           prev.map((row) => (row.id === updated.id ? updated : row))
         );
+        if (board) {
+          await reloadProject(board.project_id);
+        }
       } else {
         const created = await createVendor({
           name: vName.trim(),
@@ -391,6 +416,9 @@ export function ContractorsManagerClient({
           bank_account_number: vAccountNo.trim() || null,
           bank_ifsc: ifscCheck.value,
           agreed_rate_summary: vRate.trim() || null,
+          opening_balance: Number(vOpeningBalance) || 0,
+          opening_balance_date: vOpeningDate || null,
+          opening_balance_notes: vOpeningNotes.trim() || null,
         });
         setVendors((prev) => [...prev, created]);
       }
@@ -678,9 +706,43 @@ export function ContractorsManagerClient({
         </div>
       ) : activeTab === "ledger" ? (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
-          <h2 className="mb-4 text-base font-semibold">
-            Project Contractor Ledger
-          </h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">
+                Project Contractor Ledger ({board.vendor_ledger.length})
+              </h2>
+              <p className="text-xs text-spr-text-secondary">
+                Opening balance, work order value, bills, retention, payouts,
+                and per-contractor statement downloads.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={downloadingCsv}
+              onClick={async () => {
+                setDownloadingCsv(true);
+                setError(null);
+                try {
+                  await downloadProjectLedgerSummaryCsv(
+                    "contractors",
+                    board.project_id
+                  );
+                } catch (err) {
+                  setError(
+                    err instanceof ApiError
+                      ? err.message
+                      : "Failed to download contractor balances CSV."
+                  );
+                } finally {
+                  setDownloadingCsv(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5 text-spr-accent" />
+              Download Summary CSV
+            </button>
+          </div>
           {board.vendor_ledger.length === 0 ? (
             <p className="py-6 text-center text-sm text-spr-text-muted">
               No work orders or bills recorded for this project yet.
@@ -691,6 +753,7 @@ export function ContractorsManagerClient({
                 <thead>
                   <tr className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
                     <th className="py-3 pl-4 pr-4">Contractor</th>
+                    <th className="py-3 pr-4">Opening Bal.</th>
                     <th className="py-3 pr-4">Contract Value</th>
                     <th className="py-3 pr-4">Gross Billed</th>
                     <th className="py-3 pr-4">Advances Paid</th>
@@ -703,6 +766,7 @@ export function ContractorsManagerClient({
                     </th>
                     <th className="py-3 pr-4">Total Paid</th>
                     <th className="py-3 pr-4">Net Payable</th>
+                    <th className="py-3 pr-4 text-right">Ledger</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border">
@@ -713,6 +777,9 @@ export function ContractorsManagerClient({
                         <p className="text-xs text-spr-text-muted">
                           {tradeLabel(row.vendor_type)}
                         </p>
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs tabular-nums text-spr-text-secondary">
+                        {formatInr(row.opening_balance ?? 0)}
                       </td>
                       <td className="py-3 pr-4 font-mono text-xs font-semibold tabular-nums">
                         {formatInr(row.total_contract_value)}
@@ -737,6 +804,35 @@ export function ContractorsManagerClient({
                           </span>
                         )}
                       </td>
+                      <td className="py-3 pr-4 text-right">
+                        <button
+                          type="button"
+                          disabled={downloadingCsv}
+                          onClick={async () => {
+                            setDownloadingCsv(true);
+                            setError(null);
+                            try {
+                              await downloadPartyLedgerCsv(
+                                "contractors",
+                                row.vendor_id,
+                                row.vendor_name
+                              );
+                            } catch (err) {
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : "Failed to download contractor ledger."
+                              );
+                            } finally {
+                              setDownloadingCsv(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+                        >
+                          <Download className="h-3 w-3 text-spr-accent" />
+                          Ledger
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -746,10 +842,18 @@ export function ContractorsManagerClient({
         </section>
       ) : activeTab === "bills" ? (
         (() => {
+          const dateRangeInvalid = Boolean(
+            billFromDate && billToDate && billFromDate > billToDate
+          );
+          const filteredBills = board.bills.filter((b) => {
+            if (billFromDate && b.bill_date < billFromDate) return false;
+            if (billToDate && b.bill_date > billToDate) return false;
+            return true;
+          });
           const billsByWo = new Map<number, ContractorBill[]>();
           const workOrderIds = new Set(board.work_orders.map((wo) => wo.id));
           const unlinkedBills: ContractorBill[] = [];
-          for (const bill of board.bills) {
+          for (const bill of filteredBills) {
             if (workOrderIds.has(bill.work_order_id)) {
               const list = billsByWo.get(bill.work_order_id) ?? [];
               list.push(bill);
@@ -890,14 +994,115 @@ export function ContractorsManagerClient({
                       advances.
                     </p>
                   </div>
-                  {board.work_orders.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={toggleAllWorkOrders}
-                      className="rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                      disabled={downloadingCsv || dateRangeInvalid}
+                      onClick={async () => {
+                        setDownloadingCsv(true);
+                        setError(null);
+                        try {
+                          await downloadBulkCsv(
+                            "contractor_bills",
+                            false,
+                            board.project_id,
+                            {
+                              fromDate: billFromDate || undefined,
+                              toDate: billToDate || undefined,
+                            }
+                          );
+                        } catch (err) {
+                          setError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Failed to download contractor bills CSV."
+                          );
+                        } finally {
+                          setDownloadingCsv(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
                     >
-                      {allCollapsed ? "Expand All" : "Collapse All"}
+                      <Download className="h-3.5 w-3.5 text-spr-accent" />
+                      Download CSV
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setImportModalKind("contractor_bills");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+                    >
+                      <Upload className="h-3.5 w-3.5 text-spr-accent" />
+                      Upload CSV
+                    </button>
+                    {board.work_orders.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={toggleAllWorkOrders}
+                        className="rounded-lg border border-spr-border bg-spr-subtle px-2.5 py-1 text-xs font-medium text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                      >
+                        {allCollapsed ? "Expand All" : "Collapse All"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mb-4 flex flex-wrap items-end gap-2 rounded-xl border border-spr-border/70 bg-spr-subtle/50 px-3 py-2.5">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="contractor-bills-from-date"
+                      className="block text-[11px] font-medium text-spr-text-secondary"
+                    >
+                      From Date
+                    </label>
+                    <input
+                      id="contractor-bills-from-date"
+                      type="date"
+                      value={billFromDate}
+                      onChange={(e) => setBillFromDate(e.target.value)}
+                      className="h-9 rounded-lg border border-spr-border bg-spr-surface px-2.5 text-xs text-spr-text-primary"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="contractor-bills-to-date"
+                      className="block text-[11px] font-medium text-spr-text-secondary"
+                    >
+                      To Date
+                    </label>
+                    <input
+                      id="contractor-bills-to-date"
+                      type="date"
+                      value={billToDate}
+                      onChange={(e) => setBillToDate(e.target.value)}
+                      className="h-9 rounded-lg border border-spr-border bg-spr-surface px-2.5 text-xs text-spr-text-primary"
+                    />
+                  </div>
+                  {(billFromDate || billToDate) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBillFromDate("");
+                        setBillToDate("");
+                      }}
+                      className="h-9 rounded-lg border border-spr-border bg-spr-surface px-2.5 text-xs font-medium text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                    >
+                      Clear Dates
+                    </button>
+                  )}
+                  <span className="ml-auto text-xs text-spr-text-secondary">
+                    Showing <strong>{filteredBills.length}</strong>
+                    {billFromDate || billToDate
+                      ? ` of ${board.bills.length}`
+                      : ""}{" "}
+                    bill(s)
+                  </span>
+                  {dateRangeInvalid && (
+                    <span className="w-full text-xs font-medium text-spr-error">
+                      From Date cannot be after To Date.
+                    </span>
                   )}
                 </div>
 
@@ -1134,7 +1339,7 @@ export function ContractorsManagerClient({
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setShowImportModal(true);
+                  setImportModalKind("contractors");
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
               >
@@ -1216,6 +1421,33 @@ export function ContractorsManagerClient({
                     <span className="font-mono text-xs text-spr-text-secondary">
                       {v.phone}
                     </span>
+                    <button
+                      type="button"
+                      disabled={downloadingCsv}
+                      onClick={async () => {
+                        setDownloadingCsv(true);
+                        setError(null);
+                        try {
+                          await downloadPartyLedgerCsv(
+                            "contractors",
+                            v.id,
+                            v.name
+                          );
+                        } catch (err) {
+                          setError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Failed to download contractor ledger."
+                          );
+                        } finally {
+                          setDownloadingCsv(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-primary hover:bg-spr-elevated disabled:opacity-60"
+                    >
+                      <Download className="h-3 w-3 text-spr-accent" />
+                      Ledger
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditVendorModal(v)}
@@ -1417,6 +1649,45 @@ export function ContractorsManagerClient({
                   placeholder="Agreed rates (e.g. ₹245/sq.ft civil)"
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 />
+                <div className="rounded-xl border border-spr-border bg-spr-subtle/50 p-3 space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-spr-text-secondary">
+                    Opening Balance (Optional — Carried Forward)
+                  </p>
+                  <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Opening Balance (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={vOpeningBalance}
+                        onChange={(e) => setVOpeningBalance(e.target.value)}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        placeholder="0 (use -ve for advance)"
+                        className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        As-Of Date
+                      </label>
+                      <input
+                        type="date"
+                        value={vOpeningDate}
+                        onChange={(e) => setVOpeningDate(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={vOpeningNotes}
+                    onChange={(e) => setVOpeningNotes(e.target.value)}
+                    placeholder="Opening balance note (e.g. Carried forward balance)"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                  />
+                </div>
                 {editingVendor && (
                   <label className="flex items-center gap-2 text-xs font-medium text-spr-text-secondary">
                     <input
@@ -1718,14 +1989,27 @@ export function ContractorsManagerClient({
           onClose={() => setNotifyPreset(null)}
         />
       ) : null}
-      {showImportModal && (
+      {importModalKind === "contractors" && (
         <BulkCsvImportModal
           kind="contractors"
           title="Upload Contractors List (CSV)"
           description="Upload contractors in bulk with 10-digit Indian mobile numbers, work type codes (e.g. civil_contractor), and optional PAN, GSTIN, and bank details."
-          onClose={() => setShowImportModal(false)}
+          onClose={() => setImportModalKind(null)}
           onImported={async () => {
             setVendors(await fetchVendors());
+          }}
+        />
+      )}
+      {importModalKind === "contractor_bills" && board && (
+        <BulkCsvImportModal
+          kind="contractor_bills"
+          projectId={board.project_id}
+          allowUpdateExisting={false}
+          title="Upload Contractor Bills (CSV)"
+          description="Bulk upload milestone bills, advances, or retention releases linked by work_order_number (retention % auto-calculates if left blank)."
+          onClose={() => setImportModalKind(null)}
+          onImported={async () => {
+            await reloadProject(board.project_id);
           }}
         />
       )}

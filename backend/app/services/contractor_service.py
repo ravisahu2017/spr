@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -62,6 +62,9 @@ def to_vendor_response(vendor: VendorContractor) -> VendorContractorResponse:
         credit_terms_days=vendor.credit_terms_days,
         supplied_categories=vendor.supplied_categories,
         city=vendor.city,
+        opening_balance=round(float(vendor.opening_balance or 0.0), 2),
+        opening_balance_date=vendor.opening_balance_date,
+        opening_balance_notes=vendor.opening_balance_notes,
         is_active=vendor.is_active,
     )
 
@@ -165,6 +168,9 @@ def build_directory_party(
     credit_terms_days: int,
     supplied_categories: str | None,
     city: str,
+    opening_balance: float = 0.0,
+    opening_balance_date: date | None = None,
+    opening_balance_notes: str | None = None,
 ) -> VendorContractor:
     """Construct a normalized VendorContractor ORM entity."""
     return VendorContractor(
@@ -183,6 +189,11 @@ def build_directory_party(
         credit_terms_days=credit_terms_days,
         supplied_categories=supplied_categories.strip() if supplied_categories else None,
         city=city.strip(),
+        opening_balance=round(float(opening_balance or 0.0), 2),
+        opening_balance_date=opening_balance_date,
+        opening_balance_notes=(
+            opening_balance_notes.strip() if opening_balance_notes else None
+        ),
         is_active=True,
     )
 
@@ -202,11 +213,21 @@ def apply_directory_updates(
         "agreed_rate_summary",
         "credit_terms_days",
         "supplied_categories",
+        "opening_balance",
+        "opening_balance_date",
+        "opening_balance_notes",
         "is_active",
     ):
         val = getattr(payload, field, None)
         if val is not None:
-            updates[field] = val.strip() if isinstance(val, str) else val
+            if field == "opening_balance":
+                updates[field] = round(float(val), 2)
+            else:
+                updates[field] = val.strip() if isinstance(val, str) else val
+    fields_set = getattr(payload, "model_fields_set", set())
+    for nullable_field in ("opening_balance_date", "opening_balance_notes"):
+        if nullable_field in fields_set and getattr(payload, nullable_field, None) is None:
+            updates[nullable_field] = None
     for upper_field in ("pan_number", "gst_number", "bank_ifsc"):
         val = getattr(payload, upper_field, None)
         if val is not None:
@@ -311,6 +332,9 @@ class ContractorService:
                 credit_terms_days=payload.credit_terms_days,
                 supplied_categories=payload.supplied_categories,
                 city=payload.city,
+                opening_balance=payload.opening_balance,
+                opening_balance_date=payload.opening_balance_date,
+                opening_balance_notes=payload.opening_balance_notes,
             )
         )
 
@@ -583,18 +607,27 @@ class ContractorService:
 
         ledger_map: dict[int, dict[str, object]] = {}
 
-        def ensure_vendor_entry(vendor_id: int, vendor_name: str, vendor_type: str) -> dict[str, object]:
+        def ensure_vendor_entry(
+            vendor_id: int,
+            vendor_name: str,
+            vendor_type: str,
+            opening_balance: float = 0.0,
+            opening_balance_date: date | None = None,
+        ) -> dict[str, object]:
             if vendor_id not in ledger_map:
+                ob = round(float(opening_balance or 0.0), 2)
                 ledger_map[vendor_id] = {
                     "vendor_id": vendor_id,
                     "vendor_name": vendor_name,
                     "vendor_type": vendor_type,
+                    "opening_balance": ob,
+                    "opening_balance_date": opening_balance_date,
                     "total_contract_value": 0.0,
                     "total_gross_billed": 0.0,
                     "advances_paid": 0.0,
                     "retention_held_balance": 0.0,
                     "total_paid": 0.0,
-                    "net_balance_payable": 0.0,
+                    "net_balance_payable": ob,
                     "pending_approval_amount": 0.0,
                 }
             return ledger_map[vendor_id]
@@ -604,7 +637,11 @@ class ContractorService:
                 continue
             v_type = wo.vendor.vendor_type if wo.vendor else VendorType.OTHER.value
             entry = ensure_vendor_entry(
-                wo.vendor_id, wo.vendor.name if wo.vendor else "", v_type
+                wo.vendor_id,
+                wo.vendor.name if wo.vendor else "",
+                v_type,
+                wo.vendor.opening_balance if wo.vendor else 0.0,
+                wo.vendor.opening_balance_date if wo.vendor else None,
             )
             entry["total_contract_value"] = round(
                 float(entry["total_contract_value"]) + wo.contract_amount, 2
@@ -615,7 +652,11 @@ class ContractorService:
                 continue
             v_type = bill.vendor.vendor_type if bill.vendor else VendorType.OTHER.value
             entry = ensure_vendor_entry(
-                bill.vendor_id, bill.vendor.name if bill.vendor else "", v_type
+                bill.vendor_id,
+                bill.vendor.name if bill.vendor else "",
+                v_type,
+                bill.vendor.opening_balance if bill.vendor else 0.0,
+                bill.vendor.opening_balance_date if bill.vendor else None,
             )
             entry["total_gross_billed"] = round(
                 float(entry["total_gross_billed"]) + bill.gross_amount, 2

@@ -32,6 +32,9 @@ class SupplierCreateRequest(BaseModel):
     credit_terms_days: int = Field(default=30, ge=0, le=365)
     supplied_categories: str | None = Field(default=None, max_length=255)
     city: str = Field(default="Ghaziabad", max_length=80)
+    opening_balance: float = Field(default=0.0)
+    opening_balance_date: date | None = None
+    opening_balance_notes: str | None = Field(default=None, max_length=255)
 
     @field_validator("name")
     @classmethod
@@ -79,6 +82,9 @@ class SupplierUpdateRequest(BaseModel):
     agreed_rate_summary: str | None = Field(default=None, max_length=255)
     credit_terms_days: int | None = Field(default=None, ge=0, le=365)
     supplied_categories: str | None = Field(default=None, max_length=255)
+    opening_balance: float | None = None
+    opening_balance_date: date | None = None
+    opening_balance_notes: str | None = Field(default=None, max_length=255)
     is_active: bool | None = None
 
     @field_validator("phone")
@@ -231,6 +237,8 @@ class VendorPayableLedgerRowResponse(BaseModel):
     vendor_name: str
     credit_terms_days: int
     supplied_categories: str | None = None
+    opening_balance: float = 0.0
+    opening_balance_date: date | None = None
     total_po_value: float
     verified_grn_value: float
     total_invoiced: float

@@ -336,6 +336,9 @@ export interface VendorContractor {
   credit_terms_days: number;
   supplied_categories: string | null;
   city: string;
+  opening_balance: number;
+  opening_balance_date: string | null;
+  opening_balance_notes: string | null;
   is_active: boolean;
 }
 
@@ -400,6 +403,8 @@ export interface VendorLedgerSummary {
   vendor_id: number;
   vendor_name: string;
   vendor_type: VendorType;
+  opening_balance: number;
+  opening_balance_date: string | null;
   total_contract_value: number;
   total_gross_billed: number;
   advances_paid: number;
@@ -512,6 +517,8 @@ export interface VendorPayableLedgerRow {
   vendor_name: string;
   credit_terms_days: number;
   supplied_categories: string | null;
+  opening_balance: number;
+  opening_balance_date: string | null;
   total_po_value: number;
   verified_grn_value: number;
   total_invoiced: number;

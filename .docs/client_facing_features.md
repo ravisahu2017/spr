@@ -214,3 +214,14 @@ This document tracks completed milestones and delivered business capabilities fo
 ### `[T5.18]` Bulk Excel/CSV Download & Upload for Materials, Suppliers & Contractors (`2026-12-26 10:13 IST`)
 - Added **`Download CSV`** and **`Upload CSV`** actions in **Settings → Materials List** (Owner only), **Material Suppliers → Supplier List**, and **Contractors → Contractor List** so teams can export existing catalogs or bulk-import new/updated entries directly from Excel/Google Sheets.
 - Includes a downloadable CSV template, an optional **Update existing records** mode, and clear row-by-row validation feedback (checking 10-digit mobile numbers, PAN, GSTIN, IFSC, and valid categories/units) while automatically generating missing material codes.
+
+### `[T5.19]` Bulk CSV Download & Upload for Supplier Bills & Contractor Bills (`2026-12-26 13:09 IST`)
+- Added **`Download CSV`** and **`Upload CSV`** actions inside **Material Suppliers → Bills (Order + Gate Check)** and **Contractors → Work Orders & Bills**, enabling teams to export project bills to Excel/CSV or bulk-upload new bills using a downloadable sample template.
+- Uploaded bills strictly enforce PO + Verified Gate Slip (GRN) matching and Work Order retention rules, always enter in **Pending Approval** status for Owner/Project Owner sign-off, and safely skip already-existing bill numbers on re-upload.
+
+### `[T5.20]` Opening Balance & 1-Click Chronological Party Ledger Download (`2026-12-26 13:09 IST`)
+- Added per-party **Opening Balance (`₹`)**, **As-Of Date**, and **Notes** fields for both **Material Suppliers** and **Contractors** (supporting carried-forward payable balances or negative opening advances) so the ERP reflects true real-world dues from Day 1 without re-entering old historical bills.
+- Added **`Download Summary CSV`** on the Supplier Balances & Contractor Balances tabs and per-party **`Ledger`** buttons that export a complete chronological Excel-ready statement (`Opening Balance` → chronological `Bills (Debit)` & `Payments (Credit)` with live `Running Balance` → `Closing Balance`).
+
+### `[T5.21]` Date Range Filters on Bills & Date-Filtered CSV Exports (`2026-12-26 13:09 IST`)
+- Added **`From Date`** and **`To Date`** selectors (with a **`Clear Dates`** button) on both **Material Suppliers → Bills** and **Contractors → Work Orders & Bills**, filtering displayed bills and scoping **`Download CSV`** exports to only the bills within the chosen date range.

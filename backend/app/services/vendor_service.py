@@ -194,6 +194,9 @@ class VendorService:
                 credit_terms_days=payload.credit_terms_days,
                 supplied_categories=payload.supplied_categories,
                 city=payload.city,
+                opening_balance=payload.opening_balance,
+                opening_balance_date=payload.opening_balance_date,
+                opening_balance_notes=payload.opening_balance_notes,
             )
         )
 
@@ -497,17 +500,20 @@ class VendorService:
 
         def ensure_supplier_row(vendor: VendorContractor) -> dict[str, object]:
             if vendor.id not in ledger_map:
+                ob = round(float(vendor.opening_balance or 0.0), 2)
                 ledger_map[vendor.id] = {
                     "vendor_id": vendor.id,
                     "vendor_name": vendor.name,
                     "credit_terms_days": vendor.credit_terms_days,
                     "supplied_categories": vendor.supplied_categories,
+                    "opening_balance": ob,
+                    "opening_balance_date": vendor.opening_balance_date,
                     "total_po_value": 0.0,
                     "verified_grn_value": 0.0,
                     "total_invoiced": 0.0,
                     "advances_paid": 0.0,
                     "total_paid": 0.0,
-                    "outstanding_payable": 0.0,
+                    "outstanding_payable": ob,
                     "pending_approval_amount": 0.0,
                     "overdue_amount": 0.0,
                     "overdue_bills_count": 0,

@@ -40,6 +40,9 @@ export async function createSupplier(payload: {
   credit_terms_days?: number;
   supplied_categories?: string | null;
   city?: string;
+  opening_balance?: number;
+  opening_balance_date?: string | null;
+  opening_balance_notes?: string | null;
 }): Promise<VendorContractor> {
   return backendApi.post<VendorContractor>("/api/v1/vendors", payload);
 }
@@ -59,6 +62,9 @@ export async function updateSupplier(
     agreed_rate_summary?: string | null;
     credit_terms_days?: number;
     supplied_categories?: string | null;
+    opening_balance?: number;
+    opening_balance_date?: string | null;
+    opening_balance_notes?: string | null;
     is_active?: boolean;
   }
 ): Promise<VendorContractor> {

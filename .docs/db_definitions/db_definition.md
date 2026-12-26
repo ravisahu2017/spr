@@ -126,7 +126,7 @@ Daily on-site material usage entries (live stock = `Total GRN - Total Consumed`)
 Unified party directory cleanly segregated by `vendor_type` (`material_supplier` for `/vendors` vs. execution trades for `/contractors`).
 - **PK:** `id` (`INTEGER`)
 - **Unique / Indexes:** `name` (`VARCHAR(150)`, UQ, IX), `vendor_type` (`VARCHAR(40)`, IX), `phone` (`VARCHAR(20)`, IX)
-- **Columns:** `contact_person`, `email`, `pan_number`, `gst_number`, `bank_account_name`, `bank_account_number`, `bank_ifsc`, `bank_name`, `agreed_rate_summary`, `credit_terms_days` (`INTEGER`, default `30`), `supplied_categories`, `city` (default `"Ghaziabad"`), `is_active` (`BOOLEAN`).
+- **Columns:** `contact_person`, `email`, `pan_number`, `gst_number`, `bank_account_name`, `bank_account_number`, `bank_ifsc`, `bank_name`, `agreed_rate_summary`, `credit_terms_days` (`INTEGER`, default `30`), `supplied_categories`, `city` (default `"Ghaziabad"`), `opening_balance` (`FLOAT`, default `0.0`), `opening_balance_date` (`DATE`, nullable), `opening_balance_notes` (`VARCHAR(255)`, nullable), `is_active` (`BOOLEAN`).
 
 ### `contractor_work_orders`
 Execution scope, contract value, and retention % per project contractor.

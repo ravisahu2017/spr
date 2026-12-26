@@ -31,7 +31,11 @@ import { KpiCard } from "@/components/ui/KpiCard";
 import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
-import { downloadBulkCsv } from "@/controllers/bulkCsvController";
+import {
+  downloadBulkCsv,
+  downloadPartyLedgerCsv,
+  downloadProjectLedgerSummaryCsv,
+} from "@/controllers/bulkCsvController";
 import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
   approveVendorBill,
@@ -145,7 +149,9 @@ export function VendorsManagerClient({
   const [board, setBoard] = useState<ProjectVendorBoard | null>(initialBoard);
   const [activeTab, setActiveTab] = useState<VendorTab>("ledger");
   const [showDeactivated, setShowDeactivated] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const [importModalKind, setImportModalKind] = useState<
+    null | "suppliers" | "vendor_bills"
+  >(null);
   const [downloadingCsv, setDownloadingCsv] = useState(false);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -172,7 +178,14 @@ export function VendorsManagerClient({
   const [sCreditTerms, setSCreditTerms] = useState("30");
   const [sCategories, setSCategories] = useState("");
   const [sRateSummary, setSRateSummary] = useState("");
+  const [sOpeningBalance, setSOpeningBalance] = useState("0");
+  const [sOpeningDate, setSOpeningDate] = useState("");
+  const [sOpeningNotes, setSOpeningNotes] = useState("");
   const [sActive, setSActive] = useState(true);
+
+  // Bills date range filter ([T5.21])
+  const [billFromDate, setBillFromDate] = useState("");
+  const [billToDate, setBillToDate] = useState("");
 
   // Log Vendor Bill state
   const activePos = useMemo(
@@ -275,6 +288,9 @@ export function VendorsManagerClient({
     setSCreditTerms("30");
     setSCategories("");
     setSRateSummary("");
+    setSOpeningBalance("0");
+    setSOpeningDate("");
+    setSOpeningNotes("");
     setSActive(true);
     setModalError(null);
     setModalMode("supplier");
@@ -294,6 +310,9 @@ export function VendorsManagerClient({
     setSCreditTerms(String(s.credit_terms_days ?? 30));
     setSCategories(s.supplied_categories ?? "");
     setSRateSummary(s.agreed_rate_summary ?? "");
+    setSOpeningBalance(String(s.opening_balance ?? 0));
+    setSOpeningDate(s.opening_balance_date ?? "");
+    setSOpeningNotes(s.opening_balance_notes ?? "");
     setSActive(s.is_active);
     setModalError(null);
     setModalMode("supplier");
@@ -415,6 +434,9 @@ export function VendorsManagerClient({
           credit_terms_days: Number(sCreditTerms) || 0,
           supplied_categories: sCategories.trim() || null,
           agreed_rate_summary: sRateSummary.trim() || null,
+          opening_balance: Number(sOpeningBalance) || 0,
+          opening_balance_date: sOpeningDate || null,
+          opening_balance_notes: sOpeningNotes.trim() || null,
           is_active: sActive,
         });
       } else {
@@ -431,6 +453,9 @@ export function VendorsManagerClient({
           credit_terms_days: Number(sCreditTerms) || 30,
           supplied_categories: sCategories.trim() || null,
           agreed_rate_summary: sRateSummary.trim() || null,
+          opening_balance: Number(sOpeningBalance) || 0,
+          opening_balance_date: sOpeningDate || null,
+          opening_balance_notes: sOpeningNotes.trim() || null,
         });
       }
       if (board) {
@@ -706,6 +731,43 @@ export function VendorsManagerClient({
 
       {board && activeTab === "ledger" && (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">
+                Supplier Balances ({board.vendor_ledger.length})
+              </h2>
+              <p className="text-xs text-spr-text-secondary">
+                Opening balance, POs, verified gate stock, billed amounts, and
+                per-supplier statement downloads.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={downloadingCsv}
+              onClick={async () => {
+                setDownloadingCsv(true);
+                setError(null);
+                try {
+                  await downloadProjectLedgerSummaryCsv(
+                    "vendors",
+                    board.project_id
+                  );
+                } catch (err) {
+                  setError(
+                    err instanceof ApiError
+                      ? err.message
+                      : "Failed to download supplier balances CSV."
+                  );
+                } finally {
+                  setDownloadingCsv(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5 text-spr-accent" />
+              Download Summary CSV
+            </button>
+          </div>
           {board.vendor_ledger.length === 0 ? (
             <p className="text-sm text-spr-text-secondary">
               No material vendor Purchase Orders or bills recorded for{" "}
@@ -717,6 +779,7 @@ export function VendorsManagerClient({
                 <thead className="bg-spr-table-header text-[11px] font-bold uppercase tracking-wider text-spr-table-header-text">
                   <tr>
                     <th className="py-3 pl-4 pr-4">Material Vendor</th>
+                    <th className="py-3 pr-4 text-right">Opening Bal.</th>
                     <th className="py-3 pr-4 text-right">
                       <TermTooltip term="po" label="PO Value" align="right" />
                     </th>
@@ -737,6 +800,7 @@ export function VendorsManagerClient({
                         align="right"
                       />
                     </th>
+                    <th className="py-3 pr-4 text-right">Ledger</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-spr-border/60">
@@ -749,6 +813,9 @@ export function VendorsManagerClient({
                             {row.supplied_categories}
                           </p>
                         )}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums text-spr-text-secondary">
+                        {formatINR(row.opening_balance ?? 0)}
                       </td>
                       <td className="py-3 pr-4 text-right font-mono text-xs font-semibold tabular-nums">
                         {formatINR(row.total_po_value)}
@@ -776,6 +843,35 @@ export function VendorsManagerClient({
                           </p>
                         )}
                       </td>
+                      <td className="py-3 pr-4 text-right">
+                        <button
+                          type="button"
+                          disabled={downloadingCsv}
+                          onClick={async () => {
+                            setDownloadingCsv(true);
+                            setError(null);
+                            try {
+                              await downloadPartyLedgerCsv(
+                                "vendors",
+                                row.vendor_id,
+                                row.vendor_name
+                              );
+                            } catch (err) {
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : "Failed to download supplier ledger."
+                              );
+                            } finally {
+                              setDownloadingCsv(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+                        >
+                          <Download className="h-3 w-3 text-spr-accent" />
+                          Ledger
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -785,15 +881,133 @@ export function VendorsManagerClient({
         </section>
       )}
 
-      {board && activeTab === "bills" && (
+      {board && activeTab === "bills" && (() => {
+        const dateRangeInvalid =
+          Boolean(billFromDate && billToDate && billFromDate > billToDate);
+        const filteredBills = board.bills.filter((b) => {
+          if (billFromDate && b.bill_date < billFromDate) return false;
+          if (billToDate && b.bill_date > billToDate) return false;
+          return true;
+        });
+        return (
         <section className="space-y-3">
-          {board.bills.length === 0 ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-spr-border bg-spr-surface px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold">
+                  Supplier Bills &amp; PO Advances ({filteredBills.length}
+                  {billFromDate || billToDate ? ` of ${board.bills.length}` : ""})
+                </h2>
+                <p className="text-xs text-spr-text-secondary">
+                  Filter bills by date range, export matching bills to Excel/CSV,
+                  or bulk-upload PO-matched bills.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={downloadingCsv || dateRangeInvalid}
+                  onClick={async () => {
+                    setDownloadingCsv(true);
+                    setError(null);
+                    try {
+                      await downloadBulkCsv(
+                        "vendor_bills",
+                        false,
+                        board.project_id,
+                        {
+                          fromDate: billFromDate || undefined,
+                          toDate: billToDate || undefined,
+                        }
+                      );
+                    } catch (err) {
+                      setError(
+                        err instanceof ApiError
+                          ? err.message
+                          : "Failed to download supplier bills CSV."
+                      );
+                    } finally {
+                      setDownloadingCsv(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5 text-spr-accent" />
+                  Download CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setImportModalKind("vendor_bills");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+                >
+                  <Upload className="h-3.5 w-3.5 text-spr-accent" />
+                  Upload CSV
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-2 border-t border-spr-border/70 pt-2.5">
+              <div className="space-y-1">
+                <label
+                  htmlFor="vendor-bills-from-date"
+                  className="block text-[11px] font-medium text-spr-text-secondary"
+                >
+                  From Date
+                </label>
+                <input
+                  id="vendor-bills-from-date"
+                  type="date"
+                  value={billFromDate}
+                  onChange={(e) => setBillFromDate(e.target.value)}
+                  className="h-9 rounded-lg border border-spr-border bg-spr-subtle px-2.5 text-xs text-spr-text-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor="vendor-bills-to-date"
+                  className="block text-[11px] font-medium text-spr-text-secondary"
+                >
+                  To Date
+                </label>
+                <input
+                  id="vendor-bills-to-date"
+                  type="date"
+                  value={billToDate}
+                  onChange={(e) => setBillToDate(e.target.value)}
+                  className="h-9 rounded-lg border border-spr-border bg-spr-subtle px-2.5 text-xs text-spr-text-primary"
+                />
+              </div>
+              {(billFromDate || billToDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBillFromDate("");
+                    setBillToDate("");
+                  }}
+                  className="h-9 rounded-lg border border-spr-border bg-spr-subtle px-2.5 text-xs font-medium text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                >
+                  Clear Dates
+                </button>
+              )}
+              {dateRangeInvalid && (
+                <span className="text-xs font-medium text-spr-error">
+                  From Date cannot be after To Date.
+                </span>
+              )}
+            </div>
+          </div>
+
+          {filteredBills.length === 0 ? (
             <div className="rounded-2xl border border-spr-border bg-spr-surface p-6 text-sm text-spr-text-secondary">
-              No vendor bills or PO advances logged yet. Click &quot;Log Vendor
-              Invoice / Advance&quot; to match verified GRNs against a PO.
+              {board.bills.length > 0
+                ? "No supplier bills match the selected date range."
+                : 'No vendor bills or PO advances logged yet. Click "Add Supplier Bill / Advance" to match verified GRNs against a PO.'}
             </div>
           ) : (
-            board.bills.map((bill) => {
+            filteredBills.map((bill) => {
               const badge = BILL_STATUS_BADGE[bill.status];
               return (
                 <article
@@ -936,7 +1150,8 @@ export function VendorsManagerClient({
             })
           )}
         </section>
-      )}
+        );
+      })()}
 
       {board && activeTab === "payments" && (
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
@@ -1048,7 +1263,7 @@ export function VendorsManagerClient({
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setShowImportModal(true);
+                  setImportModalKind("suppliers");
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
               >
@@ -1126,6 +1341,33 @@ export function VendorsManagerClient({
                     <span className="font-mono text-xs text-spr-text-secondary">
                       {s.phone}
                     </span>
+                    <button
+                      type="button"
+                      disabled={downloadingCsv}
+                      onClick={async () => {
+                        setDownloadingCsv(true);
+                        setError(null);
+                        try {
+                          await downloadPartyLedgerCsv(
+                            "vendors",
+                            s.id,
+                            s.name
+                          );
+                        } catch (err) {
+                          setError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Failed to download supplier ledger."
+                          );
+                        } finally {
+                          setDownloadingCsv(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2 py-1 text-[11px] font-medium text-spr-text-primary hover:bg-spr-elevated disabled:opacity-60"
+                    >
+                      <Download className="h-3 w-3 text-spr-accent" />
+                      Ledger
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditSupplierModal(s)}
@@ -1329,6 +1571,45 @@ export function VendorsManagerClient({
                   placeholder="Agreed rates (e.g. PPC ₹390/bag · TMT ₹63/kg)"
                   className="w-full rounded-xl border border-spr-border bg-spr-subtle px-3 py-2 text-sm"
                 />
+                <div className="rounded-xl border border-spr-border bg-spr-subtle/50 p-3 space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-spr-text-secondary">
+                    Opening Balance (Optional — Carried Forward)
+                  </p>
+                  <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        Opening Balance (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={sOpeningBalance}
+                        onChange={(e) => setSOpeningBalance(e.target.value)}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        placeholder="0 (use -ve for advance)"
+                        className="no-spinner h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-spr-text-secondary">
+                        As-Of Date
+                      </label>
+                      <input
+                        type="date"
+                        value={sOpeningDate}
+                        onChange={(e) => setSOpeningDate(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={sOpeningNotes}
+                    onChange={(e) => setSOpeningNotes(e.target.value)}
+                    placeholder="Opening balance note (e.g. B.Bal per supplier statement)"
+                    className="h-10 w-full rounded-xl border border-spr-border bg-spr-surface px-3 py-2 text-sm"
+                  />
+                </div>
                 {editingSupplier && (
                   <label className="flex items-center gap-2 text-xs font-medium text-spr-text-secondary">
                     <input
@@ -1704,14 +1985,27 @@ export function VendorsManagerClient({
           onClose={() => setNotifyPreset(null)}
         />
       ) : null}
-      {showImportModal && (
+      {importModalKind === "suppliers" && (
         <BulkCsvImportModal
           kind="suppliers"
           title="Upload Material Suppliers (CSV)"
           description="Upload suppliers in bulk with 10-digit Indian mobile numbers and optional PAN, GSTIN, credit terms, and bank details."
-          onClose={() => setShowImportModal(false)}
+          onClose={() => setImportModalKind(null)}
           onImported={async () => {
             setSuppliers(await fetchSuppliers());
+          }}
+        />
+      )}
+      {importModalKind === "vendor_bills" && board && (
+        <BulkCsvImportModal
+          kind="vendor_bills"
+          projectId={board.project_id}
+          allowUpdateExisting={false}
+          title="Upload Supplier Bills (CSV)"
+          description="Bulk upload PO advances or 3-way matched supplier invoices (use grn_allocations as GRN-NUMBER:QTY separated by ';')."
+          onClose={() => setImportModalKind(null)}
+          onImported={async () => {
+            await refreshAll(board.project_id);
           }}
         />
       )}

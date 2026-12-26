@@ -20,6 +20,8 @@ import { ApiError } from "@/utils/api";
 
 interface BulkCsvImportModalProps {
   kind: BulkCsvKind;
+  projectId?: number;
+  allowUpdateExisting?: boolean;
   title: string;
   description: string;
   onClose: () => void;
@@ -28,6 +30,8 @@ interface BulkCsvImportModalProps {
 
 export function BulkCsvImportModal({
   kind,
+  projectId,
+  allowUpdateExisting = true,
   title,
   description,
   onClose,
@@ -44,7 +48,7 @@ export function BulkCsvImportModal({
     setDownloadingTpl(true);
     setError(null);
     try {
-      await downloadBulkCsv(kind, true);
+      await downloadBulkCsv(kind, true, projectId);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Failed to download template."
@@ -64,7 +68,7 @@ export function BulkCsvImportModal({
     setError(null);
     setResult(null);
     try {
-      const res = await uploadBulkCsv(kind, file, updateExisting);
+      const res = await uploadBulkCsv(kind, file, updateExisting, projectId);
       setResult(res);
       if (res.created_count > 0 || res.updated_count > 0) {
         await onImported();
@@ -153,17 +157,25 @@ export function BulkCsvImportModal({
               />
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-xs text-spr-text-primary">
-              <input
-                type="checkbox"
-                checked={updateExisting}
-                onChange={(e) => setUpdateExisting(e.target.checked)}
-                className="h-4 w-4 rounded border-spr-border accent-spr-accent"
-              />
-              <span>
-                Update existing records when Name / Code already matches
-              </span>
-            </label>
+            {allowUpdateExisting ? (
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-xs text-spr-text-primary">
+                <input
+                  type="checkbox"
+                  checked={updateExisting}
+                  onChange={(e) => setUpdateExisting(e.target.checked)}
+                  className="h-4 w-4 rounded border-spr-border accent-spr-accent"
+                />
+                <span>
+                  Update existing records when Name / Code already matches
+                </span>
+              </label>
+            ) : (
+              <p className="rounded-xl border border-spr-border bg-spr-subtle/60 px-3 py-2 text-[11px] text-spr-text-secondary">
+                New bills are created in <strong>Pending Approval</strong>{" "}
+                status. Already-existing bill numbers / invoices are safely
+                skipped.
+              </p>
+            )}
 
             <button
               type="submit"

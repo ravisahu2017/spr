@@ -200,10 +200,12 @@ Notation (Crow's Foot):
 |    credit_terms_days       INTEGER    |          +---------------------------------------+
 |    supplied_categories     VARCHAR    |          | contractor_bills                      |
 |    city                    VARCHAR    |          +---------------------------------------+
-|    is_active               BOOLEAN    |          | PK id                      INTEGER    |
-+---------------------------------------+          | UQ bill_number             VARCHAR    |
-     (contractor_trades vs material_supplier)      | FK project_id              INTEGER    |--> projects.id (CASCADE)
-                                                   | FK work_order_id           INTEGER    |
+|    opening_balance         FLOAT      |          | contractor_bills                      |
+|    opening_balance_date    DATE       |          +---------------------------------------+
+|    opening_balance_notes   VARCHAR    |          | PK id                      INTEGER    |
+|    is_active               BOOLEAN    |          | UQ bill_number             VARCHAR    |
++---------------------------------------+          | FK project_id              INTEGER    |--> projects.id (CASCADE)
+     (contractor_trades vs material_supplier)      | FK work_order_id           INTEGER    |
                                                    | FK vendor_id               INTEGER    |--> vendor_contractors.id (RESTRICT)
                                                    | FK linked_milestone_id     INTEGER    |--> project_milestones.id (SET NULL)
                                                    |    bill_type               VARCHAR    |

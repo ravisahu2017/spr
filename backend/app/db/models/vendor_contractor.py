@@ -1,5 +1,6 @@
+from datetime import date
 from enum import Enum
-from sqlalchemy import Boolean, Integer, String
+from sqlalchemy import Boolean, Date, Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -47,4 +48,7 @@ class VendorContractor(TimestampMixin, Base):
     credit_terms_days: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
     supplied_categories: Mapped[str | None] = mapped_column(String(255), nullable=True)
     city: Mapped[str] = mapped_column(String(80), default="Ghaziabad", nullable=False)
+    opening_balance: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    opening_balance_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    opening_balance_notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

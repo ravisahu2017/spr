@@ -32,6 +32,9 @@ class VendorContractorCreateRequest(BaseModel):
     credit_terms_days: int = Field(default=30, ge=0, le=365)
     supplied_categories: str | None = Field(default=None, max_length=255)
     city: str = Field(default="Ghaziabad", max_length=80)
+    opening_balance: float = Field(default=0.0)
+    opening_balance_date: date | None = None
+    opening_balance_notes: str | None = Field(default=None, max_length=255)
 
     @field_validator("name")
     @classmethod
@@ -84,6 +87,9 @@ class VendorContractorUpdateRequest(BaseModel):
     agreed_rate_summary: str | None = Field(default=None, max_length=255)
     credit_terms_days: int | None = Field(default=None, ge=0, le=365)
     supplied_categories: str | None = Field(default=None, max_length=255)
+    opening_balance: float | None = None
+    opening_balance_date: date | None = None
+    opening_balance_notes: str | None = Field(default=None, max_length=255)
     is_active: bool | None = None
 
     @field_validator("phone")
@@ -131,6 +137,9 @@ class VendorContractorResponse(BaseModel):
     credit_terms_days: int = 30
     supplied_categories: str | None = None
     city: str
+    opening_balance: float = 0.0
+    opening_balance_date: date | None = None
+    opening_balance_notes: str | None = None
     is_active: bool
 
 
@@ -237,6 +246,8 @@ class VendorLedgerSummaryResponse(BaseModel):
     vendor_id: int
     vendor_name: str
     vendor_type: str
+    opening_balance: float = 0.0
+    opening_balance_date: date | None = None
     total_contract_value: float
     total_gross_billed: float
     advances_paid: float

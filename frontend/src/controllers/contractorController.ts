@@ -41,6 +41,9 @@ export async function createVendor(payload: {
   bank_name?: string | null;
   agreed_rate_summary?: string | null;
   city?: string;
+  opening_balance?: number;
+  opening_balance_date?: string | null;
+  opening_balance_notes?: string | null;
 }): Promise<VendorContractor> {
   return backendApi.post<VendorContractor>("/api/v1/contractors/vendors", payload);
 }
@@ -58,6 +61,9 @@ export async function updateVendor(
     bank_ifsc?: string | null;
     bank_name?: string | null;
     agreed_rate_summary?: string | null;
+    opening_balance?: number;
+    opening_balance_date?: string | null;
+    opening_balance_notes?: string | null;
     is_active?: boolean;
   }
 ): Promise<VendorContractor> {
