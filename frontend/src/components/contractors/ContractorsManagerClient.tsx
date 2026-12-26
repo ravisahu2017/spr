@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -18,6 +19,7 @@ import {
   Plus,
   Send,
   ShieldCheck,
+  Upload,
   Users,
   X,
 } from "lucide-react";
@@ -26,10 +28,12 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { BulkCsvImportModal } from "@/components/ui/BulkCsvImportModal";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
+import { downloadBulkCsv } from "@/controllers/bulkCsvController";
 import { fetchProjectConstructionBoard } from "@/controllers/constructionController";
 import {
   approveContractorBill,
@@ -162,6 +166,8 @@ export function ContractorsManagerClient({
     useState<ProjectMilestone[]>(initialMilestones);
   const [activeTab, setActiveTab] = useState<ContractorTab>("ledger");
   const [showDeactivated, setShowDeactivated] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [downloadingCsv, setDownloadingCsv] = useState(false);
   const [collapsedWoIds, setCollapsedWoIds] = useState<Record<number, boolean>>(
     {}
   );
@@ -241,7 +247,7 @@ export function ContractorsManagerClient({
     setBoard(nextBoard);
     setMilestones(cBoard.milestones);
     setVendors(nextVendors);
-  }, []);
+  }, [setVendors]);
 
   const handleSelectProject = useCallback(
     async (projectId: number) => {
@@ -1103,6 +1109,40 @@ export function ContractorsManagerClient({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                disabled={downloadingCsv}
+                onClick={async () => {
+                  setError(null);
+                  setDownloadingCsv(true);
+                  try {
+                    await downloadBulkCsv("contractors", false);
+                  } catch (err) {
+                    setError(
+                      err instanceof ApiError
+                        ? err.message
+                        : "Failed to download contractors CSV."
+                    );
+                  } finally {
+                    setDownloadingCsv(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+              >
+                <Download className="h-3.5 w-3.5 text-spr-accent" />
+                Download CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setShowImportModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+              >
+                <Upload className="h-3.5 w-3.5 text-spr-accent" />
+                Upload CSV
+              </button>
+              <button
+                type="button"
                 aria-pressed={showDeactivated}
                 onClick={() => setShowDeactivated((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
@@ -1678,6 +1718,17 @@ export function ContractorsManagerClient({
           onClose={() => setNotifyPreset(null)}
         />
       ) : null}
+      {showImportModal && (
+        <BulkCsvImportModal
+          kind="contractors"
+          title="Upload Contractors List (CSV)"
+          description="Upload contractors in bulk with 10-digit Indian mobile numbers, work type codes (e.g. civil_contractor), and optional PAN, GSTIN, and bank details."
+          onClose={() => setShowImportModal(false)}
+          onImported={async () => {
+            setVendors(await fetchVendors());
+          }}
+        />
+      )}
     </div>
   );
 }

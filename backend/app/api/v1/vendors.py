@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.models.user import User
 from app.db.session import get_db
+from app.models.bulk_csv import BulkCsvImportResponse
 from app.models.contractor import VendorContractorResponse
 from app.models.vendor import (
     ProjectVendorBoardResponse,
@@ -14,6 +15,7 @@ from app.models.vendor import (
     VendorPaymentCreateRequest,
     VendorPaymentResponse,
 )
+from app.services.bulk_csv_service import BulkCsvService
 from app.services.contractor_service import to_vendor_response
 from app.services.vendor_service import (
     VendorService,
@@ -47,6 +49,38 @@ def create_supplier(
     """Register a new material supplier (Owner / Accounts & Sales)."""
     supplier = VendorService(db).create_supplier(payload, current_user)
     return to_vendor_response(supplier)
+
+
+@router.get("/suppliers/export")
+def export_suppliers_csv(
+    template_only: bool = Query(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download Material Suppliers list as an Excel-compatible CSV."""
+    content = BulkCsvService(db).export_suppliers_csv(
+        current_user, template_only=template_only
+    )
+    filename = "spr_suppliers_template.csv" if template_only else "spr_suppliers_list.csv"
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/suppliers/import", response_model=BulkCsvImportResponse)
+async def import_suppliers_csv(
+    file: UploadFile = File(...),
+    update_existing: bool = Form(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BulkCsvImportResponse:
+    """Bulk upload Material Suppliers from CSV."""
+    raw_bytes = await file.read()
+    return BulkCsvService(db).import_suppliers_csv(
+        raw_bytes, update_existing=update_existing, user=current_user
+    )
 
 
 @router.patch("/{vendor_id}", response_model=VendorContractorResponse)

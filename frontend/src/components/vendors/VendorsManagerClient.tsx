@@ -7,6 +7,7 @@ import {
   Banknote,
   CheckCircle2,
   ClipboardCheck,
+  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -17,6 +18,7 @@ import {
   Send,
   ShieldCheck,
   Truck,
+  Upload,
   X,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ActiveProjectContext";
@@ -24,10 +26,12 @@ import {
   SendNotificationModal,
   SendNotificationPreset,
 } from "@/components/notifications/SendNotificationModal";
+import { BulkCsvImportModal } from "@/components/ui/BulkCsvImportModal";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ManageMasterLink } from "@/components/ui/ManageMasterLink";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
+import { downloadBulkCsv } from "@/controllers/bulkCsvController";
 import { optionLabel, optionsByCategory } from "@/controllers/masterController";
 import {
   approveVendorBill,
@@ -141,6 +145,8 @@ export function VendorsManagerClient({
   const [board, setBoard] = useState<ProjectVendorBoard | null>(initialBoard);
   const [activeTab, setActiveTab] = useState<VendorTab>("ledger");
   const [showDeactivated, setShowDeactivated] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [downloadingCsv, setDownloadingCsv] = useState(false);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1014,25 +1020,61 @@ export function VendorsManagerClient({
         <section className="rounded-2xl border border-spr-border bg-spr-surface p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Supplier List</h2>
-            <button
-              type="button"
-              aria-pressed={showDeactivated}
-              onClick={() => setShowDeactivated((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                showDeactivated
-                  ? "border-spr-accent/40 bg-spr-accent/10 text-spr-accent"
-                  : "border-spr-border bg-spr-subtle text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
-              }`}
-            >
-              {showDeactivated ? (
-                <EyeOff className="h-3.5 w-3.5" />
-              ) : (
-                <Eye className="h-3.5 w-3.5" />
-              )}
-              {showDeactivated
-                ? "Hide deactivated"
-                : `Show deactivated (${deactivatedCount})`}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={downloadingCsv}
+                onClick={async () => {
+                  setError(null);
+                  setDownloadingCsv(true);
+                  try {
+                    await downloadBulkCsv("suppliers", false);
+                  } catch (err) {
+                    setError(
+                      err instanceof ApiError
+                        ? err.message
+                        : "Failed to download suppliers CSV."
+                    );
+                  } finally {
+                    setDownloadingCsv(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+              >
+                <Download className="h-3.5 w-3.5 text-spr-accent" />
+                Download CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setShowImportModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+              >
+                <Upload className="h-3.5 w-3.5 text-spr-accent" />
+                Upload CSV
+              </button>
+              <button
+                type="button"
+                aria-pressed={showDeactivated}
+                onClick={() => setShowDeactivated((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                  showDeactivated
+                    ? "border-spr-accent/40 bg-spr-accent/10 text-spr-accent"
+                    : "border-spr-border bg-spr-subtle text-spr-text-secondary hover:bg-spr-elevated hover:text-spr-text-primary"
+                }`}
+              >
+                {showDeactivated ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                {showDeactivated
+                  ? "Hide deactivated"
+                  : `Show deactivated (${deactivatedCount})`}
+              </button>
+            </div>
           </div>
           {visibleSuppliers.length === 0 ? (
             <div className="rounded-xl border border-spr-border bg-spr-subtle p-6 text-center text-sm text-spr-text-secondary">
@@ -1662,6 +1704,17 @@ export function VendorsManagerClient({
           onClose={() => setNotifyPreset(null)}
         />
       ) : null}
+      {showImportModal && (
+        <BulkCsvImportModal
+          kind="suppliers"
+          title="Upload Material Suppliers (CSV)"
+          description="Upload suppliers in bulk with 10-digit Indian mobile numbers and optional PAN, GSTIN, credit terms, and bank details."
+          onClose={() => setShowImportModal(false)}
+          onImported={async () => {
+            setSuppliers(await fetchSuppliers());
+          }}
+        />
+      )}
     </div>
   );
 }

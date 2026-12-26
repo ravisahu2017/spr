@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.db.models.user import User, UserRole
 from app.db.session import get_db
+from app.models.bulk_csv import BulkCsvImportResponse
 from app.models.inventory import (
     BOQBudgetUpsertRequest,
     GoodsReceiptNoteResponse,
@@ -19,6 +20,7 @@ from app.models.inventory import (
     PurchaseOrderCreateRequest,
     PurchaseOrderResponse,
 )
+from app.services.bulk_csv_service import BulkCsvService
 from app.services.inventory_service import (
     InventoryService,
     to_consumption_response,
@@ -43,6 +45,38 @@ def list_materials(
     )
     include_rates = UserRole(current_user.role) != UserRole.SITE_ENGINEER
     return [to_material_response(m, include_rates=include_rates) for m in materials]
+
+
+@router.get("/materials/export")
+def export_materials_csv(
+    template_only: bool = Query(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download Materials List as an Excel-compatible CSV (Owner only)."""
+    content = BulkCsvService(db).export_materials_csv(
+        current_user, template_only=template_only
+    )
+    filename = "spr_materials_template.csv" if template_only else "spr_materials_list.csv"
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/materials/import", response_model=BulkCsvImportResponse)
+async def import_materials_csv(
+    file: UploadFile = File(...),
+    update_existing: bool = Form(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BulkCsvImportResponse:
+    """Bulk upload Materials from CSV (Owner only)."""
+    raw_bytes = await file.read()
+    return BulkCsvService(db).import_materials_csv(
+        raw_bytes, update_existing=update_existing, user=current_user
+    )
 
 
 @router.post("/materials", response_model=MaterialResponse, status_code=status.HTTP_201_CREATED)

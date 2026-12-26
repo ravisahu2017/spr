@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.models.user import User
 from app.db.session import get_db
+from app.models.bulk_csv import BulkCsvImportResponse
 from app.models.contractor import (
     ContractorBillCreateRequest,
     ContractorBillResponse,
@@ -16,6 +17,7 @@ from app.models.contractor import (
     VendorContractorResponse,
     VendorContractorUpdateRequest,
 )
+from app.services.bulk_csv_service import BulkCsvService
 from app.services.contractor_service import (
     ContractorService,
     to_bill_response,
@@ -50,6 +52,38 @@ def create_vendor(
     """Register a new contractor or material supplier."""
     vendor = ContractorService(db).create_vendor(payload, current_user)
     return to_vendor_response(vendor)
+
+
+@router.get("/vendors/export")
+def export_contractors_csv(
+    template_only: bool = Query(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download Contractors list as an Excel-compatible CSV."""
+    content = BulkCsvService(db).export_contractors_csv(
+        current_user, template_only=template_only
+    )
+    filename = "spr_contractors_template.csv" if template_only else "spr_contractors_list.csv"
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/vendors/import", response_model=BulkCsvImportResponse)
+async def import_contractors_csv(
+    file: UploadFile = File(...),
+    update_existing: bool = Form(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BulkCsvImportResponse:
+    """Bulk upload Contractors from CSV."""
+    raw_bytes = await file.read()
+    return BulkCsvService(db).import_contractors_csv(
+        raw_bytes, update_existing=update_existing, user=current_user
+    )
 
 
 @router.patch("/vendors/{vendor_id}", response_model=VendorContractorResponse)

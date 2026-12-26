@@ -1263,6 +1263,19 @@ export interface MaterialUpdatePayload {
   is_active?: boolean;
 }
 
+export interface BulkCsvRowError {
+  row_number: number;
+  identifier: string;
+  reason: string;
+}
+
+export interface BulkCsvImportResult {
+  created_count: number;
+  updated_count: number;
+  skipped_count: number;
+  errors: BulkCsvRowError[];
+}
+
 export interface ConstructionStageItem {
   id: number;
   name: string;

@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -16,8 +17,11 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
+import { BulkCsvImportModal } from "@/components/ui/BulkCsvImportModal";
+import { downloadBulkCsv } from "@/controllers/bulkCsvController";
 import {
   createConstructionStage,
   deleteConstructionStage,
@@ -26,6 +30,7 @@ import {
 import {
   createMaterial,
   deleteMaterial,
+  fetchMaterials,
   updateMaterial,
 } from "@/controllers/inventoryController";
 import {
@@ -175,6 +180,8 @@ export function MastersCenterClient({
   const [matModalMode, setMatModalMode] = useState<"create" | "edit" | null>(
     null
   );
+  const [showMatImportModal, setShowMatImportModal] = useState(false);
+  const [downloadingMatCsv, setDownloadingMatCsv] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<MaterialItem | null>(
     null
   );
@@ -690,6 +697,44 @@ export function MastersCenterClient({
             )}
             {showInactive ? "Showing All" : "Active Only"}
           </button>
+          {activeTab === "materials" && (
+            <>
+              <button
+                type="button"
+                disabled={downloadingMatCsv}
+                onClick={async () => {
+                  clearFeedback();
+                  setDownloadingMatCsv(true);
+                  try {
+                    await downloadBulkCsv("materials", false);
+                  } catch (err) {
+                    setErrorMsg(
+                      err instanceof ApiError
+                        ? err.message
+                        : "Failed to download materials CSV."
+                    );
+                  } finally {
+                    setDownloadingMatCsv(false);
+                  }
+                }}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle disabled:opacity-60"
+              >
+                <Download className="h-3.5 w-3.5 text-spr-accent" />
+                Download CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearFeedback();
+                  setShowMatImportModal(true);
+                }}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-spr-border bg-spr-surface px-2.5 py-1.5 text-xs font-medium text-spr-text-primary hover:bg-spr-subtle"
+              >
+                <Upload className="h-3.5 w-3.5 text-spr-accent" />
+                Upload CSV
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={openAddModal}
@@ -1393,6 +1438,20 @@ export function MastersCenterClient({
           </div>
         </div>
       ) : null}
+
+      {showMatImportModal && (
+        <BulkCsvImportModal
+          kind="materials"
+          title="Upload Materials List (CSV)"
+          description="Upload construction materials in bulk. Leave the code column blank to auto-generate codes. Categories and Units must match active Settings lists."
+          onClose={() => setShowMatImportModal(false)}
+          onImported={async () => {
+            const refreshed = await fetchMaterials(undefined, true);
+            setMaterials(refreshed);
+            setSuccessMsg("Materials list updated from CSV.");
+          }}
+        />
+      )}
     </div>
   );
 }

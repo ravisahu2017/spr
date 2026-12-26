@@ -203,6 +203,14 @@ This document tracks completed milestones and delivered business capabilities fo
 ### `[T5.15]` One-Step Owner "Approve & Raise Bill" on Gate Entries (`2026-12-22 11:52 IST`)
 - Added an Owner-only **`Approve & Raise Bill`** button on pending PO-linked deliveries in **Site Material & Stock → Gate Received (GRN)** so the Owner can verify the truck gate slip and immediately raise (and optionally pre-approve) the 3-way matched Supplier Bill in **Material Suppliers** in a single step, pre-filled with the challan number and PO amount.
 
+### `[T5.16]` Multi-Project Payment Approvals & Consolidated Cheque Payouts (`2026-12-22 12:33 IST`)
+- Added a dedicated **Payment Approvals** (`/approvals`) desk strictly for **Owners** and **Project Owners** (hidden from **Accounts & Sales** and **Site Engineers**) to review pending contractor and supplier bills across multiple selected projects in one place.
+- Supports selecting multiple bills for **Batch Approval** (with automatic stage-gate and gate-slip checks) and issuing a single **Consolidated Cheque / UTR Payout** covering multiple approved bills for the same contractor or material supplier.
+
 ### `[T5.17]` Accounts & Sales "Approve & Raise Bill" on Gate Entries (`2026-12-22 12:33 IST`)
 - Enabled the one-step **`Approve & Raise Bill`** workflow on pending PO-linked deliveries in **Site Material & Stock → Gate Received (GRN)** for **Accounts & Sales** and **Project Owners** (on assigned projects).
 - When raised by **Accounts & Sales**, the Supplier Bill is automatically created in **Pending Approval** status (ready for Owner / Project Owner sign-off in **Material Suppliers** or **Payment Approvals**), while **Site Engineers** remain restricted from billing actions.
+
+### `[T5.18]` Bulk Excel/CSV Download & Upload for Materials, Suppliers & Contractors (`2026-12-26 10:13 IST`)
+- Added **`Download CSV`** and **`Upload CSV`** actions in **Settings → Materials List** (Owner only), **Material Suppliers → Supplier List**, and **Contractors → Contractor List** so teams can export existing catalogs or bulk-import new/updated entries directly from Excel/Google Sheets.
+- Includes a downloadable CSV template, an optional **Update existing records** mode, and clear row-by-row validation feedback (checking 10-digit mobile numbers, PAN, GSTIN, IFSC, and valid categories/units) while automatically generating missing material codes.
